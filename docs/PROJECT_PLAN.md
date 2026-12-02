@@ -1,0 +1,990 @@
+# AI-Powered Restaurant Intelligence Platform — Project Plan & Roadmap
+
+| | |
+|---|---|
+| **Document status** | Draft v1.0 — awaiting review and approval |
+| **Date** | 2026-12-02 |
+| **Implementation status** | Not started. No code has been written. Everything below is a plan, not a result. |
+| **Source of requirements** | The "Master Development Prompt" (the project proposal). No separate SRS, architecture diagram or workflow document exists yet; this plan serves as the first version of them. |
+
+---
+
+## Contents
+
+1. [Requirements Analysis](#1-requirements-analysis)
+2. [Approved Pipeline Improvements](#2-approved-pipeline-improvements)
+3. [Missing Requirements & Clarifications](#3-missing-requirements--clarifications)
+4. [System Architecture](#4-system-architecture)
+5. [AI Processing Pipeline](#5-ai-processing-pipeline)
+6. [Data Flow](#6-data-flow)
+7. [Table State Machine](#7-table-state-machine)
+8. [Module Dependency Diagram](#8-module-dependency-diagram)
+9. [Project Directory Structure](#9-project-directory-structure)
+10. [Development Roadmap (module by module)](#10-development-roadmap)
+11. [Dataset Strategy](#11-dataset-strategy)
+12. [Model Selection Strategy](#12-model-selection-strategy)
+13. [Database Design](#13-database-design)
+14. [API Design](#14-api-design)
+15. [Testing Strategy](#15-testing-strategy)
+16. [Performance Evaluation Strategy](#16-performance-evaluation-strategy)
+17. [Deployment Strategy](#17-deployment-strategy)
+18. [Risk Register](#18-risk-register)
+19. [Open Decisions Requiring Approval](#19-open-decisions-requiring-approval)
+20. [Status Tracker](#20-status-tracker)
+
+---
+
+## 1. Requirements Analysis
+
+### 1.1 Core goal
+
+Turn CCTV footage into reliable, table-level restaurant intelligence:
+
+> **Which tables are occupied, by how many seated customers, for how long — and how is the restaurant being used over time?**
+
+### 1.2 Functional requirements (from the proposal)
+
+| ID | Requirement | Phase |
+|---|---|---|
+| FR-01 | Detect people in CCTV frames | 1 |
+| FR-02 | Count total people | 1 |
+| FR-03 | Restaurant capacity / occupancy % | 1 |
+| FR-04 | Identify (manually configure) individual tables | 2 |
+| FR-05 | Determine table state: Empty / Occupied / Unknown / Needs Verification | 2 |
+| FR-06 | Count seated people per table | 2 |
+| FR-07 | Distinguish sitting customers from standing people (staff, walkers) | 2 |
+| FR-08 | Track occupied duration per table | 2 |
+| FR-09 | Track empty duration per table | 2 |
+| FR-10 | Stable counts without flicker | 2 |
+| FR-11 | Live annotated video in a browser | 3 |
+| FR-12 | Store historical occupancy in a database | 3 |
+| FR-13 | Generate restaurant analytics | 3 |
+| FR-14 | Start with one camera; design for many cameras and branches | All |
+
+### 1.3 Non-functional requirements
+
+| ID | Requirement |
+|---|---|
+| NFR-01 | Accuracy before speed — never raise FPS at the cost of occupancy accuracy |
+| NFR-02 | Modular: CV, persistence, API and UI are separate layers |
+| NFR-03 | Configuration outside source code; no hardcoded paths |
+| NFR-04 | Resilient to camera disconnects and application restarts |
+| NFR-05 | Logging instead of print statements |
+| NFR-06 | All development in the Miniconda environment / Jupyter kernel `yolo26` |
+| NFR-07 | Pre-trained weights first; train only if tests prove a need |
+| NFR-08 | No enterprise infrastructure (Redis, RabbitMQ, SQL Server, ASP.NET Core) in the MVP |
+| NFR-09 | Python AI system stays independent of restaurant business logic, but integrable with the existing ASP.NET Core application later |
+| NFR-10 | Honest reporting: every result is labelled Implemented / Unit tested / Integration tested / Tested on real CCTV / Not yet tested |
+
+### 1.4 Key observations from the analysis
+
+1. **Detection accuracy ≠ occupancy accuracy.** A model with excellent mAP can still produce a wrong table state. Both are measured separately (Section 15).
+2. **Single-frame decisions are fragile.** Posture, occlusion and staff walking past all cause errors in one frame. Time (tracking + dwell) is the most reliable signal and is added as a core part of the pipeline (Improvement I-01).
+3. **Table-level polygons are too coarse.** People near two tables and partial overlap are best solved with seat-level zones (I-02).
+4. **"Stabilization" and "locked count" are the same problem** — deciding when a change is real. They are implemented as one explicit state machine with asymmetric timings (I-03), keeping the original requirements intact.
+5. **The original state list lacks the two states managers care about most** — a customer briefly away, and a table waiting for cleaning (I-03, I-04).
+6. **Ground truth is the biggest hidden dependency.** Without labelled footage, accuracy can't be measured. The evaluation harness moves to Phase 1 (I-11).
+7. **Restart and disconnect handling is a data-model decision**, not an afterthought — it needs an event log and state snapshots (I-12).
+
+### 1.5 Mapping: original modules → planned modules
+
+No original requirement is removed. Some modules are split or merged so each has one clear responsibility.
+
+| Original module | Planned module(s) | Change |
+|---|---|---|
+| 1.1 Environment | 1.1 | + `.env` secrets template |
+| 1.2 YOLO model setup | 1.2 | + single-model (pose) evaluation, NMS-free check |
+| — | **1.3 Video ingestion & replay** | **New** (I-10, I-11) |
+| 1.3 People detection | 1.4 | — |
+| 1.4 People counting | 1.5 | — |
+| 1.5 Capacity readout | 1.6 | — |
+| — | **1.7 Evaluation harness** | **New** (I-11) |
+| 2.1 Table mapping | 2.1 | + seats, exclusion zones (I-02, I-05) |
+| 2.2 Duplicate removal | 2.2 | Verify-first (I-08) |
+| — | **2.3 Tracking & dwell time** | **New** (I-01, I-09) |
+| 2.4 Sitting/standing | 2.4 | + optional classifier (I-06) |
+| — | **2.5 Staff filtering** | **New** (I-05) |
+| 2.3 Occupancy detection + 2.5 People per table | 2.6 Seat association & people per table | Merged association logic (I-02) |
+| 2.3 states + 2.6 Stabilization | 2.7 Table state machine | Formalised (I-03) |
+| 2.7 Locked count | 2.8 | — |
+| — | **2.9 Tabletop analysis / Needs Cleaning** | **New** (I-04) |
+| 2.8 Timers | 2.10 Timers & session history | + unobserved time, event log (I-12) |
+| 3.4 Database | 3.1 | Moved first (API depends on it) |
+| — | **3.2 Pipeline runtime service** | **New** — separates CV from API |
+| 3.1 FastAPI | 3.3 | — |
+| 3.2 Live video | 3.4 | + face blurring (I-16) |
+| 3.3 Live analytics | 3.5 | WebSocket/SSE push (I-13) |
+| 3.5 Dashboard | 3.6 | + floor-plan view (I-13) |
+| — | **3.7 Business analytics & alerts** | **New** (I-14, I-15) |
+| — | **3.8 Browser table editor** | **New** (I-17) |
+| 3.6 System integration | 3.9 | — |
+
+---
+
+## 2. Approved Pipeline Improvements
+
+All 17 recommendations are included in this plan.
+
+| ID | Improvement | Why | Module(s) | Priority |
+|---|---|---|---|---|
+| I-01 | **Tracking + dwell time.** Seated = sitting pose AND inside a seat zone AND stationary > N s | Works across camera angles; filters staff and walkers | 2.3, 2.4, 2.6 | Must |
+| I-02 | **Seat-level zones** with hip-midpoint anchor and one-to-one (Hungarian) assignment | Correct table for people between tables; no double counting | 2.1, 2.6 | Must |
+| I-03 | **Table state machine with asymmetric timings** and an *Occupied – Away* state | Stable counts; customers going to the restroom don't end the session | 2.7, 2.8 | Must |
+| I-04 | **Needs Cleaning state** from tabletop objects / reference-image difference | Cleaning-latency metric; reliable session end | 2.9 | High |
+| I-05 | **Staff exclusion zones** (counter, kitchen door, walkways); optional uniform colour later | Cheap staff filtering without training | 2.1, 2.5 | High |
+| I-06 | **Rules first, small posture classifier only if needed** (keypoints + box + motion) | Handles difficult angles without retraining YOLO | 2.4 | Conditional |
+| I-07 | **One pose model** for both person detection and keypoints | Roughly half the compute per frame | 1.2, 1.4 | High |
+| I-08 | **Verify NMS-free YOLO26 output** before building heavy duplicate removal | Avoid unnecessary work | 1.2, 2.2 | Verify |
+| I-09 | **FPS study: 1 vs 3 vs 5 FPS** for tracking stability | Trackers lose IDs at very low FPS | 2.3 | Must |
+| I-10 | **Latest-frame capture thread** + reconnect with exponential backoff | No growing lag on RTSP; robust to disconnects | 1.3 | High |
+| I-11 | **Evaluation harness in Phase 1**: replay mode, labelling script, automatic scoring | Repeatable, honest accuracy numbers | 1.3, 1.7 | Must |
+| I-12 | **Event log + state snapshots**; *Unobserved* time never counted as empty | Restart recovery; correct timers | 2.10, 3.1 | Must |
+| I-13 | **Floor-plan view**; analytics pushed via WebSocket/SSE, video via MJPEG | Faster for managers; efficient updates | 3.5, 3.6 | Nice |
+| I-14 | **Business metrics**: turnover, dining time by party size, seat utilisation, cleaning delay, heatmaps, party-vs-table fit | Real business value | 3.7 | Nice |
+| I-15 | **Alerts**: long occupancy, long Needs Cleaning, camera offline | Actionable output | 3.7 | Nice |
+| I-16 | **Privacy by design**: face blur, metadata-only storage, secrets in `.env` | Legal/ethical compliance | 1.1, 3.4 | High |
+| I-17 | **Browser table/seat editor** | Staff can reconfigure without editing JSON | 3.8 | Nice |
+
+---
+
+## 3. Missing Requirements & Clarifications
+
+Recommended solutions below are proposals. Items marked **(Decision)** need your input (see Section 19).
+
+| # | Missing requirement | Why it matters / impact | Proposed solution | Priority | Phase |
+|---|---|---|---|---|---|
+| MR-01 | Seated detection across camera angles | A fixed posture ratio fails on high or side angles → false empty/occupied | Combine pose + seat zone + dwell (I-01); per-camera thresholds in config; calibration notebook | Critical | 2 |
+| MR-02 | Customers temporarily leaving seats | Sessions split; timers reset; wrong turnover | *Occupied – Away* state with grace period (default 5 min, configurable) (I-03) | Critical | 2 |
+| MR-03 | Staff counted as customers | Inflated occupancy | Dwell + posture + exclusion zones (I-01, I-05); optional uniform colour | Critical | 2 |
+| MR-04 | Associating people with the correct table | Wrong per-table counts | Seat zones + hip anchor + Hungarian assignment (I-02) | Critical | 2 |
+| MR-05 | People between two tables | Double counting or wrong table | One-to-one assignment; nearest seat centroid tie-break; *Needs Verification* if ambiguous for > N s | High | 2 |
+| MR-06 | Partially visible people | Missed customers; Unknown posture | Use visible keypoints with confidence thresholds; fall back to seat-zone + dwell; *Unknown* posture class | High | 2 |
+| MR-07 | Camera disconnections | Timers counted as empty; false transitions | Reconnect with backoff (I-10); state frozen as *Unknown*; gap stored as *Unobserved* (I-12) | Critical | 1–3 |
+| MR-08 | Restart recovery | Timers reset to zero | Snapshots every N s + event log; restore on start; reconcile with first observations (I-12) | Critical | 2–3 |
+| MR-09 | False occupancy transitions | Noisy history, wrong analytics | Asymmetric confirmation timings, minimum session length (I-03) | Critical | 2 |
+| MR-10 | Tables of different capacities | Wrong utilisation; count > seats goes unnoticed | `capacity` and seat list per table; count > capacity → *Needs Verification* | High | 2 |
+| MR-11 | Table utilisation definition | Ambiguous KPI | Define: time utilisation (occupied time / open hours) and seat utilisation (seated / capacity) (I-14) | Medium | 3 |
+| MR-12 | Data retention | DB growth; privacy compliance | Events kept 12 months, hourly aggregates indefinitely, **no images stored** **(Decision)** | Medium | 3 |
+| MR-13 | Multiple cameras seeing the same table | Double counting in future | Each table has one *primary* camera in MVP; fusion designed for Phase 4 | Low (MVP) | 4 |
+| MR-14 | CCTV credentials and customer privacy | Security/legal exposure | RTSP URLs in `.env`; face blur in stream; metadata only (I-16) | High | 1, 3 |
+| MR-15 | **Tables pushed together** for large groups | Two tables report half a party each | Configurable *table groups*; when both occupied with continuous seating, report a merged session | Medium | 2–3 |
+| MR-16 | **Operating hours & time zone** | Utilisation and night-time false states | `settings.json` opening hours and IANA time zone; outside hours processing optional | Medium | 2 |
+| MR-17 | **Ground-truth footage availability** | Cannot measure accuracy | Collect and label representative clips (Section 11) **(Decision)** | Critical | 1 |
+| MR-18 | **Definition of "staff"** | Ambiguous classification target | Staff = anyone not seated in a seat zone; optional uniform-based label later **(Decision)** | High | 2 |
+| MR-19 | **Children, high chairs, booths, bar stools** | Posture rules may fail | Seat type per seat (`chair`, `booth`, `stool`); per-type thresholds; test scenarios | Medium | 2 |
+| MR-20 | **Reserved/blocked tables** | Shown as empty though unavailable | Manual flag via API (future link to ASP.NET reservations) | Low | 3–4 |
+| MR-21 | **Night / low light** | Detection drop | Test scenario; report confidence; *Unknown* when detection confidence collapses | Medium | 2 |
+| MR-22 | **Configuration versioning** | History meaningless if tables move | Config version stored with every event | Medium | 3 |
+
+---
+
+## 4. System Architecture
+
+```text
+                         ┌───────────────────────────────────────────────┐
+                         │                CONFIGURATION                  │
+                         │ settings.json · tables.json · tabletops.json  │
+                         │ zones.json · .env (RTSP credentials)          │
+                         └───────────────────────┬───────────────────────┘
+                                                 │
+┌──────────────┐   frames   ┌────────────────────▼───────────────────────────────────┐
+│ CCTV camera  │──RTSP/────►│             PROCESSING SERVICE (per camera)            │
+│ or video file│  file      │                                                        │
+└──────────────┘            │  Camera ──► Inference ──► Tracking ──► Posture         │
+                            │  Ingest     (YOLO pose     (ByteTrack/  (rules or      │
+                            │  (latest    + detector)    BoT-SORT)    classifier)    │
+                            │  frame)                                    │           │
+                            │                                            ▼           │
+                            │  Staff filter ──► Seat association ──► Table state     │
+                            │                    (Hungarian)          machine        │
+                            │                                            │           │
+                            │  Tabletop analysis ───────────────────────►│           │
+                            │                                            ▼           │
+                            │                        Timers & sessions / Event bus   │
+                            └───────────────┬────────────────────────┬───────────────┘
+                                            │ events, snapshots      │ latest frame +
+                                            ▼                        │ state (in memory)
+                            ┌───────────────────────────┐            │
+                            │   DATA ACCESS LAYER       │            │
+                            │   (repository interface)  │            │
+                            │   SQLite (MVP)            │            │
+                            │   → PostgreSQL/SQL Server │            │
+                            │     later (same interface)│            │
+                            └─────────────┬─────────────┘            │
+                                          │                          │
+                            ┌─────────────▼──────────────────────────▼──────────────┐
+                            │                   FASTAPI BACKEND                     │
+                            │  REST: tables, occupancy, history, analytics, health  │
+                            │  MJPEG: /stream/{camera_id}  (annotated, faces blurred)│
+                            │  WebSocket/SSE: live state push                       │
+                            └─────────────┬─────────────────────────────────────────┘
+                                          │ HTTP / WS
+                            ┌─────────────▼─────────────────────────────────────────┐
+                            │                 BROWSER DASHBOARD                     │
+                            │ Live video · Floor plan · Table cards · Timers ·      │
+                            │ Camera health · History · Analytics · Alerts · Editor │
+                            └───────────────────────────────────────────────────────┘
+
+        Future (Phase 4):  ASP.NET Core restaurant app  ◄── REST / webhooks ──  FastAPI
+```
+
+### 4.1 Architectural principles
+
+| Principle | How it is applied |
+|---|---|
+| CV independent of the API | The processing service runs in its own thread/process; API routes only read its state and the DB |
+| Persistence behind an interface | `Repository` classes; SQLite now, other databases later without changing CV code |
+| Everything keyed by `branch_id` + `camera_id` | Multi-camera and multi-branch ready from day one |
+| Time-based, not frame-based | Every observation carries a wall-clock (or replayed) timestamp |
+| Pure-logic core | Association, state machine and timers are pure Python, unit-testable without video or GPU |
+| Integration-ready | REST + JSON contracts that the ASP.NET Core app can call later; no shared database |
+
+### 4.2 Runtime threads (single process, MVP)
+
+| Thread | Responsibility |
+|---|---|
+| Capture | Read frames continuously; keep only the latest; reconnect with backoff |
+| Processor | At the configured FPS: inference → tracking → posture → association → state machine → events |
+| Writer | Persist events, sessions and snapshots asynchronously (queue) so the DB never blocks inference |
+| API (uvicorn) | Serve REST, MJPEG and WebSocket/SSE |
+
+---
+
+## 5. AI Processing Pipeline
+
+For every processed frame (at the configured processing FPS):
+
+| Step | Operation | Output |
+|---|---|---|
+| 1 | Take latest frame + timestamp from capture | `Frame(image, ts, camera_id)` |
+| 2 | **YOLO pose inference** (person boxes + 17 COCO keypoints) (I-07) | `PersonDetection[]` |
+| 3 | Duplicate safety filter (only if needed — I-08) | Clean detections |
+| 4 | **Tracking** → stable `track_id`, velocity, dwell time per track (I-01) | `Track[]` |
+| 5 | **Exclusion zones**: drop tracks whose anchor is in staff-only zones (I-05) | Candidate tracks |
+| 6 | **Posture**: Sitting / Standing / Unknown + confidence (rules; classifier if needed) | Posture per track |
+| 7 | **Seated decision**: Sitting (smoothed over track) AND anchor in a seat zone AND stationary ≥ dwell threshold | Seated tracks |
+| 8 | **Seat association**: Hungarian assignment, one person ↔ one seat ↔ one table (I-02) | Seat → track map |
+| 9 | Per-table raw observation: seated count, ambiguity flags | `TableObservation` |
+| 10 | **Tabletop analysis** (lower rate, e.g. every 5 s): objects present? (I-04) | `TabletopObservation` |
+| 11 | **Table state machine** with asymmetric timers (I-03) | Confirmed state + locked count |
+| 12 | Timers & sessions; emit **events only on confirmed transitions** | `OccupancyEvent[]` |
+| 13 | Annotate frame (boxes, keypoints, zones, states, timers; faces blurred) | Annotated JPEG |
+| 14 | Publish state to API layer; queue events for DB | Live dashboard + history |
+
+**Anchor point:** midpoint of the two hip keypoints when both are visible with confidence ≥ threshold; otherwise the bottom-centre of the upper 60 % of the box (approximate seat contact point under occlusion by tables). Exact rule to be calibrated in Module 2.6.
+
+---
+
+## 6. Data Flow
+
+```text
+ Video source ──► Frame + ts ──► Detections ──► Tracks ──► Seated tracks ──► Seat assignment
+                                                                                   │
+                                     Tabletop objects (every ~5 s) ───────────────►│
+                                                                                   ▼
+                                                                     TableObservation (raw, per frame)
+                                                                                   │
+                                                                     State machine (in-memory)
+                                                                                   │
+                              ┌────────────────────────────────────────────────────┼─────────────────┐
+                              ▼                                                    ▼                 ▼
+                    Confirmed transitions                                 Live state object    Annotated frame
+                     (OccupancyEvent)                                      (dict, in memory)    (JPEG buffer)
+                              │                                                    │                 │
+                              ▼                                                    ▼                 ▼
+                     SQLite: occupancy_events ──► occupancy_sessions        WebSocket/SSE push   MJPEG stream
+                              │                                                    │                 │
+                              ▼                                                    └──────┬──────────┘
+                     hourly_metrics (aggregation job)                                     ▼
+                              │                                                       Dashboard
+                              └──────────────► REST /history, /analytics ────────────────►┘
+
+ Every 30 s: state_snapshots ◄── state machine   (restored on restart)
+```
+
+Raw per-frame observations are **not** stored in the DB (volume). They can be written to a JSONL debug log when `debug_logging=true` for offline evaluation.
+
+---
+
+## 7. Table State Machine
+
+```text
+                       person seated ≥ T_enter
+           ┌──────────┐ ───────────────────────────────► ┌──────────┐
+           │  EMPTY   │                                  │ OCCUPIED │◄────────────────┐
+           └──────────┘ ◄──────┐                         └────┬─────┘                 │
+                ▲              │ tabletop clear               │ no seated person      │ person back
+                │              │ ≥ T_clean_confirm            │ ≥ T_absent            │ (any time)
+                │      ┌───────┴────────┐                     ▼                       │
+                │      │ NEEDS CLEANING │◄──── grace ──── ┌─────────────────┐ ────────┘
+                │      └────────────────┘   expired AND   │ OCCUPIED – AWAY │
+                │                           objects on    └─────────────────┘
+                └──── grace expired AND table clear ───────────────┘
+
+   Any state ──(camera offline / table occluded ≥ T_unknown)──► UNKNOWN   (time = Unobserved)
+   Any state ──(conflicting evidence ≥ T_verify)──────────────► NEEDS VERIFICATION
+```
+
+| Parameter | Initial default | Meaning |
+|---|---|---|
+| `T_enter` | 20 s | Seated presence needed to confirm occupied |
+| `T_absent` | 30 s | No seated person before moving to *Away* |
+| `T_away_grace` | 5 min | Max time in *Away* before the session ends |
+| `T_clean_confirm` | 30 s | Tabletop clear time to confirm *Empty* after cleaning |
+| `T_count_change` | 30 s | New count must persist before the locked count updates |
+| `T_unknown` | 10 s | Missing observations before *Unknown* |
+| `T_verify` | 60 s | Conflict duration before *Needs Verification* |
+| `min_session` | 2 min | Shorter sessions are flagged, not counted in analytics |
+
+All values live in `settings.json`, per camera if required, and will be calibrated on real footage. **Needs Verification** triggers: seated count > table capacity; person assigned with ambiguity (between tables) for > `T_verify`; tabletop objects but no person for longer than the cleaning SLA; posture *Unknown* for all people at a table.
+
+---
+
+## 8. Module Dependency Diagram
+
+```text
+PHASE 1
+ 1.1 Env ──► 1.2 Model selection ──► 1.4 Detection ──► 1.5 Counting ──► 1.6 Capacity
+   │                                    ▲
+   └──► 1.3 Ingestion & replay ─────────┘
+                    │
+                    └──► 1.7 Evaluation harness  (used by every later module)
+
+PHASE 2
+ 1.3 ──► 2.1 Table/seat/zone mapping
+ 1.4 ──► 2.2 Duplicate filter ──► 2.3 Tracking & dwell
+ 1.2 ──► 2.4 Posture ◄── 2.3
+ 2.1 + 2.3 ──► 2.5 Staff filter
+ 2.1 + 2.4 + 2.5 ──► 2.6 Seat association & people per table
+ 2.6 ──► 2.7 State machine ──► 2.8 Locked count
+ 2.1 ──► 2.9 Tabletop analysis ──► 2.7
+ 2.7 + 2.8 ──► 2.10 Timers & sessions
+
+PHASE 3
+ 2.10 ──► 3.1 Database ──► 3.2 Pipeline runtime ──► 3.3 FastAPI
+ 3.3 ──► 3.4 Live video
+ 3.3 ──► 3.5 Live analytics
+ 3.4 + 3.5 ──► 3.6 Dashboard ──► 3.7 Analytics & alerts
+ 2.1 + 3.3 ──► 3.8 Table editor
+ all ──► 3.9 System integration & demo
+```
+
+---
+
+## 9. Project Directory Structure
+
+The project root is the current folder `AI-Powered Restaurant Intelligence Platform/`. The existing `YOLO26/notebook.ipynb` (empty) will move to `notebooks/phase1/` once approved.
+
+```text
+AI-Powered Restaurant Intelligence Platform/
+├── config/
+│   ├── settings.json            # FPS, thresholds, timers, capacity, hours, time zone
+│   ├── cameras.json             # camera_id, branch_id, source reference (no secrets)
+│   ├── tables.json              # table polygons, seats, capacity, camera_id, groups
+│   ├── tabletops.json           # tabletop polygons + empty reference image path
+│   ├── zones.json               # staff-only / exclusion zones
+│   └── schemas/                 # JSON Schemas used to validate the above
+├── .env.example                 # RTSP_URL_CAM01=... (real .env is git-ignored)
+├── data/
+│   ├── raw/                     # original footage (git-ignored)
+│   ├── processed/               # extracted frames, crops
+│   ├── ground_truth/            # labelled CSVs per clip
+│   └── test/                    # short clips for automated tests
+├── models/
+│   ├── detection/
+│   ├── pose/
+│   └── posture_classifier/      # only if I-06 is triggered
+├── notebooks/
+│   ├── phase1/  phase2/  phase3/
+├── src/restaurant_ai/
+│   ├── core/                    # dataclasses (Detection, Track, TableState…), config loader, logging, clock
+│   ├── camera/                  # sources (file, RTSP, webcam), capture thread, replay clock
+│   ├── detection/               # YOLO wrapper, duplicate filter
+│   ├── tracking/                # tracker wrapper, dwell & velocity
+│   ├── posture/                 # rule-based classifier, optional ML classifier
+│   ├── table_mapping/           # polygon tool, config validation, geometry helpers
+│   ├── occupancy/               # staff filter, seat association, tabletop analysis
+│   ├── state/                   # table state machine, locked count
+│   ├── timers/                  # sessions, durations, unobserved time
+│   ├── pipeline/                # orchestrates one camera end to end
+│   ├── annotation/              # drawing, face blur
+│   ├── database/                # SQLite schema, migrations, repositories
+│   ├── analytics/               # aggregations, KPIs, alerts
+│   ├── evaluation/              # labelling tool, scorers, benchmark runner
+│   └── api/                     # FastAPI app, routers, websocket, mjpeg
+├── dashboard/                   # static HTML/CSS/JS served by FastAPI
+├── tests/
+│   ├── unit/  integration/  performance/
+│   └── fixtures/
+├── reports/
+│   ├── module_reports/          # one test report per module
+│   ├── phase_reports/
+│   └── benchmarks/
+├── docs/
+│   ├── PROJECT_PLAN.md          # this document
+│   ├── architecture.md  api.md  database.md  installation.md
+├── environment.yml
+├── requirements.txt
+├── pyproject.toml               # package + pytest config
+├── README.md
+└── main.py                      # starts pipeline + API
+```
+
+---
+
+## 10. Development Roadmap
+
+Each module ends with a **module test report** (Section 15.3) and a progress update. Each phase ends with a **phase report (A–F)** and a **stop for approval**.
+
+### PHASE 1 — Foundation: Environment, YOLO, Detection & Evaluation
+
+#### Module 1.1 — Environment Setup
+| Field | Detail |
+|---|---|
+| Objective | Reproducible `yolo26` Miniconda environment registered as a Jupyter kernel |
+| Technologies | Miniconda, Python 3.11 (to confirm with Ultralytics support), Jupyter, ipykernel, PyTorch (CUDA build if GPU), python-dotenv |
+| Input | Machine with Miniconda; GPU details |
+| Output | Working `yolo26` env and kernel; `environment.yml`; `requirements.txt`; `.env.example`; `.gitignore` |
+| Dependencies | None |
+| Implementation | Verify/create env; install pinned packages; `python -m ipykernel install --name yolo26`; verify `sys.executable` from inside the notebook; check `torch.cuda.is_available()`; initialise git |
+| Testing | Notebook prints interpreter path inside `yolo26`; package versions; CUDA check; import smoke test |
+| Acceptance | Kernel `yolo26` selected and verified; all imports pass; GPU status documented (available or not) |
+| Deliverables | `environment.yml`, `requirements.txt`, `.env.example`, `notebooks/phase1/01_environment.ipynb`, `reports/module_reports/1.1.md` |
+
+#### Module 1.2 — Model Evaluation & Selection
+| Field | Detail |
+|---|---|
+| Objective | Choose detection and pose models on measured speed and accuracy, not size |
+| Technologies | Ultralytics (YOLO26 n/s/m/l/x detect + pose variants), OpenCV |
+| Input | Sample images + first frames of restaurant footage |
+| Output | Benchmark table (latency, FPS, memory, detections per class); chosen models with justification |
+| Dependencies | 1.1 |
+| Implementation | Download weights; run each variant on the same frame set; record inference time (warm-up excluded), GPU/CPU memory; inspect person/chair/dining-table detections; **check whether YOLO26 output is NMS-free (I-08)**; **compare pose-model person recall vs detection model (I-07)** |
+| Testing | Same frames for all models; repeated runs (≥ 50) for timing; visual review of boxes |
+| Acceptance | Model choice documented with numbers; pose-only vs pose+detect decision made; duplicate-removal need assessed |
+| Deliverables | `notebooks/phase1/02_model_selection.ipynb`, `src/restaurant_ai/detection/yolo.py`, `reports/benchmarks/model_selection.md` |
+
+#### Module 1.3 — Video Ingestion & Replay *(new)*
+| Field | Detail |
+|---|---|
+| Objective | One camera interface for files, RTSP and webcams; always-latest frame; replay with realistic timestamps |
+| Technologies | OpenCV, threading, python-dotenv |
+| Input | Video file / RTSP URL (from `.env`) |
+| Output | `FrameSource` yielding `(frame, timestamp, camera_id)`; connection status |
+| Dependencies | 1.1 |
+| Implementation | Capture thread keeps only the newest frame (I-10); throttle to processing FPS; reconnect with exponential backoff (1 s → 30 s max); replay clock derives timestamps from video position at real or accelerated speed (I-11) |
+| Testing | Unit: throttling, backoff timing (fake clock); integration: file playback, simulated disconnect (kill source mid-stream) |
+| Acceptance | No growing lag over 30 min replay; reconnects automatically; status reported correctly |
+| Deliverables | `src/restaurant_ai/camera/`, tests, `reports/module_reports/1.3.md` |
+
+#### Module 1.4 — People Detection
+| Field | Detail |
+|---|---|
+| Objective | Detect people in footage and save annotated video |
+| Technologies | Ultralytics, OpenCV |
+| Input | Restaurant footage via 1.3 |
+| Output | Annotated video with boxes + confidences; per-frame detection log |
+| Dependencies | 1.2, 1.3 |
+| Implementation | `PersonDetector` wrapper returning typed detections; configurable confidence and image size; annotation helper |
+| Testing | Visual review; precision/recall on labelled frames (via 1.7); inference time per frame |
+| Acceptance | Annotated video generated; precision/recall reported on labelled frames |
+| Deliverables | `src/restaurant_ai/detection/`, `notebooks/phase1/03_detection.ipynb`, output video in `reports/`, module report |
+
+#### Module 1.5 — People Counting
+| Field | Detail |
+|---|---|
+| Objective | Stable total people count displayed on video |
+| Technologies | NumPy, `collections.deque` |
+| Input | Detections from 1.4 |
+| Output | Raw and smoothed counts per frame |
+| Dependencies | 1.4 |
+| Implementation | Confidence threshold; duplicate check (per 1.2 finding); rolling median over a time window |
+| Testing | Count MAE vs ground truth; count variance on static scenes (flicker metric) |
+| Acceptance | Counts within agreed MAE on test clips; flicker reduced vs raw (numbers reported) |
+| Deliverables | `src/restaurant_ai/occupancy/counting.py`, tests, module report |
+
+#### Module 1.6 — Capacity Readout
+| Field | Detail |
+|---|---|
+| Objective | Current occupancy, available capacity, occupancy % |
+| Technologies | Python |
+| Input | Smoothed count; `max_capacity` in `settings.json` |
+| Output | Overlay + dict `{count, capacity, available, percent}` |
+| Dependencies | 1.5 |
+| Implementation | Pure function with bounds handling (count > capacity flagged, not clipped silently) |
+| Testing | Unit tests including 0, = capacity, > capacity, missing config |
+| Acceptance | All unit tests pass; overlay visible on output video |
+| Deliverables | `src/restaurant_ai/analytics/capacity.py`, tests, module report |
+
+#### Module 1.7 — Evaluation Harness *(new)*
+| Field | Detail |
+|---|---|
+| Objective | Repeatable accuracy measurement for every later module |
+| Technologies | OpenCV (simple labelling UI), Pandas, pytest |
+| Input | Footage clips |
+| Output | Ground-truth CSVs (per table, every 10 s: state, seated count); scorer producing metrics; benchmark runner |
+| Dependencies | 1.3 |
+| Implementation | Keyboard-driven labelling script (step 10 s, enter table states/counts); scorer computes accuracy, false occupied/empty, count MAE, transition delay; results saved as Markdown/CSV |
+| Testing | Unit tests of scorer on synthetic labels |
+| Acceptance | At least one clip labelled; scorer validated |
+| Deliverables | `src/restaurant_ai/evaluation/`, `data/ground_truth/`, module report |
+
+**Phase 1 completion criteria:** inference works; detection, counting and capacity work; annotated video produced; model benchmark documented; ingestion handles disconnects; evaluation harness ready. → **Phase 1 report, stop for approval.**
+
+---
+
+### PHASE 2 — Table Identification & Occupancy Intelligence
+
+#### Module 2.1 — Table, Seat & Zone Mapping
+| Field | Detail |
+|---|---|
+| Objective | Configure tables, tabletops, seats and exclusion zones per camera |
+| Technologies | OpenCV (polygon tool), JSON Schema (`jsonschema`) |
+| Input | Reference frame from 1.3 |
+| Output | `tables.json` (id, camera_id, polygon, capacity, seats[{id, polygon, type}], group), `tabletops.json` (polygon, empty reference image), `zones.json` |
+| Dependencies | 1.3 |
+| Implementation | Click-to-draw polygon tool; schema validation on load; config version hash |
+| Testing | Schema validation tests (valid/invalid); overlay check of saved polygons on reference frame |
+| Acceptance | All tables of the test camera configured and visually verified |
+| Deliverables | `src/restaurant_ai/table_mapping/`, `config/*.json`, `config/schemas/`, module report |
+
+#### Module 2.2 — Duplicate Detection Removal
+| Field | Detail |
+|---|---|
+| Objective | Remove duplicate person detections — only to the extent measured as necessary (I-08) |
+| Technologies | NumPy |
+| Input | Detections |
+| Output | Filtered detections |
+| Dependencies | 1.4 |
+| Implementation | Measure duplicate rate first. If needed: IoU + containment ratio (intersection / smaller area) with confidence ranking; configurable thresholds. Document limitation: genuinely overlapping people can be merged |
+| Testing | Unit tests on synthetic boxes; count MAE before/after on labelled frames |
+| Acceptance | Duplicate rate and effect on counting reported; no measurable loss of real people |
+| Deliverables | `src/restaurant_ai/detection/dedup.py`, tests, module report with algorithm explanation |
+
+#### Module 2.3 — Person Tracking & Dwell Time *(new)*
+| Field | Detail |
+|---|---|
+| Objective | Stable identity per person; velocity and dwell time |
+| Technologies | Ultralytics tracking (ByteTrack / BoT-SORT) |
+| Input | Detections + timestamps |
+| Output | `Track(id, box, keypoints, velocity, stationary_since)` |
+| Dependencies | 2.2 |
+| Implementation | Tracker wrapper; stationary = anchor movement < X % of box height over a window; **FPS study at 1 / 3 / 5 FPS (I-09)** |
+| Testing | ID switches per minute and track fragmentation on labelled clips; dwell accuracy |
+| Acceptance | Processing FPS chosen with evidence; ID switches documented |
+| Deliverables | `src/restaurant_ai/tracking/`, `reports/benchmarks/fps_study.md`, module report |
+
+#### Module 2.4 — Sitting / Standing Classification
+| Field | Detail |
+|---|---|
+| Objective | Sitting / Standing / Unknown per tracked person |
+| Technologies | YOLO pose keypoints, NumPy; scikit-learn only if I-06 is triggered |
+| Input | Keypoints + confidences, box, track motion |
+| Output | Posture label + confidence, smoothed over the track |
+| Dependencies | 1.2, 2.3 |
+| Implementation | Evaluate the thigh-to-torso ratio method; extend with knee angle, hip-to-knee vertical vs horizontal extent, box aspect ratio, all normalised by box height; keypoint confidence gating → *Unknown*; per-camera thresholds. **If rule accuracy < target on real footage, train a small classifier on labelled crops (I-06)** |
+| Testing | Sitting/standing accuracy, confusion matrix on labelled crops: front/side/back, partially occluded, leaning, child, booth |
+| Acceptance | Per-class accuracy reported; Unknown rate reported; decision on classifier documented |
+| Deliverables | `src/restaurant_ai/posture/`, `notebooks/phase2/04_posture.ipynb`, module report |
+
+#### Module 2.5 — Staff & Non-Customer Filtering *(new)*
+| Field | Detail |
+|---|---|
+| Objective | Exclude staff and walkers from table counts |
+| Technologies | Shapely (polygon geometry) |
+| Input | Tracks, posture, `zones.json` |
+| Output | Candidate customer tracks |
+| Dependencies | 2.1, 2.3 |
+| Implementation | Drop anchors in exclusion zones; standing + moving tracks never count as seated; optional uniform-colour histogram later |
+| Testing | Scenario clips: staff serving at a table, staff passing, customer standing briefly |
+| Acceptance | Staff-near-table false-occupied rate reported |
+| Deliverables | `src/restaurant_ai/occupancy/staff_filter.py`, tests, module report |
+
+#### Module 2.6 — Seat Association & People per Table
+| Field | Detail |
+|---|---|
+| Objective | Assign each seated person to exactly one seat and table; count per table |
+| Technologies | SciPy (`linear_sum_assignment`), Shapely |
+| Input | Seated tracks, seat polygons |
+| Output | Seat → track map; per-table seated count; ambiguity flags |
+| Dependencies | 2.1, 2.4, 2.5 |
+| Implementation | Seated = Sitting AND anchor in seat zone AND stationary ≥ dwell (I-01); cost = distance from anchor to seat centroid (∞ outside tolerance); Hungarian assignment (I-02); ambiguity when two seats have similar cost |
+| Testing | Unit: synthetic layouts incl. person between tables; real: per-table count MAE |
+| Acceptance | No double assignment (property test); per-table count accuracy reported |
+| Deliverables | `src/restaurant_ai/occupancy/association.py`, tests, module report |
+
+#### Module 2.7 — Table State Machine & Stabilisation
+| Field | Detail |
+|---|---|
+| Objective | Confirmed table states without flicker (Section 7) |
+| Technologies | Python (pure logic) |
+| Input | `TableObservation` + `TabletopObservation` + timestamps |
+| Output | Confirmed state per table; transition events |
+| Dependencies | 2.6, 2.9 |
+| Implementation | Explicit state machine; asymmetric timers; all parameters configurable (I-03) |
+| Testing | Unit tests with a fake clock for every transition; scenario replays; transitions per hour vs ground truth |
+| Acceptance | 100 % of transition unit tests pass; false transitions on real clips reported |
+| Deliverables | `src/restaurant_ai/state/`, tests, module report |
+
+#### Module 2.8 — Locked Occupancy Count
+| Field | Detail |
+|---|---|
+| Objective | Stable customer count per table that still updates on real change |
+| Technologies | Python |
+| Input | Raw per-table counts over time |
+| Output | Locked count + last-confirmed time |
+| Dependencies | 2.7 |
+| Implementation | Update when a new count persists ≥ `T_count_change`; temporary drops during occlusion ignored; forced refresh when session restarts or count exceeds capacity; occlusion-held count expires after a max time |
+| Testing | Unit: arrivals, departures, occlusion, stuck-count refresh |
+| Acceptance | No permanently locked wrong count in tests; count accuracy reported |
+| Deliverables | `src/restaurant_ai/state/locked_count.py`, tests, module report |
+
+#### Module 2.9 — Tabletop Analysis & Needs Cleaning *(new)*
+| Field | Detail |
+|---|---|
+| Objective | Detect objects left on a table to support *Away* and *Needs Cleaning* |
+| Technologies | YOLO detection (COCO: cup, bowl, bottle, wine glass, fork, knife, spoon…), OpenCV image difference |
+| Input | Tabletop crops every ~5 s; empty reference image |
+| Output | `TabletopObservation(has_items, confidence)` |
+| Dependencies | 2.1 |
+| Implementation | Object detection within tabletop polygon; fallback: structural difference vs empty reference with lighting normalisation |
+| Testing | Labelled tabletop crops: clear vs items, different lighting |
+| Acceptance | Tabletop accuracy reported; cleaning-delay metric produced on a test clip |
+| Deliverables | `src/restaurant_ai/occupancy/tabletop.py`, module report |
+
+#### Module 2.10 — Timers & Session History
+| Field | Detail |
+|---|---|
+| Objective | Occupied/empty durations and session history based on timestamps |
+| Technologies | Python, JSONL event log (SQLite in Phase 3 via the same interface) |
+| Input | State transitions |
+| Output | Current durations; sessions (start, end, peak/avg count, away time, cleaning delay) |
+| Dependencies | 2.7, 2.8 |
+| Implementation | Timestamp arithmetic only; *Unknown* periods tracked as *Unobserved* (I-12); snapshots every 30 s; restore + reconcile on start |
+| Testing | Fake-clock unit tests: disconnect mid-session, restart mid-session, midnight crossing, DST-safe (UTC storage) |
+| Acceptance | Timers correct in all unit cases; restart test resumes the session |
+| Deliverables | `src/restaurant_ai/timers/`, tests, module report |
+
+**Phase 2 completion criteria:** tables/seats/zones configured; duplicates handled; tracking stable at chosen FPS; sitting vs standing distinguished; staff filtered; people correctly associated; per-table counts stable; states incl. Away and Needs Cleaning; timers survive disconnect and restart; session history recorded; table occupancy accuracy reported on real footage. → **Phase 2 report, stop for approval.**
+
+---
+
+### PHASE 3 — Backend, Database & Dashboard
+
+#### Module 3.1 — Database Layer
+| Field | Detail |
+|---|---|
+| Objective | Persist events, sessions, snapshots and aggregates; restart-safe |
+| Technologies | SQLite (WAL mode), SQLAlchemy Core or `sqlite3` + simple migrations |
+| Input | Events, snapshots |
+| Output | Schema (Section 13); repositories |
+| Dependencies | 2.10 |
+| Implementation | Repository interface replacing the JSONL log; idempotent event insert (unique key); background writer queue |
+| Testing | Unit tests with in-memory DB; duplicate-event test; restart test |
+| Acceptance | No duplicate events; restore after restart verified |
+| Deliverables | `src/restaurant_ai/database/`, `docs/database.md`, module report |
+
+#### Module 3.2 — Pipeline Runtime Service *(new)*
+| Field | Detail |
+|---|---|
+| Objective | Run the full CV pipeline as a long-running service, independent of the API |
+| Technologies | threading, queue, logging |
+| Input | Config, camera source |
+| Output | Live state object, annotated frame buffer, events, performance metrics |
+| Dependencies | 3.1, Phase 2 |
+| Implementation | Capture / processor / writer threads (Section 4.2); graceful shutdown; health & performance counters |
+| Testing | 1-hour soak test on replay; memory growth; graceful stop |
+| Acceptance | Stable for soak duration; no memory leak trend |
+| Deliverables | `src/restaurant_ai/pipeline/`, module report |
+
+#### Module 3.3 — FastAPI Backend
+| Field | Detail |
+|---|---|
+| Objective | REST API for tables, occupancy, history, analytics, health (Section 14) |
+| Technologies | FastAPI, Pydantic, uvicorn |
+| Input | Live state, repositories |
+| Output | Documented API (OpenAPI) |
+| Dependencies | 3.2 |
+| Implementation | Routers per domain; pipeline started in app lifespan; consistent error responses |
+| Testing | pytest + `TestClient`; Postman collection |
+| Acceptance | All endpoints tested, including error cases |
+| Deliverables | `src/restaurant_ai/api/`, `docs/api.md`, module report |
+
+#### Module 3.4 — Live Video in Browser
+| Field | Detail |
+|---|---|
+| Objective | Annotated, privacy-safe live video |
+| Technologies | MJPEG (`multipart/x-mixed-replace`), OpenCV face blur from pose face keypoints (I-16) |
+| Input | Annotated frame buffer |
+| Output | `/stream/{camera_id}` |
+| Dependencies | 3.3 |
+| Implementation | MJPEG chosen: simplest, works in an `<img>` tag, adequate at low FPS; WebRTC considered only if latency requirements demand it |
+| Testing | Stream latency; multiple viewers; blur verified visually |
+| Acceptance | Stream visible in browser with overlays; faces blurred |
+| Deliverables | Stream route, module report |
+
+#### Module 3.5 — Live Analytics
+| Field | Detail |
+|---|---|
+| Objective | Push live state to the browser |
+| Technologies | WebSocket (or SSE) |
+| Input | Live state |
+| Output | Messages: total people, occupied/empty tables, per-table counts, capacity %, durations, camera status |
+| Dependencies | 3.3 |
+| Implementation | Push on change + heartbeat every few seconds |
+| Testing | Values compared to pipeline state in integration test |
+| Acceptance | Dashboard values match pipeline output |
+| Deliverables | WS route, module report |
+
+#### Module 3.6 — Dashboard
+| Field | Detail |
+|---|---|
+| Objective | Clean, responsive monitoring UI |
+| Technologies | HTML, CSS, vanilla JavaScript (no build step); Chart.js for charts |
+| Input | REST + WS + MJPEG |
+| Output | Sections: live video, occupancy summary, **floor plan** (I-13), table cards with timers, camera health, history, performance |
+| Dependencies | 3.4, 3.5 |
+| Implementation | Colour + icon + text for states (accessible): Empty, Occupied, Away, Needs Cleaning, Unknown, Needs Verification |
+| Testing | Manual checklist; desktop + tablet widths |
+| Acceptance | All required information visible and live |
+| Deliverables | `dashboard/`, module report with screenshots |
+
+#### Module 3.7 — Business Analytics & Alerts *(new)*
+| Field | Detail |
+|---|---|
+| Objective | KPIs and actionable alerts (I-14, I-15) |
+| Technologies | Pandas / SQL aggregation |
+| Input | Sessions, events |
+| Output | Turnover per hour, avg dining time by party size, time & seat utilisation, cleaning delay, hourly heatmap, party-vs-table fit; alerts (long occupancy, long Needs Cleaning, camera offline) |
+| Dependencies | 3.1, 3.6 |
+| Implementation | Hourly aggregation job into `hourly_metrics`; alert rules in `settings.json` |
+| Testing | Unit tests on synthetic sessions with known answers |
+| Acceptance | KPIs match hand-calculated values |
+| Deliverables | `src/restaurant_ai/analytics/`, module report |
+
+#### Module 3.8 — Browser Table Editor *(new)*
+| Field | Detail |
+|---|---|
+| Objective | Draw/edit tables, seats and zones in the browser (I-17) |
+| Technologies | HTML canvas, FastAPI config endpoints |
+| Input | Reference frame |
+| Output | Validated, versioned config files |
+| Dependencies | 2.1, 3.3 |
+| Implementation | Edit → validate (same schema as 2.1) → save new version → pipeline reloads |
+| Testing | Invalid polygon rejection; reload without restart |
+| Acceptance | Table moved in the editor is reflected in live output |
+| Deliverables | Editor page, module report |
+
+#### Module 3.9 — System Integration & Final Demonstration
+| Field | Detail |
+|---|---|
+| Objective | One integrated application, demonstrated on real/representative footage |
+| Technologies | All above |
+| Input | Representative footage |
+| Output | End-to-end test results; demo recording; final documentation |
+| Dependencies | All |
+| Implementation | Run all scenarios in Section 15.4; disconnect and restart drills |
+| Testing | Full scenario matrix; performance benchmark |
+| Acceptance | All Phase 3 criteria met; known limitations documented |
+| Deliverables | `reports/phase_reports/final.md`, docs set (Section 17.3) |
+
+**Phase 3 completion criteria:** server runs; video streams; analytics live and correct; history stored; dashboard complete; disconnects and restarts handled. → **Final report.**
+
+### PHASE 4 — Future (not in MVP, design-compatible only)
+
+Multi-camera fusion for shared tables (MR-13) · multi-branch deployment · ASP.NET Core integration (REST/webhooks) · PostgreSQL/SQL Server via repository interface · Docker deployment · ONNX/TensorRT optimisation · reservations link (MR-20).
+
+---
+
+## 11. Dataset Strategy
+
+| Stage | Plan |
+|---|---|
+| 1. Pre-trained first | COCO-trained YOLO26 detect + pose weights. COCO provides `person`, `chair`, `dining table`, tableware classes and 17 body keypoints. |
+| 2. Know COCO's limits | COCO has **no** labels for sitting/standing, staff/customer, table occupancy or seat assignment. These are solved with post-processing (tracking, geometry, rules) — not new detection classes. |
+| 3. Collect representative footage | From the target camera(s): busy & quiet periods, day & night, staff serving, people between tables, children, booths, temporary standing. Target ≥ 2–3 h total across ≥ 10 clips. |
+| 4. Ground truth | Every 10 s per table: state + seated count (Module 1.7). Posture crops labelled Sitting/Standing/Unknown. Tabletop crops labelled clear/items. |
+| 5. Splits | Split **by clip / day**, never by frame (adjacent frames leak). Calibration set (tune thresholds) vs held-out test set (report numbers). |
+| 6. Train only on evidence | Custom training is triggered only if a measured gap exists (e.g., person recall < target at the camera angle, posture accuracy < target). Annotation via CVAT or Label Studio. Result compared against pre-trained baseline. |
+| 7. Privacy | Footage stays local and git-ignored; no face crops retained; data use agreed with the restaurant. |
+
+If no training is done, the final report will state that pre-trained weights were used and why training was unnecessary.
+
+---
+
+## 12. Model Selection Strategy
+
+| Criterion | How measured |
+|---|---|
+| Person recall/precision **on our footage** | Labelled frames (1.7) |
+| Keypoint usability | % of seated people with hips + knees above confidence threshold |
+| Latency / FPS | Mean and p95 over ≥ 50 warm runs at chosen image size |
+| Memory | GPU (`torch.cuda.max_memory_allocated`) and process RSS |
+| Hardware fit | Must sustain chosen processing FPS with ≥ 30 % headroom |
+
+**Rule:** choose the smallest model whose accuracy on our footage is within tolerance of the best model. Candidates: YOLO26 n/s/m/l/x (detect) and n/s/m (pose). Image size (640 vs 960/1280) is evaluated too — small, distant customers may benefit more from resolution than from model size.
+
+---
+
+## 13. Database Design
+
+SQLite (WAL mode). All timestamps stored in **UTC**; display converted with the configured time zone.
+
+| Table | Key columns | Purpose |
+|---|---|---|
+| `branches` | id, name, timezone | Multi-branch ready |
+| `cameras` | id, branch_id, name, source_ref, status, last_seen_at | Camera registry (no credentials) |
+| `config_versions` | id, camera_id, hash, created_at, content_json | Table layouts over time (MR-22) |
+| `restaurant_tables` | id, camera_id, label, capacity, group_id, active | Tables |
+| `seats` | id, table_id, seat_type, polygon_json | Seats |
+| `occupancy_events` | id, table_id, ts, from_state, to_state, people_count, config_version_id, **UNIQUE(table_id, ts, to_state)** | Confirmed transitions (idempotent) |
+| `occupancy_sessions` | id, table_id, started_at, ended_at, peak_count, avg_count, away_seconds, unobserved_seconds, cleaning_delay_seconds, flagged | Derived sessions |
+| `state_snapshots` | camera_id, ts, state_json | Restart recovery |
+| `camera_health` | camera_id, ts, status, fps, latency_ms | Health history |
+| `hourly_metrics` | table_id, hour, occupied_seconds, sessions, seat_utilisation | Aggregated analytics |
+| `alerts` | id, table_id/camera_id, type, raised_at, cleared_at | Alerts |
+
+---
+
+## 14. API Design (draft)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Service + camera status, processing FPS |
+| GET | `/api/cameras` | Cameras and connection status |
+| GET | `/api/tables` | Table configuration |
+| GET | `/api/occupancy/current` | Live state for all tables + totals + capacity |
+| GET | `/api/occupancy/tables/{id}` | One table: state, count, durations |
+| GET | `/api/history/sessions?table_id&from&to` | Historical sessions |
+| GET | `/api/history/events?table_id&from&to` | Transition events |
+| GET | `/api/analytics/summary?from&to` | KPIs |
+| GET | `/api/alerts` | Active alerts |
+| GET/PUT | `/api/config/tables` | Editor read/write (validated, versioned) |
+| GET | `/api/metrics/performance` | FPS, latencies, resource use |
+| GET | `/stream/{camera_id}` | MJPEG annotated stream |
+| WS | `/ws/live` | Live state push |
+
+Errors use one format: `{"error": {"code": "...", "message": "..."}}`. Authentication is out of MVP scope (local network) but recommended before any external exposure.
+
+---
+
+## 15. Testing Strategy
+
+### 15.1 Test levels
+
+| Level | Scope | Tooling |
+|---|---|---|
+| Unit | Pure logic: geometry, association, state machine, timers, capacity, scorers | pytest, fake clock |
+| Integration | Pipeline on short clips; API with test DB | pytest, `TestClient` |
+| Real-footage evaluation | Accuracy against ground truth | Evaluation harness (1.7) |
+| Performance | FPS, latency, resources | Benchmark runner |
+| Soak / resilience | Long runs, disconnects, restarts | Replay mode + fault injection |
+
+### 15.2 Reporting status labels
+
+Every feature in every report carries exactly one: **Implemented · Unit tested · Integration tested · Tested on real CCTV · Not yet tested.** Untestable items state what is missing, why, what data is needed, and how the test would be run.
+
+### 15.3 Module test report format
+
+| Test ID | Module | Test Scenario | Input | Expected Result | Actual Result | Status | Remarks |
+|---|---|---|---|---|---|---|---|
+| `T-2.7-001` | 2.7 | Customer away 3 min returns | Fake-clock sequence | Stays one session, state Away→Occupied | *(filled after run)* | Pass/Fail | |
+
+IDs: `T-<module>-<nnn>`.
+
+### 15.4 Real-world scenario matrix
+
+| # | Scenario | Primary modules | Metric |
+|---|---|---|---|
+| S-01 | Empty restaurant | 1.4, 2.7 | False occupied |
+| S-02 | One occupied table | 2.6, 2.7 | State accuracy |
+| S-03 | Multiple occupied tables | 2.6 | Per-table accuracy |
+| S-04 | Many people at one table | 2.6, 2.8 | Count MAE |
+| S-05 | Staff standing near tables | 2.4, 2.5 | False occupied |
+| S-06 | Customers walking between tables | 2.3, 2.5 | False occupied |
+| S-07 | Customer temporarily standing | 2.7 | No session split |
+| S-08 | Partially hidden people | 2.4, 2.8 | False empty |
+| S-09 | Adjacent-table seating | 2.6 | Wrong-table rate |
+| S-10 | Poor lighting | 1.4, 2.9 | Recall, Unknown rate |
+| S-11 | Overlapping people | 2.2, 2.3 | Count MAE, ID switches |
+| S-12 | Camera disconnection | 1.3, 2.10 | Timer correctness |
+| S-13 | Application restart | 2.10, 3.1 | Session resumed |
+| S-14 | Sudden occupancy change | 2.7, 2.8 | Transition delay |
+| S-15 | Customer away (restroom) | 2.7 | Away handled |
+| S-16 | Table left with dishes | 2.9 | Needs Cleaning detected |
+| S-17 | Tables pushed together | 2.6, MR-15 | Merged session |
+
+### 15.5 Task-specific accuracy metrics
+
+Detection: precision, recall, F1, mAP50, mAP50-95 (only if a labelled detection set exists). Posture: sitting accuracy, standing accuracy, Unknown rate. Occupancy: table-state accuracy, false occupied, false empty, per-table count MAE, transition delay (s), false transitions per hour. Tabletop: clear/items accuracy.
+
+---
+
+## 16. Performance Evaluation Strategy
+
+1. **Baseline first** at 1 FPS, chosen model, default image size, before any optimisation.
+2. Measure per stage: capture, inference (pose, detector), tracking, logic, annotation, encoding; plus end-to-end latency, CPU %, RAM, GPU utilisation and memory (`psutil`, `torch.cuda`, `nvidia-smi`).
+3. Increase to 3 and 5 FPS; keep the lowest FPS that meets tracking and accuracy targets (I-09).
+4. Optimise only proven bottlenecks (e.g., FP16, ONNX/TensorRT export, lower tabletop rate).
+5. **Accuracy gate:** any optimisation that reduces occupancy accuracy beyond tolerance is rejected.
+
+Results go to `reports/benchmarks/` with hardware details and model versions.
+
+---
+
+## 17. Deployment Strategy
+
+### 17.1 MVP (standalone)
+Single machine at the restaurant (ideally with an NVIDIA GPU). `python main.py` starts the pipeline + API; dashboard on the local network. Config in `config/`, secrets in `.env`, DB in `data/`. Logs rotated in `logs/`. Auto-start via Windows Task Scheduler/NSSM (Windows) or systemd (Linux).
+
+### 17.2 Later
+Docker image (CUDA base) · one processing container per camera group · PostgreSQL/SQL Server via repository swap · ASP.NET Core integration over REST/webhooks · central multi-branch dashboard.
+
+### 17.3 Final documentation set
+Roadmap (this file) · architecture · AI pipeline · dataset documentation · model selection report · installation & environment guide · module documentation · API docs · database schema · test reports · performance benchmarks · known limitations · future improvements.
+
+---
+
+## 18. Risk Register
+
+| Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|
+| No representative footage / labels | High | Critical | Request early (Section 19); public restaurant clips as temporary stand-in, clearly labelled as such |
+| Camera angle hides legs → posture fails | High | High | Dwell + seat zone carry the decision; Unknown class; optional classifier |
+| No GPU | Medium | High | Nano/small models; lower FPS (occupancy tolerates 1–3 FPS); ONNX on CPU |
+| Tracking breaks at low FPS | Medium | Medium | FPS study; seat-level dwell tolerant to ID switches |
+| Tabletop detection weak (small objects) | Medium | Medium | Reference-image difference fallback; Needs Verification |
+| Privacy/legal objections | Low–Medium | High | Blur, metadata only, retention policy, restaurant agreement |
+| Scope creep from added modules | Medium | Medium | Nice-to-have modules (3.7, 3.8, parts of 3.6) can be deferred without blocking the core |
+
+---
+
+## 19. Open Decisions Requiring Approval
+
+| # | Decision | Recommendation |
+|---|---|---|
+| D-01 | Approve this roadmap including all 17 improvements | Approve |
+| D-02 | Hardware: GPU model / CPU / RAM of dev and target machines | Needed before Module 1.2 |
+| D-03 | Footage source and permission to use it | Needed before Module 1.4 |
+| D-04 | Who labels ground truth (and how much time) | ~2 h of labelling for Phase 1–2 baseline |
+| D-05 | Restaurant max capacity, opening hours, time zone | Needed for 1.6 and 2.10 |
+| D-06 | Away grace period and cleaning SLA defaults | 5 min / 10 min |
+| D-07 | Data retention period | Events 12 months, aggregates indefinitely |
+| D-08 | Staff definition (positional vs uniform) | Positional in MVP |
+| D-09 | Move `YOLO26/notebook.ipynb` into `notebooks/phase1/` and initialise git | Approve |
+| D-10 | Thigh-to-torso reference video (Module 2.4) | Please share link or summary |
+
+---
+
+## 20. Status Tracker
+
+| Module | Status |
+|---|---|
+| Requirements analysis & roadmap | **Completed — approved 2026-12-02** |
+| 1.1 Environment setup | **Completed** — [report](../reports/module_reports/1.1_environment.md) |
+| 1.2 – 1.7 | Pending |
+| 2.1 – 2.10 | Pending |
+| 3.1 – 3.9 | Pending |
+| Phase 4 items | Future |
+
+**Next step after approval:** Module 1.1 — Environment Setup.

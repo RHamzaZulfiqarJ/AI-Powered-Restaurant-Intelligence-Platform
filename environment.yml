@@ -1,0 +1,13 @@
+# Conda environment for the Restaurant Intelligence Platform.
+#   conda env create -f environment.yml
+#   conda env config vars set PYTHONNOUSERSITE=1 -n yolo26
+# Python packages are installed with pip from the lock files (see README), so that
+# CUDA PyTorch wheels and exact pins are identical on every machine.
+name: yolo26
+channels:
+  - defaults
+dependencies:
+  - python=3.12
+  - pip
+variables:
+  PYTHONNOUSERSITE: "1"

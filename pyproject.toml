@@ -1,0 +1,116 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "restaurant-ai"
+dynamic = ["version"]
+description = "AI-powered restaurant analytics and table occupancy monitoring from CCTV."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+# Ranges here describe compatibility. Exact, reproducible pins live in requirements.txt.
+# torch/torchvision are installed from the PyTorch CUDA index (see README "Installation").
+dependencies = [
+    "torch>=2.9",
+    "torchvision>=0.24",
+    "ultralytics>=8.4,<9",
+    "opencv-python>=4.10",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "scipy>=1.14",
+    "shapely>=2.0",
+    "pydantic>=2.9,<3",
+    "pydantic-settings>=2.6,<3",
+    "jsonschema>=4.23",
+    "python-dotenv>=1.0",
+    "psutil>=6.0",
+    "lap>=0.5",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "packaging>=24",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "httpx>=0.28",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pre-commit>=4.0",
+    "jupyter>=1.1",
+    "ipykernel>=6.29",
+    "nbconvert>=7.16",
+]
+
+[project.scripts]
+rai-verify-env = "restaurant_ai.core.environment:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "restaurant_ai.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# --------------------------------------------------------------------------- #
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Machine-dependent suites are opt-in: `pytest -m env`, `pytest -m performance`.
+addopts = "-ra --strict-markers --strict-config -m 'not env and not performance'"
+markers = [
+    "gpu: requires a CUDA-capable GPU",
+    "env: verifies the real yolo26 environment (not hermetic)",
+    "integration: multi-component tests (may use video files)",
+    "performance: benchmarks; not run by default in CI",
+    "slow: takes more than a few seconds",
+]
+filterwarnings = ["error::DeprecationWarning:restaurant_ai.*"]
+
+[tool.coverage.run]
+source = ["restaurant_ai"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+# --------------------------------------------------------------------------- #
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",   # pycodestyle / pyflakes
+    "I",             # isort
+    "B",             # bugbear
+    "UP",            # pyupgrade
+    "SIM",           # simplify
+    "N",             # naming
+    "S",             # bandit (security)
+    "PTH",           # pathlib over os.path
+    "RUF",
+    "T20",           # no print() in library code
+    "LOG", "G",      # logging hygiene
+]
+ignore = ["S101"]  # assert is fine in tests
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "T20"]
+"scripts/**" = ["T20"]
+"src/restaurant_ai/core/environment.py" = ["T20"]  # CLI prints its report
+
+# --------------------------------------------------------------------------- #
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+packages = ["restaurant_ai"]
+strict = true
+warn_unreachable = true
+pretty = true
+
+[[tool.mypy.overrides]]
+module = ["cv2.*", "ultralytics.*", "lap.*", "shapely.*", "scipy.*", "jupyter_client.*", "torch.*", "torchvision.*"]
+ignore_missing_imports = true

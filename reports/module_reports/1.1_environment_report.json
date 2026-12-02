@@ -1,0 +1,202 @@
+{
+  "generated_at": "2026-12-02T17:21:07+00:00",
+  "ok": true,
+  "platform": {
+    "system": "Windows-11-10.0.26200-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+    "python": "3.12.16",
+    "executable": "C:\\Users\\Hamza Zulfiqar\\.conda\\envs\\yolo26\\python.exe"
+  },
+  "checks": [
+    {
+      "name": "python_version",
+      "status": "PASS",
+      "detail": "Python 3.12.16",
+      "data": {}
+    },
+    {
+      "name": "conda_env",
+      "status": "PASS",
+      "detail": "Running in 'yolo26'",
+      "data": {
+        "prefix": "C:\\Users\\Hamza Zulfiqar\\.conda\\envs\\yolo26",
+        "executable": "C:\\Users\\Hamza Zulfiqar\\.conda\\envs\\yolo26\\python.exe"
+      }
+    },
+    {
+      "name": "user_site_isolation",
+      "status": "PASS",
+      "detail": "User site-packages disabled",
+      "data": {}
+    },
+    {
+      "name": "package:torch",
+      "status": "PASS",
+      "detail": "2.14.1+cu130",
+      "data": {
+        "version": "2.14.1+cu130"
+      }
+    },
+    {
+      "name": "package:torchvision",
+      "status": "PASS",
+      "detail": "0.29.1+cu130",
+      "data": {
+        "version": "0.29.1+cu130"
+      }
+    },
+    {
+      "name": "package:ultralytics",
+      "status": "PASS",
+      "detail": "8.4.225",
+      "data": {
+        "version": "8.4.225"
+      }
+    },
+    {
+      "name": "package:opencv-python",
+      "status": "PASS",
+      "detail": "5.1.0.95",
+      "data": {
+        "version": "5.1.0.95"
+      }
+    },
+    {
+      "name": "package:numpy",
+      "status": "PASS",
+      "detail": "2.5.4",
+      "data": {
+        "version": "2.5.4"
+      }
+    },
+    {
+      "name": "package:pandas",
+      "status": "PASS",
+      "detail": "3.1.2",
+      "data": {
+        "version": "3.1.2"
+      }
+    },
+    {
+      "name": "package:scipy",
+      "status": "PASS",
+      "detail": "1.18.1",
+      "data": {
+        "version": "1.18.1"
+      }
+    },
+    {
+      "name": "package:shapely",
+      "status": "PASS",
+      "detail": "2.2.0",
+      "data": {
+        "version": "2.2.0"
+      }
+    },
+    {
+      "name": "package:pydantic",
+      "status": "PASS",
+      "detail": "2.14.4",
+      "data": {
+        "version": "2.14.4"
+      }
+    },
+    {
+      "name": "package:pydantic-settings",
+      "status": "PASS",
+      "detail": "2.16.3",
+      "data": {
+        "version": "2.16.3"
+      }
+    },
+    {
+      "name": "package:jsonschema",
+      "status": "PASS",
+      "detail": "4.26.0",
+      "data": {
+        "version": "4.26.0"
+      }
+    },
+    {
+      "name": "package:python-dotenv",
+      "status": "PASS",
+      "detail": "1.2.4",
+      "data": {
+        "version": "1.2.4"
+      }
+    },
+    {
+      "name": "package:psutil",
+      "status": "PASS",
+      "detail": "7.2.2",
+      "data": {
+        "version": "7.2.2"
+      }
+    },
+    {
+      "name": "package:lap",
+      "status": "PASS",
+      "detail": "0.5.14",
+      "data": {
+        "version": "0.5.14"
+      }
+    },
+    {
+      "name": "package:fastapi",
+      "status": "PASS",
+      "detail": "0.165.0",
+      "data": {
+        "version": "0.165.0"
+      }
+    },
+    {
+      "name": "package:uvicorn",
+      "status": "PASS",
+      "detail": "0.55.0",
+      "data": {
+        "version": "0.55.0"
+      }
+    },
+    {
+      "name": "opencv_single_distribution",
+      "status": "PASS",
+      "detail": "opencv-python",
+      "data": {}
+    },
+    {
+      "name": "opencv_gui",
+      "status": "PASS",
+      "detail": "GUI:                           WIN32UI",
+      "data": {}
+    },
+    {
+      "name": "cuda",
+      "status": "PASS",
+      "detail": "NVIDIA RTX A2000 8GB Laptop GPU (sm_86, 8.0 GB), CUDA 13.0, cuDNN 92400",
+      "data": {
+        "torch": "2.14.1+cu130",
+        "torch_cuda_build": "13.0",
+        "device": "NVIDIA RTX A2000 8GB Laptop GPU",
+        "compute_capability": "8.6",
+        "vram_gb": 8.0,
+        "cudnn": 92400,
+        "device_count": 1,
+        "matmul_ms_first_call": 371.17,
+        "matmul_max_abs_error": 0.0001220703125
+      }
+    },
+    {
+      "name": "jupyter_kernel",
+      "status": "PASS",
+      "detail": "'Python (yolo26)' \u2192 C:\\Users\\Hamza Zulfiqar\\.conda\\envs\\yolo26\\python.exe",
+      "data": {
+        "argv0": "C:\\Users\\Hamza Zulfiqar\\.conda\\envs\\yolo26\\python.exe",
+        "env": {
+          "PYTHONNOUSERSITE": "1"
+        },
+        "display": "Python (yolo26)"
+      }
+    }
+  ]
+}
