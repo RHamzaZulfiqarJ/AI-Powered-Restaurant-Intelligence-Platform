@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "cameras": [
+    {
+      "camera_id": "cam01",
+      "branch_id": "branch01",
+      "name": "Development replay (public stand-in clip until restaurant footage is available)",
+      "enabled": true,
+      "source": {
+        "type": "file",
+        "path": "data/raw/public_mixkit/mixkit_4385-1080.mp4",
+        "loop": true,
+        "speed": 1.0,
+        "realtime": true
+      },
+      "processing_fps": 2.0,
+      "reconnect": {
+        "initial_delay_s": 1.0,
+        "max_delay_s": 30.0,
+        "multiplier": 2.0,
+        "jitter": 0.1,
+        "max_attempts": null,
+        "max_consecutive_read_failures": 5
+      }
+    }
+  ]
+}

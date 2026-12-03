@@ -983,7 +983,8 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | Requirements analysis & roadmap | **Completed — approved 2026-12-02** |
 | 1.1 Environment setup | **Completed** — [report](../reports/module_reports/1.1_environment.md) |
 | 1.2 Model selection | **Completed (provisional — public footage)** — [report](../reports/module_reports/1.2_model_selection.md) |
-| 1.3 – 1.7 | Pending |
+| 1.3 Video ingestion & replay | **Completed** — [report](../reports/module_reports/1.3_video_ingestion.md) |
+| 1.4 – 1.7 | Pending |
 | 2.1 – 2.10 | Pending |
 | 3.1 – 3.9 | Pending |
 | Phase 4 items | Future |
