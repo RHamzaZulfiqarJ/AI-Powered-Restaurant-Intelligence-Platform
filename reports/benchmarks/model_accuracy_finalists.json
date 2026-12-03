@@ -1,0 +1,411 @@
+{
+  "meta": {
+    "generated_at": "2026-12-02T18:27:16+00:00",
+    "reference_model": "yolo26x@1280",
+    "reference_count_accuracy": 0.9,
+    "reference_count_mae": 0.1,
+    "frames_total": 28,
+    "frames_labelled": 20,
+    "clips": [
+      "mixkit_12933-720",
+      "mixkit_29050-720",
+      "mixkit_4043-1080",
+      "mixkit_4195-720",
+      "mixkit_4385-1080"
+    ],
+    "conf_threshold": 0.25,
+    "notes": "Reference agreement is NOT accuracy: reference is a model, not ground truth."
+  },
+  "results": [
+    {
+      "model": "yolo26s-pose@960",
+      "task": "pose",
+      "count_accuracy": 0.95,
+      "count_mae": 0.05,
+      "labelled_frames": 20,
+      "false_people_on_empty": 0,
+      "empty_frames": 6,
+      "ref_precision": 0.962,
+      "ref_recall": 0.761,
+      "ref_f1": 0.85,
+      "ref_recall_per_clip": {
+        "mixkit_12933-720": 0.929,
+        "mixkit_29050-720": 1.0,
+        "mixkit_4043-1080": 0.715,
+        "mixkit_4195-720": 1.0,
+        "mixkit_4385-1080": 0.84
+      },
+      "duplicate_person_pairs": 0,
+      "people_detected_total": 159,
+      "keypoints_all": {
+        "people": 159,
+        "both_shoulders_rate": 0.9623,
+        "hip_rate": 0.8365,
+        "hip_and_knee_rate": 0.2327,
+        "mean_keypoints_visible": 9.62
+      },
+      "keypoints_per_clip": {
+        "mixkit_12933-720": {
+          "people": 14,
+          "both_shoulders_rate": 0.8571,
+          "hip_rate": 0.7857,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 9.79
+        },
+        "mixkit_29050-720": {
+          "people": 0,
+          "both_shoulders_rate": 0.0,
+          "hip_rate": 0.0,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 0.0
+        },
+        "mixkit_4043-1080": {
+          "people": 101,
+          "both_shoulders_rate": 0.9703,
+          "hip_rate": 0.8515,
+          "hip_and_knee_rate": 0.1584,
+          "mean_keypoints_visible": 9.55
+        },
+        "mixkit_4195-720": {
+          "people": 0,
+          "both_shoulders_rate": 0.0,
+          "hip_rate": 0.0,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 0.0
+        },
+        "mixkit_4385-1080": {
+          "people": 44,
+          "both_shoulders_rate": 0.9773,
+          "hip_rate": 0.8182,
+          "hip_and_knee_rate": 0.4773,
+          "mean_keypoints_visible": 9.73
+        }
+      }
+    },
+    {
+      "model": "yolo26s-pose@960/e2e",
+      "task": "pose",
+      "count_accuracy": 0.9,
+      "count_mae": 0.1,
+      "labelled_frames": 20,
+      "false_people_on_empty": 0,
+      "empty_frames": 6,
+      "ref_precision": 0.937,
+      "ref_recall": 0.736,
+      "ref_f1": 0.825,
+      "ref_recall_per_clip": {
+        "mixkit_12933-720": 0.929,
+        "mixkit_29050-720": 1.0,
+        "mixkit_4043-1080": 0.679,
+        "mixkit_4195-720": 1.0,
+        "mixkit_4385-1080": 0.84
+      },
+      "duplicate_person_pairs": 4,
+      "people_detected_total": 158,
+      "keypoints_all": {
+        "people": 158,
+        "both_shoulders_rate": 0.9494,
+        "hip_rate": 0.7975,
+        "hip_and_knee_rate": 0.2152,
+        "mean_keypoints_visible": 9.61
+      },
+      "keypoints_per_clip": {
+        "mixkit_12933-720": {
+          "people": 14,
+          "both_shoulders_rate": 0.8571,
+          "hip_rate": 0.6429,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 9.57
+        },
+        "mixkit_29050-720": {
+          "people": 0,
+          "both_shoulders_rate": 0.0,
+          "hip_rate": 0.0,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 0.0
+        },
+        "mixkit_4043-1080": {
+          "people": 97,
+          "both_shoulders_rate": 0.9588,
+          "hip_rate": 0.8247,
+          "hip_and_knee_rate": 0.134,
+          "mean_keypoints_visible": 9.63
+        },
+        "mixkit_4195-720": {
+          "people": 0,
+          "both_shoulders_rate": 0.0,
+          "hip_rate": 0.0,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 0.0
+        },
+        "mixkit_4385-1080": {
+          "people": 47,
+          "both_shoulders_rate": 0.9574,
+          "hip_rate": 0.7872,
+          "hip_and_knee_rate": 0.4468,
+          "mean_keypoints_visible": 9.57
+        }
+      }
+    },
+    {
+      "model": "yolo26s-pose@960/fp16",
+      "task": "pose",
+      "count_accuracy": 0.95,
+      "count_mae": 0.05,
+      "labelled_frames": 20,
+      "false_people_on_empty": 0,
+      "empty_frames": 6,
+      "ref_precision": 0.962,
+      "ref_recall": 0.761,
+      "ref_f1": 0.85,
+      "ref_recall_per_clip": {
+        "mixkit_12933-720": 0.929,
+        "mixkit_29050-720": 1.0,
+        "mixkit_4043-1080": 0.715,
+        "mixkit_4195-720": 1.0,
+        "mixkit_4385-1080": 0.84
+      },
+      "duplicate_person_pairs": 0,
+      "people_detected_total": 159,
+      "keypoints_all": {
+        "people": 159,
+        "both_shoulders_rate": 0.9623,
+        "hip_rate": 0.8365,
+        "hip_and_knee_rate": 0.2327,
+        "mean_keypoints_visible": 9.62
+      },
+      "keypoints_per_clip": {
+        "mixkit_12933-720": {
+          "people": 14,
+          "both_shoulders_rate": 0.8571,
+          "hip_rate": 0.7857,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 9.79
+        },
+        "mixkit_29050-720": {
+          "people": 0,
+          "both_shoulders_rate": 0.0,
+          "hip_rate": 0.0,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 0.0
+        },
+        "mixkit_4043-1080": {
+          "people": 101,
+          "both_shoulders_rate": 0.9703,
+          "hip_rate": 0.8515,
+          "hip_and_knee_rate": 0.1584,
+          "mean_keypoints_visible": 9.55
+        },
+        "mixkit_4195-720": {
+          "people": 0,
+          "both_shoulders_rate": 0.0,
+          "hip_rate": 0.0,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 0.0
+        },
+        "mixkit_4385-1080": {
+          "people": 44,
+          "both_shoulders_rate": 0.9773,
+          "hip_rate": 0.8182,
+          "hip_and_knee_rate": 0.4773,
+          "mean_keypoints_visible": 9.7
+        }
+      }
+    },
+    {
+      "model": "yolo26m-pose@960",
+      "task": "pose",
+      "count_accuracy": 1.0,
+      "count_mae": 0.0,
+      "labelled_frames": 20,
+      "false_people_on_empty": 0,
+      "empty_frames": 6,
+      "ref_precision": 0.962,
+      "ref_recall": 0.756,
+      "ref_f1": 0.847,
+      "ref_recall_per_clip": {
+        "mixkit_12933-720": 0.929,
+        "mixkit_29050-720": 1.0,
+        "mixkit_4043-1080": 0.701,
+        "mixkit_4195-720": 1.0,
+        "mixkit_4385-1080": 0.86
+      },
+      "duplicate_person_pairs": 0,
+      "people_detected_total": 158,
+      "keypoints_all": {
+        "people": 158,
+        "both_shoulders_rate": 0.962,
+        "hip_rate": 0.7215,
+        "hip_and_knee_rate": 0.2025,
+        "mean_keypoints_visible": 9.39
+      },
+      "keypoints_per_clip": {
+        "mixkit_12933-720": {
+          "people": 14,
+          "both_shoulders_rate": 0.8571,
+          "hip_rate": 0.3571,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 8.93
+        },
+        "mixkit_29050-720": {
+          "people": 0,
+          "both_shoulders_rate": 0.0,
+          "hip_rate": 0.0,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 0.0
+        },
+        "mixkit_4043-1080": {
+          "people": 98,
+          "both_shoulders_rate": 0.9694,
+          "hip_rate": 0.7347,
+          "hip_and_knee_rate": 0.1327,
+          "mean_keypoints_visible": 9.43
+        },
+        "mixkit_4195-720": {
+          "people": 0,
+          "both_shoulders_rate": 0.0,
+          "hip_rate": 0.0,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 0.0
+        },
+        "mixkit_4385-1080": {
+          "people": 46,
+          "both_shoulders_rate": 0.9783,
+          "hip_rate": 0.8043,
+          "hip_and_knee_rate": 0.413,
+          "mean_keypoints_visible": 9.43
+        }
+      }
+    },
+    {
+      "model": "yolo26m-pose@960/e2e",
+      "task": "pose",
+      "count_accuracy": 0.95,
+      "count_mae": 0.05,
+      "labelled_frames": 20,
+      "false_people_on_empty": 0,
+      "empty_frames": 6,
+      "ref_precision": 0.936,
+      "ref_recall": 0.726,
+      "ref_f1": 0.818,
+      "ref_recall_per_clip": {
+        "mixkit_12933-720": 0.857,
+        "mixkit_29050-720": 1.0,
+        "mixkit_4043-1080": 0.679,
+        "mixkit_4195-720": 1.0,
+        "mixkit_4385-1080": 0.82
+      },
+      "duplicate_person_pairs": 4,
+      "people_detected_total": 156,
+      "keypoints_all": {
+        "people": 156,
+        "both_shoulders_rate": 0.9551,
+        "hip_rate": 0.7628,
+        "hip_and_knee_rate": 0.1987,
+        "mean_keypoints_visible": 9.54
+      },
+      "keypoints_per_clip": {
+        "mixkit_12933-720": {
+          "people": 13,
+          "both_shoulders_rate": 0.8462,
+          "hip_rate": 0.5385,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 9.38
+        },
+        "mixkit_29050-720": {
+          "people": 0,
+          "both_shoulders_rate": 0.0,
+          "hip_rate": 0.0,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 0.0
+        },
+        "mixkit_4043-1080": {
+          "people": 98,
+          "both_shoulders_rate": 0.9592,
+          "hip_rate": 0.7653,
+          "hip_and_knee_rate": 0.1327,
+          "mean_keypoints_visible": 9.51
+        },
+        "mixkit_4195-720": {
+          "people": 0,
+          "both_shoulders_rate": 0.0,
+          "hip_rate": 0.0,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 0.0
+        },
+        "mixkit_4385-1080": {
+          "people": 45,
+          "both_shoulders_rate": 0.9778,
+          "hip_rate": 0.8222,
+          "hip_and_knee_rate": 0.4,
+          "mean_keypoints_visible": 9.64
+        }
+      }
+    },
+    {
+      "model": "yolo26m-pose@960/fp16",
+      "task": "pose",
+      "count_accuracy": 0.95,
+      "count_mae": 0.05,
+      "labelled_frames": 20,
+      "false_people_on_empty": 0,
+      "empty_frames": 6,
+      "ref_precision": 0.962,
+      "ref_recall": 0.761,
+      "ref_f1": 0.85,
+      "ref_recall_per_clip": {
+        "mixkit_12933-720": 0.929,
+        "mixkit_29050-720": 1.0,
+        "mixkit_4043-1080": 0.701,
+        "mixkit_4195-720": 1.0,
+        "mixkit_4385-1080": 0.88
+      },
+      "duplicate_person_pairs": 0,
+      "people_detected_total": 159,
+      "keypoints_all": {
+        "people": 159,
+        "both_shoulders_rate": 0.9623,
+        "hip_rate": 0.7233,
+        "hip_and_knee_rate": 0.2075,
+        "mean_keypoints_visible": 9.4
+      },
+      "keypoints_per_clip": {
+        "mixkit_12933-720": {
+          "people": 14,
+          "both_shoulders_rate": 0.8571,
+          "hip_rate": 0.3571,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 8.93
+        },
+        "mixkit_29050-720": {
+          "people": 0,
+          "both_shoulders_rate": 0.0,
+          "hip_rate": 0.0,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 0.0
+        },
+        "mixkit_4043-1080": {
+          "people": 98,
+          "both_shoulders_rate": 0.9694,
+          "hip_rate": 0.7347,
+          "hip_and_knee_rate": 0.1327,
+          "mean_keypoints_visible": 9.44
+        },
+        "mixkit_4195-720": {
+          "people": 0,
+          "both_shoulders_rate": 0.0,
+          "hip_rate": 0.0,
+          "hip_and_knee_rate": 0.0,
+          "mean_keypoints_visible": 0.0
+        },
+        "mixkit_4385-1080": {
+          "people": 47,
+          "both_shoulders_rate": 0.9787,
+          "hip_rate": 0.8085,
+          "hip_and_knee_rate": 0.4255,
+          "mean_keypoints_visible": 9.47
+        }
+      }
+    }
+  ]
+}

@@ -37,6 +37,7 @@ dev = [
     "httpx>=0.28",
     "ruff>=0.8",
     "mypy>=1.13",
+    "types-psutil>=6.0",
     "pre-commit>=4.0",
     "jupyter>=1.1",
     "ipykernel>=6.29",
@@ -55,8 +56,8 @@ where = ["src"]
 # --------------------------------------------------------------------------- #
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Machine-dependent suites are opt-in: `pytest -m env`, `pytest -m performance`.
-addopts = "-ra --strict-markers --strict-config -m 'not env and not performance'"
+# Machine/data-dependent suites are opt-in: `pytest -m env`, `-m integration`, `-m performance`.
+addopts = "-ra --strict-markers --strict-config -m 'not env and not performance and not integration'"
 markers = [
     "gpu: requires a CUDA-capable GPU",
     "env: verifies the real yolo26 environment (not hermetic)",

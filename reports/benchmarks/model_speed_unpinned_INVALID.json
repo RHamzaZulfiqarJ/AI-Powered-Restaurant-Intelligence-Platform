@@ -1,0 +1,977 @@
+{
+  "meta": {
+    "generated_at": "2026-12-02T18:16:54+00:00",
+    "device": "NVIDIA RTX A2000 8GB Laptop GPU",
+    "torch": "2.14.1+cu130",
+    "ultralytics": "8.4.225",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "frames": 50,
+    "clips": [
+      "mixkit_4385-1080.mp4",
+      "mixkit_4043-1080.mp4"
+    ],
+    "method": "end-to-end wall clock per predict() incl. pre/post-processing, CUDA synchronised, after 5 warm-up frames; batch size 1"
+  },
+  "results": [
+    {
+      "model": "yolo26n@640",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 43.72,
+        "p50_ms": 45.75,
+        "p95_ms": 58.28,
+        "min_ms": 12.27,
+        "max_ms": 61.82,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.75,
+      "inference_mean_ms": 34.52,
+      "postprocess_mean_ms": 4.5,
+      "peak_gpu_memory_mb": 55.3,
+      "process_rss_mb": 1603.8,
+      "cpu_percent": 3.8,
+      "fps": 22.9
+    },
+    {
+      "model": "yolo26n@640/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 48.62,
+        "p50_ms": 48.62,
+        "p95_ms": 65.11,
+        "min_ms": 21.1,
+        "max_ms": 76.08,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 4.19,
+      "inference_mean_ms": 40.35,
+      "postprocess_mean_ms": 1.83,
+      "peak_gpu_memory_mb": 55.3,
+      "process_rss_mb": 1683.4,
+      "cpu_percent": 3.1,
+      "fps": 20.6
+    },
+    {
+      "model": "yolo26n@640/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 47.21,
+        "p50_ms": 46.01,
+        "p95_ms": 60.73,
+        "min_ms": 28.54,
+        "max_ms": 64.68,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.88,
+      "inference_mean_ms": 40.6,
+      "postprocess_mean_ms": 1.78,
+      "peak_gpu_memory_mb": 43.7,
+      "process_rss_mb": 2020.5,
+      "cpu_percent": 3.5,
+      "fps": 21.2
+    },
+    {
+      "model": "yolo26n@960",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 41.65,
+        "p50_ms": 40.68,
+        "p95_ms": 49.28,
+        "min_ms": 33.17,
+        "max_ms": 54.99,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 4.41,
+      "inference_mean_ms": 31.24,
+      "postprocess_mean_ms": 4.12,
+      "peak_gpu_memory_mb": 71.2,
+      "process_rss_mb": 2016.8,
+      "cpu_percent": 3.8,
+      "fps": 24.0
+    },
+    {
+      "model": "yolo26n@960/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 42.78,
+        "p50_ms": 42.12,
+        "p95_ms": 61.57,
+        "min_ms": 15.95,
+        "max_ms": 71.1,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 5.2,
+      "inference_mean_ms": 33.37,
+      "postprocess_mean_ms": 1.82,
+      "peak_gpu_memory_mb": 71.2,
+      "process_rss_mb": 2030.0,
+      "cpu_percent": 3.4,
+      "fps": 23.4
+    },
+    {
+      "model": "yolo26n@960/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 48.3,
+        "p50_ms": 49.07,
+        "p95_ms": 60.21,
+        "min_ms": 33.96,
+        "max_ms": 62.18,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 5.87,
+      "inference_mean_ms": 38.56,
+      "postprocess_mean_ms": 1.77,
+      "peak_gpu_memory_mb": 51.6,
+      "process_rss_mb": 2064.9,
+      "cpu_percent": 3.8,
+      "fps": 20.7
+    },
+    {
+      "model": "yolo26s@640",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 49.03,
+        "p50_ms": 47.73,
+        "p95_ms": 61.06,
+        "min_ms": 32.71,
+        "max_ms": 87.61,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.78,
+      "inference_mean_ms": 39.51,
+      "postprocess_mean_ms": 4.74,
+      "peak_gpu_memory_mb": 94.0,
+      "process_rss_mb": 2094.4,
+      "cpu_percent": 4.0,
+      "fps": 20.4
+    },
+    {
+      "model": "yolo26s@640/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 47.22,
+        "p50_ms": 46.47,
+        "p95_ms": 59.53,
+        "min_ms": 30.42,
+        "max_ms": 67.87,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.86,
+      "inference_mean_ms": 40.24,
+      "postprocess_mean_ms": 1.83,
+      "peak_gpu_memory_mb": 94.0,
+      "process_rss_mb": 2095.1,
+      "cpu_percent": 3.9,
+      "fps": 21.2
+    },
+    {
+      "model": "yolo26s@640/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 47.35,
+        "p50_ms": 47.14,
+        "p95_ms": 56.66,
+        "min_ms": 33.54,
+        "max_ms": 61.69,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 3.0,
+      "inference_mean_ms": 40.54,
+      "postprocess_mean_ms": 1.61,
+      "peak_gpu_memory_mb": 64.0,
+      "process_rss_mb": 2112.8,
+      "cpu_percent": 3.6,
+      "fps": 21.1
+    },
+    {
+      "model": "yolo26s@960",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 49.49,
+        "p50_ms": 47.99,
+        "p95_ms": 66.31,
+        "min_ms": 32.25,
+        "max_ms": 71.02,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 4.31,
+      "inference_mean_ms": 37.93,
+      "postprocess_mean_ms": 4.97,
+      "peak_gpu_memory_mb": 122.3,
+      "process_rss_mb": 2110.7,
+      "cpu_percent": 3.5,
+      "fps": 20.2
+    },
+    {
+      "model": "yolo26s@960/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 51.64,
+        "p50_ms": 51.48,
+        "p95_ms": 65.97,
+        "min_ms": 31.6,
+        "max_ms": 69.61,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 5.04,
+      "inference_mean_ms": 42.19,
+      "postprocess_mean_ms": 2.04,
+      "peak_gpu_memory_mb": 122.3,
+      "process_rss_mb": 2133.2,
+      "cpu_percent": 3.8,
+      "fps": 19.4
+    },
+    {
+      "model": "yolo26s@960/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 49.46,
+        "p50_ms": 49.77,
+        "p95_ms": 63.16,
+        "min_ms": 29.63,
+        "max_ms": 67.08,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 4.51,
+      "inference_mean_ms": 41.07,
+      "postprocess_mean_ms": 1.73,
+      "peak_gpu_memory_mb": 77.1,
+      "process_rss_mb": 2146.6,
+      "cpu_percent": 3.8,
+      "fps": 20.2
+    },
+    {
+      "model": "yolo26m@640",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 45.96,
+        "p50_ms": 45.73,
+        "p95_ms": 59.2,
+        "min_ms": 27.45,
+        "max_ms": 64.1,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.79,
+      "inference_mean_ms": 36.97,
+      "postprocess_mean_ms": 4.26,
+      "peak_gpu_memory_mb": 159.0,
+      "process_rss_mb": 2180.7,
+      "cpu_percent": 3.9,
+      "fps": 21.8
+    },
+    {
+      "model": "yolo26m@640/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 43.6,
+        "p50_ms": 42.56,
+        "p95_ms": 57.96,
+        "min_ms": 21.73,
+        "max_ms": 61.81,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.62,
+      "inference_mean_ms": 37.26,
+      "postprocess_mean_ms": 1.7,
+      "peak_gpu_memory_mb": 159.0,
+      "process_rss_mb": 2222.0,
+      "cpu_percent": 3.8,
+      "fps": 22.9
+    },
+    {
+      "model": "yolo26m@640/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 44.24,
+        "p50_ms": 43.29,
+        "p95_ms": 59.36,
+        "min_ms": 32.85,
+        "max_ms": 60.57,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.54,
+      "inference_mean_ms": 38.43,
+      "postprocess_mean_ms": 1.49,
+      "peak_gpu_memory_mb": 95.6,
+      "process_rss_mb": 2180.6,
+      "cpu_percent": 4.0,
+      "fps": 22.6
+    },
+    {
+      "model": "yolo26m@960",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 42.35,
+        "p50_ms": 42.76,
+        "p95_ms": 50.69,
+        "min_ms": 33.39,
+        "max_ms": 55.59,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 3.57,
+      "inference_mean_ms": 32.85,
+      "postprocess_mean_ms": 4.06,
+      "peak_gpu_memory_mb": 212.0,
+      "process_rss_mb": 2183.1,
+      "cpu_percent": 3.9,
+      "fps": 23.6
+    },
+    {
+      "model": "yolo26m@960/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 42.58,
+        "p50_ms": 41.78,
+        "p95_ms": 49.42,
+        "min_ms": 33.59,
+        "max_ms": 62.36,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 3.57,
+      "inference_mean_ms": 35.44,
+      "postprocess_mean_ms": 1.61,
+      "peak_gpu_memory_mb": 212.0,
+      "process_rss_mb": 2176.4,
+      "cpu_percent": 4.0,
+      "fps": 23.5
+    },
+    {
+      "model": "yolo26m@960/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 48.06,
+        "p50_ms": 49.49,
+        "p95_ms": 57.54,
+        "min_ms": 20.42,
+        "max_ms": 61.2,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 3.6,
+      "inference_mean_ms": 40.77,
+      "postprocess_mean_ms": 1.59,
+      "peak_gpu_memory_mb": 122.3,
+      "process_rss_mb": 2183.7,
+      "cpu_percent": 3.8,
+      "fps": 20.8
+    },
+    {
+      "model": "yolo26l@640",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 22.12,
+        "p50_ms": 20.56,
+        "p95_ms": 24.52,
+        "min_ms": 19.31,
+        "max_ms": 79.06,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 1.24,
+      "inference_mean_ms": 18.27,
+      "postprocess_mean_ms": 1.83,
+      "peak_gpu_memory_mb": 184.9,
+      "process_rss_mb": 2207.7,
+      "cpu_percent": 4.0,
+      "fps": 45.2
+    },
+    {
+      "model": "yolo26l@640/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 20.23,
+        "p50_ms": 20.07,
+        "p95_ms": 21.36,
+        "min_ms": 19.29,
+        "max_ms": 21.71,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 1.13,
+      "inference_mean_ms": 17.76,
+      "postprocess_mean_ms": 0.6,
+      "peak_gpu_memory_mb": 184.9,
+      "process_rss_mb": 2269.2,
+      "cpu_percent": 5.5,
+      "fps": 49.4
+    },
+    {
+      "model": "yolo26l@640/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 18.7,
+        "p50_ms": 18.81,
+        "p95_ms": 20.41,
+        "min_ms": 15.39,
+        "max_ms": 21.6,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 1.12,
+      "inference_mean_ms": 16.39,
+      "postprocess_mean_ms": 0.49,
+      "peak_gpu_memory_mb": 107.8,
+      "process_rss_mb": 2254.5,
+      "cpu_percent": 4.2,
+      "fps": 53.5
+    },
+    {
+      "model": "yolo26l@960",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 38.34,
+        "p50_ms": 38.34,
+        "p95_ms": 38.89,
+        "min_ms": 37.5,
+        "max_ms": 39.17,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.21,
+      "inference_mean_ms": 33.74,
+      "postprocess_mean_ms": 1.62,
+      "peak_gpu_memory_mb": 245.4,
+      "process_rss_mb": 2290.6,
+      "cpu_percent": 4.2,
+      "fps": 26.1
+    },
+    {
+      "model": "yolo26l@960/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 37.85,
+        "p50_ms": 37.87,
+        "p95_ms": 38.57,
+        "min_ms": 36.74,
+        "max_ms": 39.39,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.1,
+      "inference_mean_ms": 34.25,
+      "postprocess_mean_ms": 0.68,
+      "peak_gpu_memory_mb": 245.4,
+      "process_rss_mb": 2254.0,
+      "cpu_percent": 4.2,
+      "fps": 26.4
+    },
+    {
+      "model": "yolo26l@960/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 23.7,
+        "p50_ms": 23.77,
+        "p95_ms": 24.65,
+        "min_ms": 22.42,
+        "max_ms": 26.86,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.09,
+      "inference_mean_ms": 20.24,
+      "postprocess_mean_ms": 0.58,
+      "peak_gpu_memory_mb": 138.7,
+      "process_rss_mb": 2255.4,
+      "cpu_percent": 4.1,
+      "fps": 42.2
+    },
+    {
+      "model": "yolo26x@640",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 71.85,
+        "p50_ms": 72.1,
+        "p95_ms": 86.89,
+        "min_ms": 40.74,
+        "max_ms": 94.18,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.99,
+      "inference_mean_ms": 61.41,
+      "postprocess_mean_ms": 5.31,
+      "peak_gpu_memory_mb": 331.4,
+      "process_rss_mb": 2351.7,
+      "cpu_percent": 3.9,
+      "fps": 13.9
+    },
+    {
+      "model": "yolo26x@640/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 64.88,
+        "p50_ms": 64.48,
+        "p95_ms": 79.71,
+        "min_ms": 49.41,
+        "max_ms": 85.6,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.9,
+      "inference_mean_ms": 58.08,
+      "postprocess_mean_ms": 1.7,
+      "peak_gpu_memory_mb": 331.4,
+      "process_rss_mb": 2365.6,
+      "cpu_percent": 3.8,
+      "fps": 15.4
+    },
+    {
+      "model": "yolo26x@640/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 68.48,
+        "p50_ms": 68.79,
+        "p95_ms": 83.33,
+        "min_ms": 27.82,
+        "max_ms": 86.59,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.74,
+      "inference_mean_ms": 61.98,
+      "postprocess_mean_ms": 1.6,
+      "peak_gpu_memory_mb": 181.4,
+      "process_rss_mb": 2376.2,
+      "cpu_percent": 3.8,
+      "fps": 14.6
+    },
+    {
+      "model": "yolo26x@960",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 66.88,
+        "p50_ms": 66.5,
+        "p95_ms": 74.35,
+        "min_ms": 62.4,
+        "max_ms": 76.37,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 4.09,
+      "inference_mean_ms": 55.87,
+      "postprocess_mean_ms": 4.73,
+      "peak_gpu_memory_mb": 422.9,
+      "process_rss_mb": 2495.0,
+      "cpu_percent": 3.9,
+      "fps": 15.0
+    },
+    {
+      "model": "yolo26x@960/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 65.87,
+        "p50_ms": 64.14,
+        "p95_ms": 78.18,
+        "min_ms": 59.39,
+        "max_ms": 83.12,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 3.76,
+      "inference_mean_ms": 57.73,
+      "postprocess_mean_ms": 2.01,
+      "peak_gpu_memory_mb": 422.9,
+      "process_rss_mb": 2421.0,
+      "cpu_percent": 3.8,
+      "fps": 15.2
+    },
+    {
+      "model": "yolo26x@960/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 70.64,
+        "p50_ms": 67.62,
+        "p95_ms": 88.31,
+        "min_ms": 50.09,
+        "max_ms": 92.44,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 3.75,
+      "inference_mean_ms": 62.62,
+      "postprocess_mean_ms": 1.88,
+      "peak_gpu_memory_mb": 235.3,
+      "process_rss_mb": 2423.6,
+      "cpu_percent": 3.8,
+      "fps": 14.2
+    },
+    {
+      "model": "yolo26n-pose@640",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 49.48,
+        "p50_ms": 49.22,
+        "p95_ms": 62.37,
+        "min_ms": 33.18,
+        "max_ms": 79.0,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.73,
+      "inference_mean_ms": 39.02,
+      "postprocess_mean_ms": 5.46,
+      "peak_gpu_memory_mb": 57.3,
+      "process_rss_mb": 2288.1,
+      "cpu_percent": 3.8,
+      "fps": 20.2
+    },
+    {
+      "model": "yolo26n-pose@640/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 51.13,
+        "p50_ms": 48.69,
+        "p95_ms": 71.2,
+        "min_ms": 26.63,
+        "max_ms": 77.33,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 4.42,
+      "inference_mean_ms": 41.24,
+      "postprocess_mean_ms": 2.47,
+      "peak_gpu_memory_mb": 57.3,
+      "process_rss_mb": 2291.4,
+      "cpu_percent": 3.6,
+      "fps": 19.6
+    },
+    {
+      "model": "yolo26n-pose@640/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 52.78,
+        "p50_ms": 51.72,
+        "p95_ms": 68.5,
+        "min_ms": 27.29,
+        "max_ms": 83.54,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 3.64,
+      "inference_mean_ms": 44.17,
+      "postprocess_mean_ms": 2.22,
+      "peak_gpu_memory_mb": 44.7,
+      "process_rss_mb": 2323.6,
+      "cpu_percent": 3.7,
+      "fps": 18.9
+    },
+    {
+      "model": "yolo26n-pose@960",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 53.41,
+        "p50_ms": 52.79,
+        "p95_ms": 62.38,
+        "min_ms": 39.72,
+        "max_ms": 65.48,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 4.39,
+      "inference_mean_ms": 40.84,
+      "postprocess_mean_ms": 5.65,
+      "peak_gpu_memory_mb": 73.2,
+      "process_rss_mb": 2245.9,
+      "cpu_percent": 3.9,
+      "fps": 18.7
+    },
+    {
+      "model": "yolo26n-pose@960/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 51.43,
+        "p50_ms": 51.34,
+        "p95_ms": 62.55,
+        "min_ms": 22.79,
+        "max_ms": 68.61,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 4.7,
+      "inference_mean_ms": 41.72,
+      "postprocess_mean_ms": 2.48,
+      "peak_gpu_memory_mb": 73.2,
+      "process_rss_mb": 2247.3,
+      "cpu_percent": 3.7,
+      "fps": 19.4
+    },
+    {
+      "model": "yolo26n-pose@960/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 52.67,
+        "p50_ms": 52.35,
+        "p95_ms": 61.04,
+        "min_ms": 38.29,
+        "max_ms": 65.5,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 5.43,
+      "inference_mean_ms": 42.66,
+      "postprocess_mean_ms": 2.23,
+      "peak_gpu_memory_mb": 52.6,
+      "process_rss_mb": 2247.5,
+      "cpu_percent": 3.8,
+      "fps": 19.0
+    },
+    {
+      "model": "yolo26s-pose@640",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 54.04,
+        "p50_ms": 54.25,
+        "p95_ms": 72.31,
+        "min_ms": 17.16,
+        "max_ms": 88.88,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.67,
+      "inference_mean_ms": 42.71,
+      "postprocess_mean_ms": 6.14,
+      "peak_gpu_memory_mb": 97.7,
+      "process_rss_mb": 2246.6,
+      "cpu_percent": 3.2,
+      "fps": 18.5
+    },
+    {
+      "model": "yolo26s-pose@640/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 52.62,
+        "p50_ms": 51.16,
+        "p95_ms": 69.03,
+        "min_ms": 21.7,
+        "max_ms": 81.49,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.97,
+      "inference_mean_ms": 44.21,
+      "postprocess_mean_ms": 2.74,
+      "peak_gpu_memory_mb": 97.7,
+      "process_rss_mb": 2246.2,
+      "cpu_percent": 3.5,
+      "fps": 19.0
+    },
+    {
+      "model": "yolo26s-pose@640/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 57.23,
+        "p50_ms": 56.3,
+        "p95_ms": 73.41,
+        "min_ms": 42.9,
+        "max_ms": 74.93,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 4.26,
+      "inference_mean_ms": 47.58,
+      "postprocess_mean_ms": 2.63,
+      "peak_gpu_memory_mb": 65.7,
+      "process_rss_mb": 2259.6,
+      "cpu_percent": 3.3,
+      "fps": 17.5
+    },
+    {
+      "model": "yolo26s-pose@960",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 55.47,
+        "p50_ms": 56.43,
+        "p95_ms": 63.14,
+        "min_ms": 45.29,
+        "max_ms": 66.07,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 5.0,
+      "inference_mean_ms": 42.15,
+      "postprocess_mean_ms": 5.82,
+      "peak_gpu_memory_mb": 126.8,
+      "process_rss_mb": 2246.0,
+      "cpu_percent": 3.7,
+      "fps": 18.0
+    },
+    {
+      "model": "yolo26s-pose@960/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 49.68,
+        "p50_ms": 50.9,
+        "p95_ms": 60.74,
+        "min_ms": 23.26,
+        "max_ms": 61.37,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 4.84,
+      "inference_mean_ms": 40.02,
+      "postprocess_mean_ms": 2.28,
+      "peak_gpu_memory_mb": 126.8,
+      "process_rss_mb": 2257.4,
+      "cpu_percent": 3.7,
+      "fps": 20.1
+    },
+    {
+      "model": "yolo26s-pose@960/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 54.1,
+        "p50_ms": 53.35,
+        "p95_ms": 65.04,
+        "min_ms": 40.46,
+        "max_ms": 69.26,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 4.91,
+      "inference_mean_ms": 44.21,
+      "postprocess_mean_ms": 2.59,
+      "peak_gpu_memory_mb": 79.0,
+      "process_rss_mb": 2258.5,
+      "cpu_percent": 3.7,
+      "fps": 18.5
+    },
+    {
+      "model": "yolo26m-pose@640",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 54.17,
+        "p50_ms": 53.63,
+        "p95_ms": 63.78,
+        "min_ms": 41.81,
+        "max_ms": 69.69,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.69,
+      "inference_mean_ms": 43.87,
+      "postprocess_mean_ms": 5.39,
+      "peak_gpu_memory_mb": 164.3,
+      "process_rss_mb": 2307.1,
+      "cpu_percent": 3.9,
+      "fps": 18.5
+    },
+    {
+      "model": "yolo26m-pose@640/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 53.52,
+        "p50_ms": 53.36,
+        "p95_ms": 62.33,
+        "min_ms": 40.92,
+        "max_ms": 66.59,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.77,
+      "inference_mean_ms": 45.98,
+      "postprocess_mean_ms": 2.39,
+      "peak_gpu_memory_mb": 164.3,
+      "process_rss_mb": 2371.0,
+      "cpu_percent": 3.9,
+      "fps": 18.7
+    },
+    {
+      "model": "yolo26m-pose@640/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 54.67,
+        "p50_ms": 54.76,
+        "p95_ms": 64.0,
+        "min_ms": 37.48,
+        "max_ms": 66.27,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.84,
+      "inference_mean_ms": 47.49,
+      "postprocess_mean_ms": 2.21,
+      "peak_gpu_memory_mb": 97.3,
+      "process_rss_mb": 2315.2,
+      "cpu_percent": 3.9,
+      "fps": 18.3
+    },
+    {
+      "model": "yolo26m-pose@960",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 52.27,
+        "p50_ms": 52.12,
+        "p95_ms": 62.81,
+        "min_ms": 38.98,
+        "max_ms": 65.71,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 4.53,
+      "inference_mean_ms": 40.44,
+      "postprocess_mean_ms": 5.1,
+      "peak_gpu_memory_mb": 216.3,
+      "process_rss_mb": 2344.4,
+      "cpu_percent": 3.9,
+      "fps": 19.1
+    },
+    {
+      "model": "yolo26m-pose@960/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 53.47,
+        "p50_ms": 53.63,
+        "p95_ms": 64.76,
+        "min_ms": 33.67,
+        "max_ms": 71.4,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 4.16,
+      "inference_mean_ms": 44.2,
+      "postprocess_mean_ms": 2.46,
+      "peak_gpu_memory_mb": 216.3,
+      "process_rss_mb": 2309.4,
+      "cpu_percent": 3.8,
+      "fps": 18.7
+    },
+    {
+      "model": "yolo26m-pose@960/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 57.59,
+        "p50_ms": 56.83,
+        "p95_ms": 68.09,
+        "min_ms": 47.26,
+        "max_ms": 71.68,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 4.24,
+      "inference_mean_ms": 48.61,
+      "postprocess_mean_ms": 2.33,
+      "peak_gpu_memory_mb": 124.3,
+      "process_rss_mb": 2362.0,
+      "cpu_percent": 3.8,
+      "fps": 17.4
+    }
+  ]
+}

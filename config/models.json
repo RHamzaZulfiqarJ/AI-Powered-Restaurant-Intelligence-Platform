@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "selected_on": "2026-12-02",
+  "evidence": "reports/module_reports/1.2_model_selection.md",
+  "status": "provisional - validated on public stand-in footage only; re-validate on restaurant CCTV",
+  "people": {
+    "weights": "yolo26s-pose.pt",
+    "task": "pose",
+    "imgsz": 960,
+    "conf": 0.25,
+    "iou": 0.5,
+    "max_det": 300,
+    "classes": [0],
+    "device": "auto",
+    "half": false,
+    "nms_free": false
+  },
+  "people_fallback": {
+    "weights": "yolo26m-pose.pt",
+    "task": "pose",
+    "imgsz": 960,
+    "conf": 0.25,
+    "iou": 0.5,
+    "max_det": 300,
+    "classes": [0],
+    "device": "auto",
+    "half": true,
+    "nms_free": false
+  }
+}

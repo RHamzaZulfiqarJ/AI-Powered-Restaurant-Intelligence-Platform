@@ -48,6 +48,13 @@ class RuntimeSettings(BaseSettings):
     log_to_file: bool = True
     log_max_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
     log_backup_count: int = Field(default=10, ge=0)
+    cpu_affinity: str | None = Field(
+        default=None,
+        description=(
+            "CPUs to pin the inference process to, e.g. '0-15' (performance cores on hybrid "
+            "Intel CPUs). Empty = OS default. See restaurant_ai.core.performance."
+        ),
+    )
 
     @property
     def is_production(self) -> bool:

@@ -47,6 +47,9 @@ logs/*
 # --- Report media (keep markdown, skip heavy binaries) -------------------
 reports/**/*.mp4
 reports/**/*.avi
+reports/**/media/
+# Raw benchmark run logs (results are kept in the .json/.md files)
+reports/**/*.log
 
 # --- IDE / OS ------------------------------------------------------------
 .vscode/*

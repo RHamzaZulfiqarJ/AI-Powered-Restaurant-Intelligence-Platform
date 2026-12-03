@@ -1,0 +1,92 @@
+"""Count-level ground truth and scoring.
+
+Count labels carry an uncertainty band (``certain`` .. ``certain + uncertain``)
+because some people (motion blur, partial limbs) are genuinely ambiguous.
+"""
+
+from __future__ import annotations
+
+import csv
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True, slots=True)
+class CountLabel:
+    clip: str
+    frame_index: int
+    people_certain: int
+    people_uncertain: int
+    seated_certain: int
+
+    def __post_init__(self) -> None:
+        if min(self.people_certain, self.people_uncertain, self.seated_certain) < 0:
+            raise ValueError(f"negative count in {self}")
+        if self.seated_certain > self.people_certain:
+            raise ValueError(f"seated > people in {self}")
+
+    @property
+    def upper(self) -> int:
+        return self.people_certain + self.people_uncertain
+
+    def error(self, predicted: int) -> int:
+        """Distance from ``predicted`` to the accepted band (0 = correct)."""
+        if predicted < self.people_certain:
+            return self.people_certain - predicted
+        if predicted > self.upper:
+            return predicted - self.upper
+        return 0
+
+
+def load_count_labels(path: Path) -> list[CountLabel]:
+    with path.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    labels = [
+        CountLabel(
+            clip=row["clip"],
+            frame_index=int(row["frame_index"]),
+            people_certain=int(row["people_certain"]),
+            people_uncertain=int(row["people_uncertain"]),
+            seated_certain=int(row["seated_certain"]),
+        )
+        for row in rows
+    ]
+    keys = [(label.clip, label.frame_index) for label in labels]
+    if len(keys) != len(set(keys)):
+        raise ValueError(f"duplicate (clip, frame_index) rows in {path}")
+    return labels
+
+
+@dataclass(frozen=True, slots=True)
+class CountScore:
+    frames: int
+    within_band: int
+    mean_abs_error: float
+    total_false_people_on_empty: int
+    empty_frames: int
+
+    @property
+    def accuracy(self) -> float:
+        return self.within_band / self.frames if self.frames else 0.0
+
+
+def score_counts(pairs: Iterable[tuple[CountLabel, int]]) -> CountScore:
+    """Score (label, predicted_count) pairs."""
+    frames = within = empty_frames = false_on_empty = 0
+    error_sum = 0
+    for label, predicted in pairs:
+        frames += 1
+        err = label.error(predicted)
+        error_sum += err
+        within += err == 0
+        if label.upper == 0:
+            empty_frames += 1
+            false_on_empty += predicted
+    return CountScore(
+        frames=frames,
+        within_band=within,
+        mean_abs_error=error_sum / frames if frames else 0.0,
+        total_false_people_on_empty=false_on_empty,
+        empty_frames=empty_frames,
+    )

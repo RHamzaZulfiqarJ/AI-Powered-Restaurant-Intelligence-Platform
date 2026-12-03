@@ -1,0 +1,178 @@
+{
+  "meta": {
+    "generated_at": "2026-12-02T18:26:27+00:00",
+    "device": "NVIDIA RTX A2000 8GB Laptop GPU",
+    "torch": "2.14.1+cu130",
+    "cpu_affinity": "0-15",
+    "ultralytics": "8.4.225",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "frames": 50,
+    "clips": [
+      "mixkit_4385-1080.mp4",
+      "mixkit_4043-1080.mp4"
+    ],
+    "method": "end-to-end wall clock per predict() incl. pre/post-processing, CUDA synchronised, after 5 warm-up frames; batch size 1"
+  },
+  "results": [
+    {
+      "model": "yolo26s-pose@960",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 19.55,
+        "p50_ms": 18.98,
+        "p95_ms": 22.92,
+        "min_ms": 17.56,
+        "max_ms": 29.5,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.79,
+      "inference_mean_ms": 13.72,
+      "postprocess_mean_ms": 2.07,
+      "peak_gpu_memory_mb": 126.8,
+      "process_rss_mb": 1729.7,
+      "cpu_percent": 4.1,
+      "fps": 51.2
+    },
+    {
+      "model": "yolo26s-pose@960/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 19.52,
+        "p50_ms": 18.08,
+        "p95_ms": 25.48,
+        "min_ms": 16.4,
+        "max_ms": 28.31,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.6,
+      "inference_mean_ms": 15.08,
+      "postprocess_mean_ms": 0.91,
+      "peak_gpu_memory_mb": 126.8,
+      "process_rss_mb": 1824.0,
+      "cpu_percent": 3.6,
+      "fps": 51.2
+    },
+    {
+      "model": "yolo26s-pose@960/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 18.77,
+        "p50_ms": 16.98,
+        "p95_ms": 30.24,
+        "min_ms": 13.28,
+        "max_ms": 32.28,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.58,
+      "inference_mean_ms": 14.54,
+      "postprocess_mean_ms": 0.74,
+      "peak_gpu_memory_mb": 79.0,
+      "process_rss_mb": 2192.4,
+      "cpu_percent": 3.7,
+      "fps": 53.3
+    },
+    {
+      "model": "yolo26s-pose@960/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 19.57,
+        "p50_ms": 18.91,
+        "p95_ms": 26.44,
+        "min_ms": 14.87,
+        "max_ms": 30.88,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.48,
+      "inference_mean_ms": 14.24,
+      "postprocess_mean_ms": 1.96,
+      "peak_gpu_memory_mb": 79.0,
+      "process_rss_mb": 2191.8,
+      "cpu_percent": 3.8,
+      "fps": 51.1
+    },
+    {
+      "model": "yolo26m-pose@960",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 34.12,
+        "p50_ms": 33.8,
+        "p95_ms": 37.33,
+        "min_ms": 31.37,
+        "max_ms": 38.62,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.89,
+      "inference_mean_ms": 27.35,
+      "postprocess_mean_ms": 2.7,
+      "peak_gpu_memory_mb": 216.3,
+      "process_rss_mb": 2281.6,
+      "cpu_percent": 3.9,
+      "fps": 29.3
+    },
+    {
+      "model": "yolo26m-pose@960/e2e",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 32.99,
+        "p50_ms": 32.78,
+        "p95_ms": 34.18,
+        "min_ms": 31.53,
+        "max_ms": 36.13,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 3.04,
+      "inference_mean_ms": 27.35,
+      "postprocess_mean_ms": 1.24,
+      "peak_gpu_memory_mb": 216.3,
+      "process_rss_mb": 2283.1,
+      "cpu_percent": 4.0,
+      "fps": 30.3
+    },
+    {
+      "model": "yolo26m-pose@960/e2e/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 22.66,
+        "p50_ms": 20.93,
+        "p95_ms": 28.72,
+        "min_ms": 18.39,
+        "max_ms": 39.02,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.85,
+      "inference_mean_ms": 17.61,
+      "postprocess_mean_ms": 1.05,
+      "peak_gpu_memory_mb": 124.3,
+      "process_rss_mb": 2280.7,
+      "cpu_percent": 3.9,
+      "fps": 44.1
+    },
+    {
+      "model": "yolo26m-pose@960/fp16",
+      "device": "cuda:0",
+      "frame_size": "1920x1080",
+      "end_to_end": {
+        "mean_ms": 22.28,
+        "p50_ms": 22.08,
+        "p95_ms": 25.94,
+        "min_ms": 19.35,
+        "max_ms": 26.83,
+        "samples": 50
+      },
+      "preprocess_mean_ms": 2.56,
+      "inference_mean_ms": 16.58,
+      "postprocess_mean_ms": 2.16,
+      "peak_gpu_memory_mb": 124.3,
+      "process_rss_mb": 2276.6,
+      "cpu_percent": 4.0,
+      "fps": 44.9
+    }
+  ]
+}

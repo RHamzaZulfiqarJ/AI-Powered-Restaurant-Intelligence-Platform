@@ -58,6 +58,7 @@ with `https://download.pytorch.org/whl/cpu` and drop the `+cu130` suffixes.
 pre-commit install          # lint, format, type-check and secret scan on every commit
 pytest                      # all hermetic tests
 pytest -m env               # verify the real installation (yolo26, CUDA, kernel)
+pytest -m integration       # real models on footage (downloads weights, needs data/raw)
 ruff check . && ruff format --check . && mypy
 ```
 
