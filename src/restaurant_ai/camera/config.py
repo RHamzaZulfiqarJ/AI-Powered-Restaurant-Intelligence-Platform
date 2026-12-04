@@ -82,7 +82,9 @@ class CameraConfig(_Frozen):
     name: str = Field(min_length=1, max_length=120)
     enabled: bool = True
     source: SourceConfig
-    processing_fps: float = Field(default=2.0, gt=0, le=30)
+    processing_fps: float = Field(
+        default=3.0, gt=0, le=30, description="Frames analysed per second (Module 2.3 FPS study)"
+    )
     reconnect: ReconnectPolicy = ReconnectPolicy()
 
 

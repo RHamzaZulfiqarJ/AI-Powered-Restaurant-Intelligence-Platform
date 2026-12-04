@@ -48,18 +48,29 @@ class AnnotationStyle:
         return max(0.5, float(image.shape[0]) / 1080)
 
 
-def draw_people(image: Image, people: Sequence[Detection], style: AnnotationStyle) -> None:
-    """Draw boxes, confidences and skeletons **in place**."""
+def draw_people(
+    image: Image,
+    people: Sequence[Detection],
+    style: AnnotationStyle,
+    labels: Sequence[str] | None = None,
+) -> None:
+    """Draw boxes, labels and skeletons **in place**.
+
+    The label above each box is ``labels[i]`` when given (e.g. a track id),
+    otherwise the confidence (if ``style.draw_confidence``).
+    """
+    if labels is not None and len(labels) != len(people):
+        raise ValueError(f"{len(labels)} labels for {len(people)} people")
     s = AnnotationStyle.scale_for(image)
     thickness = max(1, round(3 * s))
     font_scale = 0.8 * s
-    for person in people:
+    for i, person in enumerate(people):
         b = person.box
         cv2.rectangle(
             image, (int(b.x1), int(b.y1)), (int(b.x2), int(b.y2)), style.box_color, thickness
         )
-        if style.draw_confidence:
-            label = f"{person.confidence:.2f}"
+        if labels is not None or style.draw_confidence:
+            label = labels[i] if labels is not None else f"{person.confidence:.2f}"
             (tw, th), base = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, thickness)
             y_top = max(0, int(b.y1) - th - base - 4)
             cv2.rectangle(
@@ -150,6 +161,7 @@ def annotate(
     privacy: PrivacyFilter | None = _POSE_ONLY_PRIVACY,
     anonymise: Sequence[Detection] | None = None,
     capacity: CapacityReadout | None = None,
+    labels: Sequence[str] | None = None,
 ) -> Image:
     """Return an annotated **copy** of ``image`` (the input is never modified).
 
@@ -158,12 +170,13 @@ def annotate(
     output. ``privacy=None`` disables anonymisation — internal debugging only.
     ``anonymise`` lists whose faces to hide (default: ``people``); pass
     ``DetectionResult.people_to_anonymise`` to include low-confidence candidates.
+    ``labels`` (one per person, e.g. track ids) replace the confidence labels.
     """
     style = style or AnnotationStyle()
     out = image.copy()
     if privacy is not None:
         privacy.apply(out, people if anonymise is None else anonymise)
-    draw_people(out, people, style)
+    draw_people(out, people, style, labels)
     if header:
         draw_header(out, header, style)
     if capacity is not None:

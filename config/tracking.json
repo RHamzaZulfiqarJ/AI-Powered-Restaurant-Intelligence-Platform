@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "tracker": "bytetrack",
+  "track_high_thresh": 0.25,
+  "track_low_thresh": 0.1,
+  "new_track_thresh": 0.25,
+  "match_thresh": 0.9,
+  "fuse_score": false,
+  "lost_seconds": 4.0,
+  "keypoint_confidence": 0.5,
+  "min_shared_keypoints": 3,
+  "speed_window_seconds": 1.0,
+  "stationary_window_seconds": 2.0,
+  "stationary_radius": 0.3,
+  "compensate_camera_motion": false,
+  "notes": "Provisional defaults (Module 2.3); processing rate and thresholds chosen in reports/benchmarks/fps_study.md"
+}

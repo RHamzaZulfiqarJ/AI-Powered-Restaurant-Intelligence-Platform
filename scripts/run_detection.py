@@ -1,7 +1,8 @@
-"""Modules 1.4 to 1.6 — people detection, counting and capacity readout on a video.
+"""Modules 1.4 to 2.3 — people detection, counting, capacity readout and tracking on a video.
 
-Produces an annotated video (smoothed count in the header, capacity badge top-right),
-a per-frame detection log (JSON Lines) and a summary.
+Produces an annotated video (smoothed count in the header, capacity badge top-right,
+track id per person with "S <seconds>" while stationary), a per-frame detection log
+(JSON Lines) and a summary.
 
 Faces are anonymised in the output video by default.
 
@@ -44,10 +45,12 @@ from restaurant_ai.core.venue import load_venue_settings
 from restaurant_ai.detection.config import load_models_config
 from restaurant_ai.detection.dedup import load_dedup_config, remove_duplicates
 from restaurant_ai.detection.records import DetectionLogWriter, DetectionRecord
+from restaurant_ai.detection.types import Detection
 from restaurant_ai.detection.yolo import YoloDetector
 from restaurant_ai.evaluation.counting import count_changes
 from restaurant_ai.occupancy.counting import count_people, load_counting_config
 from restaurant_ai.table_mapping import find_layout, load_layout
+from restaurant_ai.tracking import PeopleTracking, Track, load_tracking_config
 
 logger = logging.getLogger("run_detection")
 
@@ -60,6 +63,20 @@ def live_frames(camera_id: str, seconds: float) -> Iterator[Frame]:
             if time.perf_counter() > deadline:
                 return
             yield frame
+
+
+def track_labels(people: tuple[Detection, ...], tracks: tuple[Track, ...]) -> list[str]:
+    """ "#id" per tracked person (+ " S <s>" while stationary); "-" if not tracked yet."""
+    by_detection = {id(t.detection): t for t in tracks}
+    labels = []
+    for person in people:
+        t = by_detection.get(id(person))
+        if t is None:
+            labels.append("-")
+        else:
+            still = f" S {t.stationary_seconds:.0f}s" if t.is_stationary else ""
+            labels.append(f"#{t.track_id}{still}")
+    return labels
 
 
 def main() -> int:
@@ -127,6 +144,10 @@ def main() -> int:
         frames = live_frames(args.camera, args.seconds)
 
     counting = load_counting_config()
+    tracking = PeopleTracking(load_tracking_config(), fps_out)
+    track_spans: dict[int, list[datetime]] = {}
+    stationary_obs = tracked_obs = 0
+    tracking_ms: list[float] = []
     dedup_config = load_dedup_config()
     duplicates_removed = 0
     smoother = counting.smoother()
@@ -168,6 +189,14 @@ def main() -> int:
                 deduped = remove_duplicates(result.people, dedup_config)
                 duplicates_removed += len(deduped.removed)
                 people = deduped.kept
+                t_track = time.perf_counter()
+                tracks = tracking.update(frame.timestamp, people, image=frame.image)
+                tracking_ms.append((time.perf_counter() - t_track) * 1000)
+                for track in tracks:
+                    span = track_spans.setdefault(track.track_id, [track.timestamp] * 2)
+                    span[1] = track.timestamp
+                    stationary_obs += int(track.is_stationary)
+                tracked_obs += len(tracks)
                 raw = count_people(
                     [p.box.as_tuple() for p in people],
                     [p.confidence for p in people],
@@ -201,6 +230,7 @@ def main() -> int:
                     privacy=privacy,
                     anonymise=result.people_to_anonymise,
                     capacity=readout,
+                    labels=track_labels(people, tracks),
                 )
                 if args.show_layout and layout is not None:
                     draw_layout(image, layout)  # after anonymisation: never un-blurs faces
@@ -253,6 +283,15 @@ def main() -> int:
             "max": max(smoothed),
             "frame_to_frame_changes": count_changes(smoothed),
         },
+        "tracking": {
+            "processing_fps": round(fps_out, 2),
+            "tracks": len(track_spans),
+            "tracks_2s": sum(
+                (end - start).total_seconds() >= 2 for start, end in track_spans.values()
+            ),
+            "stationary_share": round(stationary_obs / tracked_obs, 3) if tracked_obs else None,
+            "ms_mean": round(statistics.fmean(tracking_ms), 2) if tracking_ms else None,
+        },
         "capacity": {  # readout on the smoothed count
             "capacity": capacity,
             "source": capacity_source.value,
@@ -271,6 +310,7 @@ def main() -> int:
             "detections": str(out_dir / "detections.jsonl"),
             "video": str(sink.path) if sink else None,
             "video_codec": sink.actual_codec if sink else None,
+            "video_backend": sink.backend if sink else None,
         },
     }
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")

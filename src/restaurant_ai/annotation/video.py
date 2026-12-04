@@ -3,11 +3,18 @@
 H.264 (``avc1``) is preferred because browsers and VS Code play it; OpenCV
 builds without an H.264 encoder fall back to VP8/WebM (also browser-playable)
 and finally MPEG-4 Part 2 (``mp4v``, desktop players only).
+
+Backends are tried in an explicit order instead of OpenCV's default. On Windows,
+OpenCV's FFmpeg encodes H.264 only through Cisco's OpenH264 library, which is not
+shipped with OpenCV (licensing) and is loaded at runtime; without it FFmpeg prints
+"Could not open codec libopenh264" before OpenCV falls back. Windows' own Media
+Foundation (MSMF) encodes H.264 natively, so it is tried first there.
 """
 
 from __future__ import annotations
 
 import logging
+import sys
 from pathlib import Path
 from types import TracebackType
 
@@ -24,6 +31,17 @@ CODEC_PREFERENCE: tuple[tuple[str, str], ...] = (
 )
 
 
+def writer_backends() -> tuple[int, ...]:
+    """Video writer backends in the order to try them on this platform."""
+    available = set(cv2.videoio_registry.getWriterBackends())
+    if sys.platform == "win32":
+        preferred = (cv2.CAP_MSMF, cv2.CAP_FFMPEG)
+        ordered = tuple(b for b in preferred if b in available)
+        if ordered:
+            return ordered
+    return (cv2.CAP_ANY,)
+
+
 class VideoSink:
     def __init__(
         self,
@@ -31,6 +49,7 @@ class VideoSink:
         fps: float,
         size: tuple[int, int],
         codecs: tuple[tuple[str, str], ...] = CODEC_PREFERENCE,
+        backends: tuple[int, ...] | None = None,
     ) -> None:
         if fps <= 0:
             raise ValueError("fps must be > 0")
@@ -41,15 +60,21 @@ class VideoSink:
         self._closed = False
         for fourcc, suffix in codecs:
             path = base_path.with_suffix(suffix)
-            writer = cv2.VideoWriter(str(path), cv2.VideoWriter.fourcc(*fourcc), fps, size)
-            if writer.isOpened():
-                self._writer = writer
-                self.path = path
-                self.codec = fourcc
-                logger.info("Writing %s (%s, %.2f fps, %dx%d)", path.name, fourcc, fps, *size)
-                return
-            writer.release()
-            path.unlink(missing_ok=True)
+            for api in backends or writer_backends():
+                code = cv2.VideoWriter.fourcc(*fourcc)
+                writer = cv2.VideoWriter(str(path), api, code, fps, size)
+                if writer.isOpened():
+                    self._writer = writer
+                    self.path = path
+                    self.codec = fourcc
+                    self.backend = writer.getBackendName()
+                    logger.info(
+                        "Writing %s (%s via %s, %.2f fps, %dx%d)",
+                        path.name, fourcc, self.backend, fps, *size,
+                    )  # fmt: skip
+                    return
+                writer.release()
+                path.unlink(missing_ok=True)
         raise RuntimeError(f"No usable video codec among {[c for c, _ in codecs]}")
 
     def write(self, image: Image) -> None:

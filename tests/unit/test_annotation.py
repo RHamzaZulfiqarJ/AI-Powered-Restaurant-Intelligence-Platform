@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -250,6 +251,17 @@ class TestVideoSink:
             pytest.raises(ValueError),
         ):
             sink.write(np.zeros((10, 10, 3), np.uint8))
+
+    @pytest.mark.skipif(sys.platform != "win32", reason="Media Foundation is Windows-only")
+    def test_windows_h264_via_media_foundation_without_openh264_error(
+        self, tmp_path: Path, capfd: pytest.CaptureFixture[str]
+    ) -> None:
+        with VideoSink(tmp_path / "out", 3, (64, 48)) as sink:
+            sink.write(np.zeros((48, 64, 3), np.uint8))
+        assert sink.codec == "avc1" and sink.backend == "MSMF"
+        assert sink.actual_codec is not None and sink.actual_codec.lower() in {"avc1", "h264"}
+        err = capfd.readouterr().err
+        assert "openh264" not in err.lower(), err
 
     def test_no_codec_available(self, tmp_path: Path) -> None:
         with pytest.raises(RuntimeError):
