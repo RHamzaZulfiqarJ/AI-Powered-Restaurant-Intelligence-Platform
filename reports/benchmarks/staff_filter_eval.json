@@ -1,0 +1,344 @@
+{
+  "generated_at": "2026-12-04T19:24:30+00:00",
+  "labels": "C:\\Pinnacloid\\AI-Powered Restaurant Intelligence Platform\\data\\ground_truth\\public_mixkit_roles.json",
+  "config": {
+    "version": 1,
+    "staff_zone_seconds": 1.0,
+    "hop_tables": null,
+    "max_gap_seconds": 1.0,
+    "keypoint_confidence": 0.5,
+    "notes": "Module 2.5: provisional; hop_tables (waiter-like table hopping) off until evaluated (reports/benchmarks/staff_filter_eval.md)"
+  },
+  "layouts": {
+    "mixkit_4385-1080": "cam01",
+    "mixkit_12933-720": "stock_12933"
+  },
+  "motion_on": [
+    "mixkit_12933-720"
+  ],
+  "results": {
+    "hop_tables=None": {
+      "customer": {
+        "labelled": 214,
+        "eligible": 81,
+        "eligible_rate": 0.379,
+        "at_table": 90,
+        "eligible_at_table": 63,
+        "eligible_rate_at_table": 0.7,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 106,
+          "not seen": 13,
+          "not tracked": 13,
+          "standing": 7,
+          "walkway": 2
+        }
+      },
+      "customer @ mixkit_12933-720": {
+        "labelled": 22,
+        "eligible": 18,
+        "eligible_rate": 0.818,
+        "at_table": 22,
+        "eligible_at_table": 18,
+        "eligible_rate_at_table": 0.818,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 4
+        }
+      },
+      "customer @ mixkit_4043-1080": {
+        "labelled": 110,
+        "eligible": 16,
+        "eligible_rate": 0.145,
+        "at_table": 0,
+        "eligible_at_table": 0,
+        "eligible_rate_at_table": null,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 76,
+          "not seen": 13,
+          "not tracked": 5,
+          "standing": 3
+        }
+      },
+      "customer @ mixkit_4385-1080": {
+        "labelled": 82,
+        "eligible": 47,
+        "eligible_rate": 0.573,
+        "at_table": 68,
+        "eligible_at_table": 45,
+        "eligible_rate_at_table": 0.662,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 26,
+          "not tracked": 8,
+          "standing": 4,
+          "walkway": 2
+        }
+      },
+      "staff": {
+        "labelled": 16,
+        "eligible": 1,
+        "eligible_rate": 0.062,
+        "at_table": 2,
+        "eligible_at_table": 0,
+        "eligible_rate_at_table": 0.0,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 7,
+          "not seen": 5,
+          "not tracked": 3,
+          "standing": 1
+        }
+      },
+      "staff @ mixkit_12933-720": {
+        "labelled": 2,
+        "eligible": 0,
+        "eligible_rate": 0.0,
+        "at_table": 2,
+        "eligible_at_table": 0,
+        "eligible_rate_at_table": 0.0,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 2
+        }
+      },
+      "staff @ mixkit_4043-1080": {
+        "labelled": 14,
+        "eligible": 1,
+        "eligible_rate": 0.071,
+        "at_table": 0,
+        "eligible_at_table": 0,
+        "eligible_rate_at_table": null,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 5,
+          "not seen": 5,
+          "not tracked": 3,
+          "standing": 1
+        }
+      },
+      "staff_near_table_false_occupied": {
+        "eligible": 0,
+        "at_table": 2,
+        "rate": 0.0
+      }
+    },
+    "hop_tables=2": {
+      "customer": {
+        "labelled": 214,
+        "eligible": 70,
+        "eligible_rate": 0.327,
+        "at_table": 90,
+        "eligible_at_table": 52,
+        "eligible_rate_at_table": 0.578,
+        "marked_staff": 14,
+        "reasons": {
+          "moving": 106,
+          "staff": 14,
+          "not seen": 13,
+          "not tracked": 13,
+          "standing": 7,
+          "walkway": 2
+        }
+      },
+      "customer @ mixkit_12933-720": {
+        "labelled": 22,
+        "eligible": 18,
+        "eligible_rate": 0.818,
+        "at_table": 22,
+        "eligible_at_table": 18,
+        "eligible_rate_at_table": 0.818,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 4
+        }
+      },
+      "customer @ mixkit_4043-1080": {
+        "labelled": 110,
+        "eligible": 16,
+        "eligible_rate": 0.145,
+        "at_table": 0,
+        "eligible_at_table": 0,
+        "eligible_rate_at_table": null,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 76,
+          "not seen": 13,
+          "not tracked": 5,
+          "standing": 3
+        }
+      },
+      "customer @ mixkit_4385-1080": {
+        "labelled": 82,
+        "eligible": 36,
+        "eligible_rate": 0.439,
+        "at_table": 68,
+        "eligible_at_table": 34,
+        "eligible_rate_at_table": 0.5,
+        "marked_staff": 14,
+        "reasons": {
+          "moving": 26,
+          "staff": 14,
+          "not tracked": 8,
+          "standing": 4,
+          "walkway": 2
+        }
+      },
+      "staff": {
+        "labelled": 16,
+        "eligible": 1,
+        "eligible_rate": 0.062,
+        "at_table": 2,
+        "eligible_at_table": 0,
+        "eligible_rate_at_table": 0.0,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 7,
+          "not seen": 5,
+          "not tracked": 3,
+          "standing": 1
+        }
+      },
+      "staff @ mixkit_12933-720": {
+        "labelled": 2,
+        "eligible": 0,
+        "eligible_rate": 0.0,
+        "at_table": 2,
+        "eligible_at_table": 0,
+        "eligible_rate_at_table": 0.0,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 2
+        }
+      },
+      "staff @ mixkit_4043-1080": {
+        "labelled": 14,
+        "eligible": 1,
+        "eligible_rate": 0.071,
+        "at_table": 0,
+        "eligible_at_table": 0,
+        "eligible_rate_at_table": null,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 5,
+          "not seen": 5,
+          "not tracked": 3,
+          "standing": 1
+        }
+      },
+      "staff_near_table_false_occupied": {
+        "eligible": 0,
+        "at_table": 2,
+        "rate": 0.0
+      }
+    },
+    "hop_tables=3": {
+      "customer": {
+        "labelled": 214,
+        "eligible": 81,
+        "eligible_rate": 0.379,
+        "at_table": 90,
+        "eligible_at_table": 63,
+        "eligible_rate_at_table": 0.7,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 106,
+          "not seen": 13,
+          "not tracked": 13,
+          "standing": 7,
+          "walkway": 2
+        }
+      },
+      "customer @ mixkit_12933-720": {
+        "labelled": 22,
+        "eligible": 18,
+        "eligible_rate": 0.818,
+        "at_table": 22,
+        "eligible_at_table": 18,
+        "eligible_rate_at_table": 0.818,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 4
+        }
+      },
+      "customer @ mixkit_4043-1080": {
+        "labelled": 110,
+        "eligible": 16,
+        "eligible_rate": 0.145,
+        "at_table": 0,
+        "eligible_at_table": 0,
+        "eligible_rate_at_table": null,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 76,
+          "not seen": 13,
+          "not tracked": 5,
+          "standing": 3
+        }
+      },
+      "customer @ mixkit_4385-1080": {
+        "labelled": 82,
+        "eligible": 47,
+        "eligible_rate": 0.573,
+        "at_table": 68,
+        "eligible_at_table": 45,
+        "eligible_rate_at_table": 0.662,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 26,
+          "not tracked": 8,
+          "standing": 4,
+          "walkway": 2
+        }
+      },
+      "staff": {
+        "labelled": 16,
+        "eligible": 1,
+        "eligible_rate": 0.062,
+        "at_table": 2,
+        "eligible_at_table": 0,
+        "eligible_rate_at_table": 0.0,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 7,
+          "not seen": 5,
+          "not tracked": 3,
+          "standing": 1
+        }
+      },
+      "staff @ mixkit_12933-720": {
+        "labelled": 2,
+        "eligible": 0,
+        "eligible_rate": 0.0,
+        "at_table": 2,
+        "eligible_at_table": 0,
+        "eligible_rate_at_table": 0.0,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 2
+        }
+      },
+      "staff @ mixkit_4043-1080": {
+        "labelled": 14,
+        "eligible": 1,
+        "eligible_rate": 0.071,
+        "at_table": 0,
+        "eligible_at_table": 0,
+        "eligible_rate_at_table": null,
+        "marked_staff": 0,
+        "reasons": {
+          "moving": 5,
+          "not seen": 5,
+          "not tracked": 3,
+          "standing": 1
+        }
+      },
+      "staff_near_table_false_occupied": {
+        "eligible": 0,
+        "at_table": 2,
+        "rate": 0.0
+      }
+    }
+  }
+}

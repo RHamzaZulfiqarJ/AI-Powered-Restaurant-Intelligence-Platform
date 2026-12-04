@@ -154,6 +154,65 @@ def save_posture_labels(path: Path, labels: PostureLabels) -> None:
     atomic_write_text(path, text + "\n")
 
 
+# ----------------------------------------------------------------------------- roles
+
+RoleLabelValue = Literal["customer", "staff", "other", "unknown"]
+"""``other``: a non-customer who is not staff (passer-by, delivery, someone at the
+door); ``unknown``: the labeller could not tell."""
+
+
+class RoleLabel(BaseModel):
+    """Human role label for one detected person (identified by its box in the log)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    clip: str = Field(min_length=1)
+    frame_index: int = Field(ge=0)
+    box: Box
+    role: RoleLabelValue
+    labeler: str = Field(min_length=1)
+
+    @field_validator("box")
+    @classmethod
+    def _valid_box(cls, box: Box) -> Box:
+        x1, y1, x2, y2 = box
+        if not (0 <= x1 < x2 and 0 <= y1 < y2):
+            raise ValueError(f"invalid box {box}")
+        return box
+
+    @property
+    def key(self) -> tuple[str, int, Box]:
+        return (self.clip, self.frame_index, self.box)
+
+
+class RoleLabels(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    version: int = Field(default=1, ge=1, le=1)
+    crops: tuple[RoleLabel, ...] = ()
+
+    @field_validator("crops")
+    @classmethod
+    def _unique(cls, crops: tuple[RoleLabel, ...]) -> tuple[RoleLabel, ...]:
+        keys = [c.key for c in crops]
+        if len(keys) != len(set(keys)):
+            raise ValueError("duplicate (clip, frame_index, box) in role labels")
+        return crops
+
+    def for_clip(self, clip: str) -> list[RoleLabel]:
+        return [c for c in self.crops if c.clip == clip]
+
+
+def load_role_labels(path: Path) -> RoleLabels:
+    return RoleLabels.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def save_role_labels(path: Path, labels: RoleLabels) -> None:
+    ordered = sorted(labels.crops, key=lambda c: (c.clip, c.frame_index, c.box))
+    text = RoleLabels(crops=tuple(ordered)).model_dump_json(indent=1)
+    atomic_write_text(path, text + "\n")
+
+
 # --------------------------------------------------------------------- table states
 
 TABLE_STATE_COLUMNS = ("clip", "time_s", "table_id", "state", "seated_count", "labeler")

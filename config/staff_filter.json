@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "staff_zone_seconds": 1.0,
+  "hop_tables": null,
+  "max_gap_seconds": 1.0,
+  "keypoint_confidence": 0.5,
+  "notes": "Module 2.5: hop_tables off (evaluated: caught no staff, at 2 marked 14 customer observations as staff; reports/benchmarks/staff_filter_eval.md). Re-check on restaurant CCTV"
+}

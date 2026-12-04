@@ -1,7 +1,8 @@
-"""Modules 1.4 to 2.4 — detection, counting, capacity, tracking and posture on a video.
+"""Modules 1.4 to 2.5 — detection, counting, capacity, tracking, posture, staff filter.
 
 Produces an annotated video (smoothed count in the header, capacity badge top-right,
-per person "#id sit|stand|?" and "S <seconds>" while stationary), a per-frame
+per person "#id sit|stand|?", "S <seconds>" while stationary and "[staff]" /
+"[walkway]" / "[ignore]" when excluded by the staff filter), a per-frame
 detection log (JSON Lines) and a summary.
 
 Faces are anonymised in the output video by default.
@@ -45,13 +46,14 @@ from restaurant_ai.core.venue import load_venue_settings
 from restaurant_ai.detection.config import load_models_config
 from restaurant_ai.detection.dedup import load_dedup_config, remove_duplicates
 from restaurant_ai.detection.records import DetectionLogWriter, DetectionRecord
-from restaurant_ai.detection.types import Detection
 from restaurant_ai.detection.yolo import YoloDetector
 from restaurant_ai.evaluation.counting import count_changes
 from restaurant_ai.occupancy.counting import count_people, load_counting_config
-from restaurant_ai.posture import Posture, PostureSmoother, classify, load_posture_config
+from restaurant_ai.occupancy.pipeline import PersonPipeline, PersonState
+from restaurant_ai.occupancy.staff_filter import Exclusion, load_staff_filter_config
+from restaurant_ai.posture import Posture, load_posture_config
 from restaurant_ai.table_mapping import find_layout, load_layout
-from restaurant_ai.tracking import PeopleTracking, Track, load_tracking_config
+from restaurant_ai.tracking import load_tracking_config
 
 logger = logging.getLogger("run_detection")
 
@@ -67,22 +69,34 @@ def live_frames(camera_id: str, seconds: float) -> Iterator[Frame]:
 
 
 POSTURE_TEXT = {Posture.SITTING: "sit", Posture.STANDING: "stand", Posture.UNKNOWN: "?"}
+ZONE_TEXT = {
+    Exclusion.STAFF: "staff",
+    Exclusion.STAFF_ZONE: "staff",
+    Exclusion.WALKWAY: "walkway",
+    Exclusion.IGNORE_ZONE: "ignore",
+}
 
 
-def track_labels(
-    people: tuple[Detection, ...], tracks: tuple[Track, ...], postures: dict[int, Posture]
-) -> list[str]:
-    """ "#id <posture>" per tracked person (+ " S <s>" while stationary); "-" if not tracked."""
-    by_detection = {id(t.detection): t for t in tracks}
+def person_labels(states: list[PersonState]) -> list[str]:
+    """ "#id <posture>" (+ " S <s>" while stationary, + "[staff]" etc. when excluded by a
+    zone or as staff); "-" for people not tracked yet."""
     labels = []
-    for person in people:
-        t = by_detection.get(id(person))
-        if t is None:
+    for st in states:
+        if st.track is None:
             labels.append("-")
-        else:
-            posture = POSTURE_TEXT[postures.get(t.track_id, Posture.UNKNOWN)]
-            still = f" S {t.stationary_seconds:.0f}s" if t.is_stationary else ""
-            labels.append(f"#{t.track_id} {posture}{still}")
+            continue
+        text = f"#{st.track.track_id} {POSTURE_TEXT[st.posture_value]}"
+        if st.track.is_stationary:
+            text += f" S {st.track.stationary_seconds:.0f}s"
+        zone = next(
+            (
+                ZONE_TEXT[e]
+                for e in (st.candidate.exclusions if st.candidate else ())
+                if e in ZONE_TEXT
+            ),
+            None,
+        )
+        labels.append(text + (f" [{zone}]" if zone else ""))
     return labels
 
 
@@ -152,18 +166,14 @@ def main() -> int:
 
     counting = load_counting_config()
     tracking_config = load_tracking_config()
-    tracking = PeopleTracking(tracking_config, fps_out)
     posture_config = load_posture_config()
-    posture_thresholds = posture_config.for_camera(camera_id)
-    posture_smoother = PostureSmoother(
-        posture_config.memory_seconds,
-        posture_config.motion_memory_seconds,
-        min_votes=posture_config.min_votes,
-    )
+    staff_config = load_staff_filter_config()
+    pipeline: PersonPipeline | None = None  # created on the first frame (needs the image size)
     posture_obs: Counter[str] = Counter()
-    keep_votes_s = tracking_config.lost_seconds + posture_config.memory_seconds
+    exclusion_obs: Counter[str] = Counter()
+    staff_tracks: set[int] = set()
     track_spans: dict[int, list[datetime]] = {}
-    stationary_obs = tracked_obs = 0
+    stationary_obs = tracked_obs = eligible_obs = 0
     tracking_ms: list[float] = []
     dedup_config = load_dedup_config()
     duplicates_removed = 0
@@ -206,28 +216,31 @@ def main() -> int:
                 deduped = remove_duplicates(result.people, dedup_config)
                 duplicates_removed += len(deduped.removed)
                 people = deduped.kept
+                if pipeline is None:
+                    pipeline = PersonPipeline(
+                        fps=fps_out,
+                        image_size=(frame.width, frame.height),
+                        layout=layout,
+                        tracking=tracking_config,
+                        posture=posture_config,
+                        staff=staff_config,
+                        posture_thresholds=posture_config.for_camera(camera_id),
+                    )
                 t_track = time.perf_counter()
-                tracks = tracking.update(frame.timestamp, people, image=frame.image)
+                states = pipeline.update(frame.timestamp, people, image=frame.image)
                 tracking_ms.append((time.perf_counter() - t_track) * 1000)
-                postures: dict[int, Posture] = {}
-                for track in tracks:
-                    span = track_spans.setdefault(track.track_id, [track.timestamp] * 2)
-                    span[1] = track.timestamp
-                    stationary_obs += int(track.is_stationary)
-                    single = classify(track.detection, posture_thresholds, speed=track.speed)
-                    smoothed_posture = posture_smoother.update(
-                        track.track_id, frame.timestamp, single, track.place_since
-                    ).posture
-                    postures[track.track_id] = smoothed_posture
-                    posture_obs[smoothed_posture.value] += 1
-                tracked_obs += len(tracks)
-                posture_smoother.forget(
-                    {
-                        tid
-                        for tid, (_, last) in track_spans.items()
-                        if (frame.timestamp - last).total_seconds() <= keep_votes_s
-                    }
-                )
+                for st in states:
+                    if st.track is None or st.candidate is None:
+                        continue
+                    span = track_spans.setdefault(st.track.track_id, [st.track.timestamp] * 2)
+                    span[1] = st.track.timestamp
+                    tracked_obs += 1
+                    stationary_obs += int(st.track.is_stationary)
+                    posture_obs[st.posture_value.value] += 1
+                    eligible_obs += int(st.candidate.eligible)
+                    exclusion_obs.update(e.value for e in st.candidate.exclusions)
+                    if st.candidate.staff_reason:
+                        staff_tracks.add(st.track.track_id)
                 raw = count_people(
                     [p.box.as_tuple() for p in people],
                     [p.confidence for p in people],
@@ -261,7 +274,7 @@ def main() -> int:
                     privacy=privacy,
                     anonymise=result.people_to_anonymise,
                     capacity=readout,
-                    labels=track_labels(people, tracks, postures),
+                    labels=person_labels(states),
                 )
                 if args.show_layout and layout is not None:
                     draw_layout(image, layout)  # after anonymisation: never un-blurs faces
@@ -322,6 +335,11 @@ def main() -> int:
             ),
             "stationary_share": round(stationary_obs / tracked_obs, 3) if tracked_obs else None,
             "ms_mean": round(statistics.fmean(tracking_ms), 2) if tracking_ms else None,
+        },
+        "staff_filter": {  # shares of tracked observations
+            "eligible_share": round(eligible_obs / tracked_obs, 3) if tracked_obs else None,
+            "staff_tracks": len(staff_tracks),
+            "exclusions": {k: round(v / tracked_obs, 3) for k, v in sorted(exclusion_obs.items())},
         },
         "posture": {  # share of tracked observations, smoothed over the track
             k: round(posture_obs[k] / tracked_obs, 3) if tracked_obs else None
