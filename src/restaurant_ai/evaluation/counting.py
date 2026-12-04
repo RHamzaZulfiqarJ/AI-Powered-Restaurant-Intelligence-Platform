@@ -7,8 +7,10 @@ because some people (motion blur, partial limbs) are genuinely ambiguous.
 from __future__ import annotations
 
 import csv
-from collections.abc import Iterable
+import itertools
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 
@@ -90,3 +92,20 @@ def score_counts(pairs: Iterable[tuple[CountLabel, int]]) -> CountScore:
         total_false_people_on_empty=false_on_empty,
         empty_frames=empty_frames,
     )
+
+
+def count_changes(counts: Sequence[int]) -> int:
+    """Number of frame-to-frame changes in a count series."""
+    return sum(a != b for a, b in itertools.pairwise(counts))
+
+
+def changes_per_minute(timestamps: Sequence[datetime], counts: Sequence[int]) -> float:
+    """Flicker metric: count changes per minute of footage."""
+    if len(timestamps) != len(counts):
+        raise ValueError("timestamps and counts differ in length")
+    if len(counts) < 2:
+        return 0.0
+    minutes = (timestamps[-1] - timestamps[0]).total_seconds() / 60
+    if minutes <= 0:
+        raise ValueError("timestamps must increase")
+    return count_changes(counts) / minutes

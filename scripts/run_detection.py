@@ -37,6 +37,8 @@ from restaurant_ai.core.paths import data_dir
 from restaurant_ai.detection.config import load_models_config
 from restaurant_ai.detection.records import DetectionLogWriter, DetectionRecord
 from restaurant_ai.detection.yolo import YoloDetector
+from restaurant_ai.evaluation.counting import count_changes
+from restaurant_ai.occupancy.counting import count_people, load_counting_config
 
 logger = logging.getLogger("run_detection")
 
@@ -100,9 +102,13 @@ def main() -> int:
         fps_out = load_cameras_config().get(args.camera).processing_fps
         frames = live_frames(args.camera, args.seconds)
 
+    counting = load_counting_config()
+    smoother = counting.smoother()
+
     codecs = tuple(c for c in CODEC_PREFERENCE if c[0] == args.codec) or CODEC_PREFERENCE
     sink: VideoSink | None = None
     counts: list[int] = []
+    smoothed: list[int] = []
     latency: list[float] = []
     annotate_ms: list[float] = []
     started = time.perf_counter()
@@ -113,14 +119,22 @@ def main() -> int:
                 result = detector.predict(frame.image)
                 t1 = time.perf_counter()
                 latency.append((t1 - t0) * 1000)
-                counts.append(len(result.people))
+                raw = count_people(
+                    [p.box.as_tuple() for p in result.people],
+                    [p.confidence for p in result.people],
+                    min_confidence=counting.min_confidence,
+                    duplicate_iou=counting.duplicate_iou,
+                )
+                estimate = smoother.update(frame.timestamp, raw)
+                counts.append(raw)
+                smoothed.append(estimate.smoothed)
                 log.write(
                     DetectionRecord.from_result(camera_id, frame.sequence, frame.timestamp, result)
                 )
                 if args.no_video:
                     continue
                 header = (
-                    f"People: {len(result.people)} | {detector.name} | "
+                    f"People: {estimate.smoothed} (raw {raw}) | {detector.name} | "
                     f"{latency[-1]:.0f} ms | frame {frame.sequence} | {frame.timestamp:%H:%M:%S}"
                 )
                 image = annotate(
@@ -164,12 +178,19 @@ def main() -> int:
             + (f" (candidates >= {candidate_conf})" if candidate_conf is not None else "")
             + (" + YuNet faces" if privacy_config.face_detector.enabled else "")
         ),
-        "people_per_frame": {
+        "people_per_frame": {  # raw = count rule applied to one frame
             "mean": round(statistics.fmean(counts), 2),
             "median": statistics.median(counts),
             "min": min(counts),
             "max": max(counts),
-            "frame_to_frame_changes": int(np.count_nonzero(np.diff(counts))),
+            "frame_to_frame_changes": count_changes(counts),
+        },
+        "people_smoothed": {
+            "window_s": counting.window_seconds,
+            "mean": round(statistics.fmean(smoothed), 2),
+            "min": min(smoothed),
+            "max": max(smoothed),
+            "frame_to_frame_changes": count_changes(smoothed),
         },
         "detection_ms": {
             "mean": round(statistics.fmean(latency), 1),
