@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "method": "pixelate",
+  "candidate_conf": 0.05,
+  "face_detector": {
+    "enabled": true,
+    "score_threshold": 0.6,
+    "max_width": null
+  },
+  "notes": "Applies to all exported/annotated media. Live stream policy (Module 3.4) to be set against its latency budget; see reports/module_reports/1.4_people_detection.md"
+}

@@ -52,6 +52,20 @@ def test_pose_returns_keypoints(frame: np.ndarray) -> None:
     )
 
 
+def test_candidates_do_not_change_counted_detections(frame: np.ndarray) -> None:
+    spec = ModelSpec(weights="yolo26n-pose.pt", task=ModelTask.POSE)
+    plain = YoloDetector(spec).predict(frame)
+    with_candidates = YoloDetector(spec, candidate_conf=0.05).predict(frame)
+    assert plain.candidates == ()
+    assert len(with_candidates.detections) == len(plain.detections)
+    np.testing.assert_allclose(  # same boxes; tolerance only for GPU float non-determinism
+        [d.box.as_tuple() for d in with_candidates.detections],
+        [d.box.as_tuple() for d in plain.detections],
+        atol=0.5,
+    )
+    assert all(0.05 <= d.confidence < spec.conf for d in with_candidates.candidates)
+
+
 def test_rejects_bad_frame() -> None:
     detector = YoloDetector(ModelSpec(weights="yolo26n.pt", task=ModelTask.DETECT, device="cpu"))
     with pytest.raises(ValueError, match="BGR uint8"):
@@ -61,3 +75,11 @@ def test_rejects_bad_frame() -> None:
 def test_empty_frame_has_no_people() -> None:
     detector = YoloDetector(ModelSpec(weights="yolo26n.pt", task=ModelTask.DETECT, device="cpu"))
     assert detector.predict(np.zeros((480, 640, 3), dtype=np.uint8)).people == ()
+
+
+def test_close_releases_and_blocks_further_use() -> None:
+    detector = YoloDetector(ModelSpec(weights="yolo26n.pt", task=ModelTask.DETECT, device="cpu"))
+    detector.close()
+    detector.close()  # idempotent
+    with pytest.raises(RuntimeError, match="closed"):
+        detector.predict(np.zeros((480, 640, 3), dtype=np.uint8))

@@ -159,6 +159,10 @@ class DetectionResult:
     timing: InferenceTiming
     model_name: str
     extras: dict[str, object] = field(default_factory=dict)
+    candidates: tuple[Detection, ...] = ()
+    """Detections scored below the model's operating ``conf`` (but above the candidate
+    threshold). They are never counted or drawn; they exist so privacy filtering can
+    also anonymise people the model is unsure about."""
 
     def of_class(self, class_id: int) -> tuple[Detection, ...]:
         return tuple(d for d in self.detections if d.class_id == class_id)
@@ -166,3 +170,8 @@ class DetectionResult:
     @property
     def people(self) -> tuple[Detection, ...]:
         return self.of_class(CocoClass.PERSON)
+
+    @property
+    def people_to_anonymise(self) -> tuple[Detection, ...]:
+        """Counted people plus low-confidence person candidates (privacy errs on the safe side)."""
+        return self.people + tuple(d for d in self.candidates if d.class_id == CocoClass.PERSON)

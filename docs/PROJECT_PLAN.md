@@ -984,7 +984,8 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 1.1 Environment setup | **Completed** — [report](../reports/module_reports/1.1_environment.md) |
 | 1.2 Model selection | **Completed (provisional — public footage)** — [report](../reports/module_reports/1.2_model_selection.md) |
 | 1.3 Video ingestion & replay | **Completed** — [report](../reports/module_reports/1.3_video_ingestion.md) |
-| 1.4 – 1.7 | Pending |
+| 1.4 People detection | **Completed (provisional — public footage; anonymisation re-check pending)** — [report](../reports/module_reports/1.4_people_detection.md) |
+| 1.5 – 1.7 | Pending |
 | 2.1 – 2.10 | Pending |
 | 3.1 – 3.9 | Pending |
 | Phase 4 items | Future |

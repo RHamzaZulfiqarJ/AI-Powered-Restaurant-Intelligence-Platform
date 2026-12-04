@@ -1,0 +1,128 @@
+{
+  "generated_at": "2026-12-03T16:11:20+00:00",
+  "frames_per_clip": 30,
+  "checker": "YuNet 2023mar at full resolution, thresholds 0.6 and 0.3",
+  "sample_sheets": "C:\\Pinnacloid\\AI-Powered Restaurant Intelligence Platform\\data\\processed\\privacy_check",
+  "results": [
+    {
+      "clip": "mixkit_4385-1080",
+      "config": "original (no blur)",
+      "people": 173,
+      "faces@0.6": 107,
+      "faces@0.3": 189,
+      "ms": 0.0
+    },
+    {
+      "clip": "mixkit_4385-1080",
+      "config": "pose",
+      "people": 173,
+      "faces@0.6": 2,
+      "faces@0.3": 24,
+      "ms": 4.2
+    },
+    {
+      "clip": "mixkit_4385-1080",
+      "config": "pose+face@full",
+      "people": 173,
+      "faces@0.6": 2,
+      "faces@0.3": 20,
+      "ms": 119.3
+    },
+    {
+      "clip": "mixkit_4385-1080",
+      "config": "pose+face@1280",
+      "people": 173,
+      "faces@0.6": 4,
+      "faces@0.3": 20,
+      "ms": 228.3
+    },
+    {
+      "clip": "mixkit_4385-1080",
+      "config": "pose+face@960",
+      "people": 173,
+      "faces@0.6": 2,
+      "faces@0.3": 25,
+      "ms": 135.3
+    },
+    {
+      "clip": "mixkit_12933-720",
+      "config": "original (no blur)",
+      "people": 66,
+      "faces@0.6": 57,
+      "faces@0.3": 63,
+      "ms": 0.0
+    },
+    {
+      "clip": "mixkit_12933-720",
+      "config": "pose",
+      "people": 66,
+      "faces@0.6": 0,
+      "faces@0.3": 1,
+      "ms": 3.1
+    },
+    {
+      "clip": "mixkit_12933-720",
+      "config": "pose+face@full",
+      "people": 66,
+      "faces@0.6": 0,
+      "faces@0.3": 1,
+      "ms": 80.7
+    },
+    {
+      "clip": "mixkit_12933-720",
+      "config": "pose+face@1280",
+      "people": 66,
+      "faces@0.6": 0,
+      "faces@0.3": 1,
+      "ms": 83.7
+    },
+    {
+      "clip": "mixkit_12933-720",
+      "config": "pose+face@960",
+      "people": 66,
+      "faces@0.6": 0,
+      "faces@0.3": 1,
+      "ms": 72.1
+    },
+    {
+      "clip": "mixkit_4043-1080",
+      "config": "original (no blur)",
+      "people": 361,
+      "faces@0.6": 294,
+      "faces@0.3": 595,
+      "ms": 0.0
+    },
+    {
+      "clip": "mixkit_4043-1080",
+      "config": "pose",
+      "people": 361,
+      "faces@0.6": 24,
+      "faces@0.3": 168,
+      "ms": 8.2
+    },
+    {
+      "clip": "mixkit_4043-1080",
+      "config": "pose+face@full",
+      "people": 361,
+      "faces@0.6": 6,
+      "faces@0.3": 132,
+      "ms": 305.1
+    },
+    {
+      "clip": "mixkit_4043-1080",
+      "config": "pose+face@1280",
+      "people": 361,
+      "faces@0.6": 8,
+      "faces@0.3": 137,
+      "ms": 118.7
+    },
+    {
+      "clip": "mixkit_4043-1080",
+      "config": "pose+face@960",
+      "people": 361,
+      "faces@0.6": 17,
+      "faces@0.3": 144,
+      "ms": 91.1
+    }
+  ]
+}

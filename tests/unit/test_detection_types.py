@@ -61,6 +61,26 @@ def test_result_filters_people() -> None:
     assert result.timing.total_ms == 6
 
 
+def test_people_to_anonymise_includes_person_candidates_only() -> None:
+    sure = Detection(0, "person", 0.9, BoundingBox(0, 0, 1, 1))
+    unsure = Detection(0, "person", 0.1, BoundingBox(2, 2, 3, 3))
+    chair = Detection(int(CocoClass.CHAIR), "chair", 0.1, BoundingBox(0, 0, 1, 1))
+    result = DetectionResult(
+        (sure,), 100, 100, InferenceTiming(1, 2, 3), "m", candidates=(unsure, chair)
+    )
+    assert result.people == (sure,)  # counting ignores candidates
+    assert result.people_to_anonymise == (sure, unsure)
+
+
+def test_split_by_confidence_boundary_and_order() -> None:
+    from restaurant_ai.detection.yolo import split_by_confidence
+
+    dets = [Detection(0, "person", c, BoundingBox(0, 0, 1, 1)) for c in (0.1, 0.25, 0.6, 0.2)]
+    confident, candidates = split_by_confidence(dets, 0.25)
+    assert [d.confidence for d in confident] == [0.25, 0.6]  # threshold is inclusive
+    assert [d.confidence for d in candidates] == [0.1, 0.2]
+
+
 class TestModelSpec:
     def test_name(self) -> None:
         spec = ModelSpec(weights="yolo26s.pt", task=ModelTask.DETECT, imgsz=960, nms_free=True)
