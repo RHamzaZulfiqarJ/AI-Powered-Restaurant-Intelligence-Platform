@@ -1,0 +1,87 @@
+{
+  "name": "public_mixkit",
+  "generated_at": "2026-12-04T14:29:48+00:00",
+  "counts": {
+    "file": "data\\ground_truth\\public_mixkit_counts.csv",
+    "sha256": "7ddbafa3c3dce2be50df57c04edeea11a534d1efc192b61fc8dfb10dbab4eba4",
+    "config": {
+      "version": 1,
+      "min_confidence": 0.25,
+      "duplicate_iou": 0.7,
+      "window_seconds": 2.0,
+      "max_gap_seconds": 5.0,
+      "notes": "Provisional - chosen on public stand-in footage (reports/benchmarks/counting_eval.md); re-tune on restaurant CCTV"
+    },
+    "clips": {
+      "mixkit_12933-720": {
+        "labels": 6,
+        "scored": 6,
+        "raw": {
+          "within_band": 6,
+          "accuracy": 1.0,
+          "mae": 0.0
+        },
+        "smoothed": {
+          "within_band": 6,
+          "accuracy": 1.0,
+          "mae": 0.0
+        }
+      },
+      "mixkit_29050-720": {
+        "skipped": "no detection log",
+        "labels": 2
+      },
+      "mixkit_4195-720": {
+        "skipped": "no detection log",
+        "labels": 4
+      },
+      "mixkit_4385-1080": {
+        "labels": 8,
+        "scored": 8,
+        "raw": {
+          "within_band": 7,
+          "accuracy": 0.875,
+          "mae": 0.125
+        },
+        "smoothed": {
+          "within_band": 6,
+          "accuracy": 0.75,
+          "mae": 0.25
+        }
+      }
+    }
+  },
+  "boxes": {
+    "file": "data\\ground_truth\\public_mixkit_boxes.json",
+    "sha256": "6562555f33069c576cc9552a228bd671e76772682bc95aa02b9af9f42c1e06e3",
+    "iou_threshold": 0.5,
+    "min_confidence": 0.25,
+    "clips": {
+      "mixkit_4385-1080": {
+        "frames": 15,
+        "prefilled_frames": 15,
+        "missing_frames": [],
+        "tp": 82,
+        "fp": 0,
+        "fn": 12,
+        "precision": 1.0,
+        "recall": 0.8723,
+        "f1": 0.9318,
+        "mean_iou": 0.995
+      }
+    },
+    "total": {
+      "tp": 82,
+      "fp": 0,
+      "fn": 12,
+      "precision": 1.0,
+      "recall": 0.8723,
+      "f1": 0.9318,
+      "mean_iou": 0.995
+    }
+  },
+  "logs": {
+    "mixkit_12933-720": "99c3c441b45644865dd5967af775da5334f86744e0d22c758f7fe1e63e113b8e",
+    "mixkit_4385-1080": "44a422b4f30ec9b2c9362090d037c127273921c092eb97b4f05a7b2b56bf8c9f"
+  }
+}

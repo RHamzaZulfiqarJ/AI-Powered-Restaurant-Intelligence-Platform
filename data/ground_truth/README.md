@@ -19,3 +19,23 @@
 - Public stock footage (Mixkit Free License), not CCTV. Two clips are time-lapses with motion blur. Results must be re-validated on the restaurant's real camera footage (D-03).
 
 Source clips (not committed): Mixkit IDs 4385, 4043, 12933, 4195, 29050 — `https://assets.mixkit.co/videos/<id>/<id>-<720|1080>.mp4`.
+
+---
+
+## Ground-truth formats (Module 1.7)
+
+| File pattern | Content | Scores | Tool |
+|---|---|---|---|
+| `<name>_counts.csv` | Columns above (+ `notes`), one row per labelled frame | Counting (1.5): within band, MAE | `label_clip.py counts` |
+| `<name>_boxes.json` | Per frame: `people` boxes `[x1,y1,x2,y2]` (pixels), `ignore` regions, `labeler`, `prefilled` | Detection (1.4): precision, recall, F1 at IoU 0.5 | `label_clip.py boxes` |
+| `<name>_table_states.csv` | `clip,time_s,table_id,state,seated_count,labeler`; state ∈ `empty, occupied, away, needs_cleaning, unknown, needs_verification` | Table occupancy (Phase 2): accuracy, false occupied/empty, seated MAE, transition delay | `label_clip.py tables` |
+
+All files are validated on load (unknown states, negative counts, inverted boxes and duplicate rows are errors) and written atomically. Scoring: `scripts/run_evaluation.py` (reports in `reports/benchmarks/evaluation/`, with SHA-256 of every input).
+
+### Labelling guidelines
+
+- **Person box:** the visible extent of one person, including partially visible seated people (from the visible top of the head to the lowest visible body part). One box per person, even if occluded.
+- **Ignore region** (Ctrl+drag): areas where individual people cannot be boxed reliably or should not count — people seen through windows/glass, reflections, dense crowds at the far end. Detections there are neither rewarded nor penalised.
+- **Prefilled frames** (`--prefill`): start from model detections to save time, but **every box must be checked**: delete false boxes, add missed people (especially occluded and seated ones), fix loose boxes. Prefilling biases labels towards the model; the evaluation report shows how many frames were prefilled.
+- **Table states** (every 10 s): `occupied` = guests seated; `away` = session in progress but nobody seated (belongings on table, guests at the counter/restroom); `needs_cleaning` = guests gone, table not cleared; `empty` = clear and free; `unknown` = cannot be judged from the image.
+- Record your name in `--labeler`. Do not label footage you are not allowed to process; labels contain no images.

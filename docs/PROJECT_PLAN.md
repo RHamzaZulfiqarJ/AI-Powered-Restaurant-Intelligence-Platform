@@ -987,7 +987,7 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 1.4 People detection | **Completed (provisional — public footage)** — [report](../reports/module_reports/1.4_people_detection.md) |
 | 1.5 People counting | **Completed (provisional — public footage; target: MAE ≤ 0.5, ≥ 90 % within band on restaurant footage)** — [report](../reports/module_reports/1.5_people_counting.md) |
 | 1.6 Capacity readout | **Completed** (no capacity assumed; derived from tables/seats from 2.1) — [report](../reports/module_reports/1.6_capacity_readout.md) |
-| 1.7 Evaluation harness | Pending |
+| 1.7 Evaluation harness | **Completed** — [report](../reports/module_reports/1.7_evaluation_harness.md) |
 | 2.1 – 2.10 | Pending |
 | 3.1 – 3.9 | Pending |
 | Phase 4 items | Future |

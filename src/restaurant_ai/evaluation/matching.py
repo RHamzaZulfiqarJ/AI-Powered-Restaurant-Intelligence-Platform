@@ -106,3 +106,38 @@ def duplicate_pairs(boxes: Sequence[BoundingBox], iou_threshold: float = 0.7) ->
     ious = iou_matrix(arr, arr)
     upper = np.triu(ious, k=1)
     return int((upper > iou_threshold).sum())
+
+
+def match_boxes_with_ignore(
+    predictions: Sequence[BoundingBox],
+    references: Sequence[BoundingBox],
+    ignore: Sequence[BoundingBox] = (),
+    *,
+    iou_threshold: float = 0.5,
+    ignore_coverage: float = 0.5,
+) -> MatchResult:
+    """:func:`match_boxes`, then unmatched predictions lying mostly (``ignore_coverage``
+    of their area) inside an ignore region are dropped instead of counted as false
+    positives. Ignore regions never produce false negatives."""
+    if not 0.0 < ignore_coverage <= 1.0:
+        raise ValueError("ignore_coverage must be in (0, 1]")
+    if not ignore:
+        return match_boxes(predictions, references, iou_threshold)
+    ious = iou_matrix(boxes_to_array(predictions), boxes_to_array(references))
+    matched_preds: set[int] = set()
+    good: list[float] = []
+    if ious.size:
+        rows, cols = linear_sum_assignment(ious, maximize=True)
+        for r, c in zip(rows, cols, strict=True):
+            if ious[r, c] >= iou_threshold:
+                matched_preds.add(int(r))
+                good.append(float(ious[r, c]))
+    false_pos = 0
+    for i, pred in enumerate(predictions):
+        if i in matched_preds:
+            continue
+        covered = max((pred.intersection(g) for g in ignore), default=0.0)
+        if pred.area <= 0 or covered / pred.area < ignore_coverage:
+            false_pos += 1
+    tp = len(good)
+    return MatchResult(tp, false_pos, len(references) - tp, tuple(good))

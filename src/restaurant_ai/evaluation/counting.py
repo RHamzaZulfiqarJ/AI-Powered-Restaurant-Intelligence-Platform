@@ -13,6 +13,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from restaurant_ai.detection.records import DetectionRecord
+from restaurant_ai.occupancy.counting import CountSmoother, count_people
+
 
 @dataclass(frozen=True, slots=True)
 class CountLabel:
@@ -109,3 +112,37 @@ def changes_per_minute(timestamps: Sequence[datetime], counts: Sequence[int]) ->
     if minutes <= 0:
         raise ValueError("timestamps must increase")
     return count_changes(counts) / minutes
+
+
+@dataclass(frozen=True, slots=True)
+class CountReplay:
+    raw: tuple[int, ...]
+    smoothed: tuple[int, ...]
+    duplicate_merges: int
+
+
+def replay_counts(
+    log: Sequence[DetectionRecord],
+    *,
+    min_confidence: float,
+    duplicate_iou: float,
+    window_s: float,
+    max_gap_s: float | None = 5.0,
+) -> CountReplay:
+    """Re-run the Module 1.5 count rule and smoother over a detection log (causal)."""
+    smoother = CountSmoother(window_s, max_gap_seconds=max_gap_s)
+    raw: list[int] = []
+    smoothed: list[int] = []
+    merges = 0
+    for record in log:
+        confs = [p.confidence for p in record.people]
+        n = count_people(
+            [p.box for p in record.people],
+            confs,
+            min_confidence=min_confidence,
+            duplicate_iou=duplicate_iou,
+        )
+        merges += sum(c >= min_confidence for c in confs) - n
+        raw.append(n)
+        smoothed.append(smoother.update(record.timestamp, n).smoothed)
+    return CountReplay(tuple(raw), tuple(smoothed), merges)

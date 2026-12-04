@@ -26,9 +26,10 @@ from restaurant_ai.evaluation.counting import (
     CountLabel,
     changes_per_minute,
     load_count_labels,
+    replay_counts,
     score_counts,
 )
-from restaurant_ai.occupancy.counting import CountSmoother, count_people, load_counting_config
+from restaurant_ai.occupancy.counting import load_counting_config
 
 WINDOWS = (0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0)
 CONFIDENCES = (0.25, 0.3, 0.35, 0.4)
@@ -43,15 +44,11 @@ def evaluate(
     duplicate_iou: float,
     window: float,
 ) -> dict[str, object]:
-    smoother = CountSmoother(window)
-    raw_all, smoothed_all, merges = [], [], 0
-    for record in log:
-        boxes = [p.box for p in record.people]
-        confs = [p.confidence for p in record.people]
-        raw = count_people(boxes, confs, min_confidence=min_confidence, duplicate_iou=duplicate_iou)
-        merges += sum(c >= min_confidence for c in confs) - raw
-        raw_all.append(raw)
-        smoothed_all.append(smoother.update(record.timestamp, raw).smoothed)
+    replay = replay_counts(
+        log, min_confidence=min_confidence, duplicate_iou=duplicate_iou, window_s=window
+    )
+    smoothed_all = replay.smoothed
+    merges = replay.duplicate_merges
     pairs = [(labels[r.frame_index], s) for r, s in zip(log, smoothed_all, strict=True)
              if r.frame_index in labels]  # fmt: skip
     score = score_counts(pairs) if pairs else None
