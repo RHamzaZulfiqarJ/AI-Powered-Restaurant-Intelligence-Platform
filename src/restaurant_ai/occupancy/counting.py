@@ -4,7 +4,10 @@ Per frame
     A person counts if its confidence is at least ``min_confidence``. Boxes overlapping
     a higher-confidence box above ``duplicate_iou`` are counted once — a safety net for
     duplicate detections (Module 1.2: the NMS head produced none on the test footage,
-    the NMS-free head produced 113 pairs).
+    the NMS-free head produced 113 pairs). Since Module 2.2 the repository config sets
+    ``duplicate_iou`` to 1.0 (rule off): box overlap alone can merge two real people,
+    and duplicates are removed beforehand by the pose-aware filter
+    (:mod:`restaurant_ai.detection.dedup`).
 
 Over time
     :class:`CountSmoother` reports the rolling **median** of the raw counts in a causal

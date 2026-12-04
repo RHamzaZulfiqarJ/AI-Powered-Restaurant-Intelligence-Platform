@@ -1,7 +1,13 @@
 """Serialisable per-frame detection records (JSON Lines).
 
 The detection log is the hand-off format between online detection and offline
-analysis (counting stability, evaluation against ground truth).
+analysis (counting stability, evaluation against ground truth, posture and seat
+association replayed on CPU).
+
+Schema versions:
+    1  boxes, confidence, number of visible keypoints
+    2  + full pose: ``kp`` = 17 x [x, y, confidence] (pixels, COCO order) per person
+Version-1 logs remain readable (``keypoints`` is ``None``).
 """
 
 from __future__ import annotations
@@ -13,9 +19,21 @@ from pathlib import Path
 from types import TracebackType
 from typing import IO, Any
 
-from restaurant_ai.detection.types import DetectionResult
+import numpy as np
 
-SCHEMA_VERSION = 1
+from restaurant_ai.detection.types import (
+    NUM_KEYPOINTS,
+    BoundingBox,
+    CocoClass,
+    Detection,
+    DetectionResult,
+    Keypoints,
+)
+
+SCHEMA_VERSION = 2
+READABLE_VERSIONS = (1, 2)
+
+KeypointTriple = tuple[float, float, float]  # x, y (pixels), confidence
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,13 +41,46 @@ class PersonRecord:
     box: tuple[float, float, float, float]
     confidence: float
     keypoints_visible: int  # keypoints with confidence >= 0.5
+    keypoints: tuple[KeypointTriple, ...] | None = None  # 17 COCO keypoints (schema >= 2)
+
+    def __post_init__(self) -> None:
+        if self.keypoints is not None and len(self.keypoints) != NUM_KEYPOINTS:
+            raise ValueError(f"expected {NUM_KEYPOINTS} keypoints, got {len(self.keypoints)}")
+
+    @staticmethod
+    def keypoints_from(kp: Keypoints | None) -> tuple[KeypointTriple, ...] | None:
+        if kp is None:
+            return None
+        return tuple(
+            (round(float(x), 1), round(float(y), 1), round(float(c), 3))
+            for (x, y), c in zip(kp.xy, kp.confidence, strict=True)
+        )
+
+    def to_keypoints(self) -> Keypoints | None:
+        if self.keypoints is None:
+            return None
+        arr = np.asarray(self.keypoints, dtype=np.float32)
+        return Keypoints(xy=arr[:, :2].copy(), confidence=arr[:, 2].copy())
+
+    def to_detection(self) -> Detection:
+        """Back to the in-memory type, so offline replay runs the same code as live."""
+        return Detection(
+            class_id=int(CocoClass.PERSON),
+            class_name="person",
+            confidence=self.confidence,
+            box=BoundingBox(*self.box),
+            keypoints=self.to_keypoints(),
+        )
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "box": [round(v, 1) for v in self.box],
             "conf": round(self.confidence, 4),
             "kp_visible": self.keypoints_visible,
         }
+        if self.keypoints is not None:
+            out["kp"] = [list(k) for k in self.keypoints]
+        return out
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +102,7 @@ class DetectionRecord:
                 box=p.box.as_tuple(),
                 confidence=p.confidence,
                 keypoints_visible=int((p.keypoints.confidence >= 0.5).sum()) if p.keypoints else 0,
+                keypoints=PersonRecord.keypoints_from(p.keypoints),
             )
             for p in result.people
         )
@@ -83,7 +135,7 @@ class DetectionRecord:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> DetectionRecord:
-        if data.get("v") != SCHEMA_VERSION:
+        if data.get("v") not in READABLE_VERSIONS:
             raise ValueError(f"unsupported detection record version: {data.get('v')}")
         return cls(
             camera_id=data["camera_id"],
@@ -95,6 +147,11 @@ class DetectionRecord:
                     box=(p["box"][0], p["box"][1], p["box"][2], p["box"][3]),
                     confidence=float(p["conf"]),
                     keypoints_visible=int(p["kp_visible"]),
+                    keypoints=(
+                        tuple((float(k[0]), float(k[1]), float(k[2])) for k in p["kp"])
+                        if "kp" in p
+                        else None
+                    ),
                 )
                 for p in data["people"]
             ),

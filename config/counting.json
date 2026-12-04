@@ -1,8 +1,8 @@
 {
   "version": 1,
   "min_confidence": 0.25,
-  "duplicate_iou": 0.7,
+  "duplicate_iou": 1.0,
   "window_seconds": 2.0,
   "max_gap_seconds": 5.0,
-  "notes": "Provisional - chosen on public stand-in footage (reports/benchmarks/counting_eval.md); re-tune on restaurant CCTV"
+  "notes": "Provisional - chosen on public stand-in footage (reports/benchmarks/counting_eval.md); re-tune on restaurant CCTV. duplicate_iou 1.0 retires the box-only duplicate rule: it never fired (NMS at IoU 0.5) and could merge two real people; duplicates are handled by config/dedup.json (Module 2.2)"
 }

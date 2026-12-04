@@ -42,6 +42,7 @@ from restaurant_ai.core.bootstrap import init_process
 from restaurant_ai.core.paths import data_dir
 from restaurant_ai.core.venue import load_venue_settings
 from restaurant_ai.detection.config import load_models_config
+from restaurant_ai.detection.dedup import load_dedup_config, remove_duplicates
 from restaurant_ai.detection.records import DetectionLogWriter, DetectionRecord
 from restaurant_ai.detection.yolo import YoloDetector
 from restaurant_ai.evaluation.counting import count_changes
@@ -126,6 +127,8 @@ def main() -> int:
         frames = live_frames(args.camera, args.seconds)
 
     counting = load_counting_config()
+    dedup_config = load_dedup_config()
+    duplicates_removed = 0
     smoother = counting.smoother()
     layout = load_layout(args.layout) if args.layout else find_layout(camera_id)
     if layout is not None:
@@ -161,9 +164,13 @@ def main() -> int:
                 result = detector.predict(frame.image)
                 t1 = time.perf_counter()
                 latency.append((t1 - t0) * 1000)
+                # The log keeps raw detector output; duplicates are removed downstream only.
+                deduped = remove_duplicates(result.people, dedup_config)
+                duplicates_removed += len(deduped.removed)
+                people = deduped.kept
                 raw = count_people(
-                    [p.box.as_tuple() for p in result.people],
-                    [p.confidence for p in result.people],
+                    [p.box.as_tuple() for p in people],
+                    [p.confidence for p in people],
                     min_confidence=counting.min_confidence,
                     duplicate_iou=counting.duplicate_iou,
                 )
@@ -189,7 +196,7 @@ def main() -> int:
                 )
                 image = annotate(
                     frame.image,
-                    result.people,
+                    people,
                     header,
                     privacy=privacy,
                     anonymise=result.people_to_anonymise,
@@ -238,6 +245,7 @@ def main() -> int:
             "max": max(counts),
             "frame_to_frame_changes": count_changes(counts),
         },
+        "duplicates_removed": (duplicates_removed if dedup_config.enabled else "dedup disabled"),
         "people_smoothed": {
             "window_s": counting.window_seconds,
             "mean": round(statistics.fmean(smoothed), 2),

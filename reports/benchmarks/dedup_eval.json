@@ -1,0 +1,138 @@
+{
+  "generated_at": "2026-12-04T16:34:33+00:00",
+  "config": {
+    "version": 1,
+    "enabled": true,
+    "containment": 0.8,
+    "iou": 0.7,
+    "keypoint_confidence": 0.5,
+    "min_shared_keypoints": 3,
+    "max_keypoint_distance": 0.15,
+    "notes": "Pose-aware duplicate removal (Module 2.2). Enabled after evaluation on stock clips: 22 of 8269 detections removed, 21 checked by eye, all true duplicates (reports/benchmarks/dedup_eval.md). Re-check on restaurant CCTV"
+  },
+  "results": [
+    {
+      "clip": "mixkit_4385-1080",
+      "frames": 359,
+      "people": 2019,
+      "overlapping_pairs": 10,
+      "verdicts": {
+        "duplicate": 5,
+        "distinct": 5
+      },
+      "reasons": {
+        "same pose": 5,
+        "different pose": 5
+      },
+      "would_remove": 5,
+      "boxes_labelled_frames": 15,
+      "boxes_before": {
+        "tp": 82,
+        "fp": 0,
+        "fn": 12
+      },
+      "boxes_after": {
+        "tp": 82,
+        "fp": 0,
+        "fn": 12
+      },
+      "counts": {
+        "without": {
+          "within_band": 7,
+          "scored": 8,
+          "mae": 0.125,
+          "mean_count": 5.624
+        },
+        "with": {
+          "within_band": 7,
+          "scored": 8,
+          "mae": 0.125,
+          "mean_count": 5.61
+        }
+      }
+    },
+    {
+      "clip": "mixkit_12933-720",
+      "frames": 317,
+      "people": 697,
+      "overlapping_pairs": 4,
+      "verdicts": {
+        "undecided": 1,
+        "distinct": 3
+      },
+      "reasons": {
+        "overlap without pose evidence": 1,
+        "different pose": 3
+      },
+      "would_remove": 0,
+      "boxes_labelled_frames": 0,
+      "boxes_before": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0
+      },
+      "boxes_after": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0
+      },
+      "counts": {
+        "without": {
+          "within_band": 6,
+          "scored": 6,
+          "mae": 0.0,
+          "mean_count": 2.199
+        },
+        "with": {
+          "within_band": 6,
+          "scored": 6,
+          "mae": 0.0,
+          "mean_count": 2.199
+        }
+      }
+    },
+    {
+      "clip": "mixkit_4043-1080",
+      "frames": 445,
+      "people": 5553,
+      "overlapping_pairs": 166,
+      "verdicts": {
+        "distinct": 107,
+        "undecided": 42,
+        "duplicate": 17
+      },
+      "reasons": {
+        "different pose": 107,
+        "overlap without pose evidence": 42,
+        "same pose": 17
+      },
+      "would_remove": 17,
+      "boxes_labelled_frames": 0,
+      "boxes_before": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0
+      },
+      "boxes_after": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0
+      },
+      "counts": {
+        "without": {
+          "within_band": 0,
+          "scored": 0,
+          "mae": 0.0,
+          "mean_count": 12.479
+        },
+        "with": {
+          "within_band": 0,
+          "scored": 0,
+          "mae": 0.0,
+          "mean_count": 12.44
+        }
+      }
+    }
+  ],
+  "review_sheets": "C:\\Pinnacloid\\AI-Powered Restaurant Intelligence Platform\\data\\processed\\dedup_review"
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "enabled": true,
+  "containment": 0.8,
+  "iou": 0.7,
+  "keypoint_confidence": 0.5,
+  "min_shared_keypoints": 3,
+  "max_keypoint_distance": 0.15,
+  "notes": "Pose-aware duplicate removal (Module 2.2). Enabled after evaluation on stock clips: 22 of 8269 detections removed, 21 checked by eye, all true duplicates (reports/benchmarks/dedup_eval.md). Re-check on restaurant CCTV"
+}

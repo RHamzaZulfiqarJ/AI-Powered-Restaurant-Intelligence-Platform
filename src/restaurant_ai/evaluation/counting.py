@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from restaurant_ai.detection.dedup import DedupConfig, remove_duplicates
 from restaurant_ai.detection.records import DetectionRecord
 from restaurant_ai.occupancy.counting import CountSmoother, count_people
 
@@ -128,16 +129,21 @@ def replay_counts(
     duplicate_iou: float,
     window_s: float,
     max_gap_s: float | None = 5.0,
+    dedup: DedupConfig | None = None,
 ) -> CountReplay:
-    """Re-run the Module 1.5 count rule and smoother over a detection log (causal)."""
+    """Re-run the live counting chain over a detection log (causal): optional duplicate
+    removal (2.2, needs keypoints for its pose test), count rule and smoother (1.5)."""
     smoother = CountSmoother(window_s, max_gap_seconds=max_gap_s)
     raw: list[int] = []
     smoothed: list[int] = []
     merges = 0
     for record in log:
-        confs = [p.confidence for p in record.people]
+        people = [p.to_detection() for p in record.people]
+        if dedup is not None:
+            people = list(remove_duplicates(people, dedup).kept)
+        confs = [p.confidence for p in people]
         n = count_people(
-            [p.box for p in record.people],
+            [p.box.as_tuple() for p in people],
             confs,
             min_confidence=min_confidence,
             duplicate_iou=duplicate_iou,
