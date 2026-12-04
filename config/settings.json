@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "capacity": {
+    "max_people": null,
+    "per_camera": {},
+    "near_full_percent": 90
+  },
+  "notes": "Per-restaurant settings. No capacity is assumed: set max_people (or per_camera, for the area each camera sees) when a venue provides one; until then the readout is 'unknown'. From Module 2.1 capacity is derived from the configured tables/seats when not set here."
+}

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 import cv2
 
+from restaurant_ai.analytics.capacity import CapacityReadout, CapacityStatus
 from restaurant_ai.annotation.privacy import BlurMethod, PrivacyFilter
 from restaurant_ai.camera.types import Image
 from restaurant_ai.detection.types import CocoKeypoint as K
@@ -98,6 +99,45 @@ def draw_header(image: Image, text: str, style: AnnotationStyle) -> None:
     )  # fmt: skip
 
 
+STATUS_COLORS: dict[CapacityStatus, Color] = {  # BGR badge backgrounds
+    CapacityStatus.UNKNOWN: (90, 90, 90),
+    CapacityStatus.AVAILABLE: (60, 140, 40),
+    CapacityStatus.NEAR_FULL: (0, 140, 230),
+    CapacityStatus.FULL: (0, 90, 220),
+    CapacityStatus.OVER_CAPACITY: (30, 30, 200),
+}
+
+
+def capacity_lines(readout: CapacityReadout) -> tuple[str, str]:
+    """Two-line text of the capacity badge."""
+    if readout.capacity is None or readout.percent is None:
+        return f"Occupancy: {readout.count}", "Capacity not configured"
+    first = f"Occupancy: {readout.count} / {readout.capacity} ({readout.percent:.0f}%)"
+    if readout.status is CapacityStatus.OVER_CAPACITY:
+        return first, f"OVER CAPACITY by {readout.over_by}"
+    return first, f"Available: {readout.available}"
+
+
+def draw_capacity(image: Image, readout: CapacityReadout, style: AnnotationStyle) -> None:
+    """Capacity badge at the top-right, coloured by status, **in place** (never clipped)."""
+    s = AnnotationStyle.scale_for(image)
+    font_scale = 1.0 * s
+    thickness = max(1, round(2 * s))
+    pad = round(12 * s)
+    lines = capacity_lines(readout)
+    sizes = [cv2.getTextSize(t, cv2.FONT_HERSHEY_SIMPLEX, font_scale, thickness) for t in lines]
+    line_h = max(th + base for (_, th), base in sizes) + pad // 2
+    width = min(image.shape[1], max(tw for (tw, _), _ in sizes) + 2 * pad)
+    x0 = image.shape[1] - width
+    height = min(image.shape[0], len(lines) * line_h + pad)
+    cv2.rectangle(image, (x0, 0), (image.shape[1], height), STATUS_COLORS[readout.status], -1)
+    for i, ((_, th), _) in enumerate(sizes):
+        cv2.putText(
+            image, lines[i], (x0 + pad, pad + th + i * line_h), cv2.FONT_HERSHEY_SIMPLEX,
+            font_scale, style.header_fg, thickness, cv2.LINE_AA,
+        )  # fmt: skip
+
+
 _POSE_ONLY_PRIVACY = PrivacyFilter(BlurMethod.PIXELATE)
 
 
@@ -109,6 +149,7 @@ def annotate(
     style: AnnotationStyle | None = None,
     privacy: PrivacyFilter | None = _POSE_ONLY_PRIVACY,
     anonymise: Sequence[Detection] | None = None,
+    capacity: CapacityReadout | None = None,
 ) -> Image:
     """Return an annotated **copy** of ``image`` (the input is never modified).
 
@@ -125,4 +166,6 @@ def annotate(
     draw_people(out, people, style)
     if header:
         draw_header(out, header, style)
+    if capacity is not None:
+        draw_capacity(out, capacity, style)
     return out

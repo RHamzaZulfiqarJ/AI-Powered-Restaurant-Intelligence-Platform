@@ -1,4 +1,6 @@
-"""Module 1.4 — run people detection on a video and produce an annotated video,
+"""Modules 1.4 to 1.6 — people detection, counting and capacity readout on a video.
+
+Produces an annotated video (smoothed count in the header, capacity badge top-right),
 a per-frame detection log (JSON Lines) and a summary.
 
 Faces are anonymised in the output video by default.
@@ -10,6 +12,7 @@ Options:
     --stride N        process every N-th frame (default 1 = every frame)
     --no-video        only write the detection log and summary
     --no-face-blur    debugging only; output must not leave the machine
+    --capacity N      capacity of the area in view (default: config/settings.json)
 """
 
 from __future__ import annotations
@@ -19,12 +22,14 @@ import json
 import logging
 import statistics
 import time
+from collections import Counter
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
 
+from restaurant_ai.analytics.capacity import CapacityReadout, capacity_readout
 from restaurant_ai.annotation import VideoSink, annotate
 from restaurant_ai.annotation.config import load_privacy_config
 from restaurant_ai.annotation.video import CODEC_PREFERENCE
@@ -34,6 +39,7 @@ from restaurant_ai.camera.offline import iter_video_frames, video_fps
 from restaurant_ai.camera.types import Frame
 from restaurant_ai.core.bootstrap import init_process
 from restaurant_ai.core.paths import data_dir
+from restaurant_ai.core.venue import load_venue_settings
 from restaurant_ai.detection.config import load_models_config
 from restaurant_ai.detection.records import DetectionLogWriter, DetectionRecord
 from restaurant_ai.detection.yolo import YoloDetector
@@ -54,7 +60,7 @@ def live_frames(camera_id: str, seconds: float) -> Iterator[Frame]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Module 1.4 people detection")
+    parser = argparse.ArgumentParser(description="People detection, counting and capacity readout")
     src = parser.add_mutually_exclusive_group(required=True)
     src.add_argument("--video", type=Path, help="Video file (processed frame by frame)")
     src.add_argument("--camera", help="Camera id from config/cameras.json")
@@ -66,11 +72,18 @@ def main() -> int:
     parser.add_argument("--no-face-blur", action="store_true")
     parser.add_argument("--privacy-config", type=Path, help="Override config/privacy.json")
     parser.add_argument(
+        "--capacity",
+        type=int,
+        help="Capacity of the area in view (overrides config/settings.json; for demos/tests)",
+    )
+    parser.add_argument(
         "--codec",
         choices=[c for c, _ in CODEC_PREFERENCE],
         help="Force one output codec instead of the preference list",
     )
     args = parser.parse_args()
+    if args.capacity is not None and args.capacity <= 0:
+        parser.error("--capacity must be > 0")
 
     init_process(log_file_name="run_detection.log")
     config = load_models_config()
@@ -104,6 +117,12 @@ def main() -> int:
 
     counting = load_counting_config()
     smoother = counting.smoother()
+    capacity_settings = load_venue_settings().capacity
+    capacity = args.capacity or capacity_settings.for_camera(camera_id)
+    if capacity is None:
+        logger.warning("No capacity configured for %s; capacity readout is UNKNOWN", camera_id)
+    status_frames: Counter[str] = Counter()
+    peak: CapacityReadout | None = None
 
     codecs = tuple(c for c in CODEC_PREFERENCE if c[0] == args.codec) or CODEC_PREFERENCE
     sink: VideoSink | None = None
@@ -128,6 +147,14 @@ def main() -> int:
                 estimate = smoother.update(frame.timestamp, raw)
                 counts.append(raw)
                 smoothed.append(estimate.smoothed)
+                readout = capacity_readout(
+                    estimate.smoothed,
+                    capacity,
+                    near_full_percent=capacity_settings.near_full_percent,
+                )
+                status_frames[readout.status.value] += 1
+                if peak is None or readout.count > peak.count:
+                    peak = readout
                 log.write(
                     DetectionRecord.from_result(camera_id, frame.sequence, frame.timestamp, result)
                 )
@@ -143,6 +170,7 @@ def main() -> int:
                     header,
                     privacy=privacy,
                     anonymise=result.people_to_anonymise,
+                    capacity=readout,
                 )
                 annotate_ms.append((time.perf_counter() - t1) * 1000)
                 if sink is None:
@@ -191,6 +219,11 @@ def main() -> int:
             "min": min(smoothed),
             "max": max(smoothed),
             "frame_to_frame_changes": count_changes(smoothed),
+        },
+        "capacity": {  # readout on the smoothed count
+            "capacity": capacity,
+            "peak": peak.as_dict() if peak else None,
+            "frames_by_status": dict(status_frames),
         },
         "detection_ms": {
             "mean": round(statistics.fmean(latency), 1),

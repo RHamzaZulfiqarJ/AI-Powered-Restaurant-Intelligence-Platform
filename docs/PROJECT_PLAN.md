@@ -541,7 +541,7 @@ Each module ends with a **module test report** (Section 15.3) and a progress upd
 | Objective | Configure tables, tabletops, seats and exclusion zones per camera |
 | Technologies | OpenCV (polygon tool), JSON Schema (`jsonschema`) |
 | Input | Reference frame from 1.3 |
-| Output | `tables.json` (id, camera_id, polygon, capacity, seats[{id, polygon, type}], group), `tabletops.json` (polygon, empty reference image), `zones.json` |
+| Output | `tables.json` (id, camera_id, polygon, capacity, seats[{id, polygon, type}], group), `tabletops.json` (polygon, empty reference image), `zones.json`; **derived venue/camera capacity** (sum of seat capacities) used by 1.6 when `settings.json` sets none (decision 2026-12-04: system must work in any restaurant without a fixed capacity) |
 | Dependencies | 1.3 |
 | Implementation | Click-to-draw polygon tool; schema validation on load; config version hash |
 | Testing | Schema validation tests (valid/invalid); overlay check of saved polygons on reference frame |
@@ -986,7 +986,8 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 1.3 Video ingestion & replay | **Completed** — [report](../reports/module_reports/1.3_video_ingestion.md) |
 | 1.4 People detection | **Completed (provisional — public footage)** — [report](../reports/module_reports/1.4_people_detection.md) |
 | 1.5 People counting | **Completed (provisional — public footage; target: MAE ≤ 0.5, ≥ 90 % within band on restaurant footage)** — [report](../reports/module_reports/1.5_people_counting.md) |
-| 1.6 – 1.7 | Pending |
+| 1.6 Capacity readout | **Completed** (no capacity assumed; derived from tables/seats from 2.1) — [report](../reports/module_reports/1.6_capacity_readout.md) |
+| 1.7 Evaluation harness | Pending |
 | 2.1 – 2.10 | Pending |
 | 3.1 – 3.9 | Pending |
 | Phase 4 items | Future |
