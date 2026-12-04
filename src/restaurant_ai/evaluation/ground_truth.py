@@ -6,6 +6,7 @@ File                      Granularity                 Used to score
 ``*counts*.csv``          people per labelled frame   counting (1.5) — see ``counting.py``
 ``*boxes*.json``          person boxes per frame      detection precision / recall (1.4)
 ``*table_states*.csv``    state per table every N s   table occupancy (Phase 2)
+``*posture*.json``        posture per person crop     sitting / standing (2.4)
 ========================  ==========================  ===================================
 
 All loaders validate strictly (unknown states, negative counts, duplicate keys,
@@ -21,6 +22,7 @@ import io
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -89,6 +91,67 @@ def load_box_labels(path: Path) -> BoxLabels:
 def save_box_labels(path: Path, labels: BoxLabels) -> None:
     ordered = BoxLabels(frames=tuple(sorted(labels.frames, key=lambda f: (f.clip, f.frame_index))))
     atomic_write_text(path, ordered.model_dump_json(indent=1) + "\n")
+
+
+# --------------------------------------------------------------------------- posture
+
+PostureLabelValue = Literal["sitting", "standing", "unknown"]
+View = Literal["front", "side", "back"]
+
+
+class PostureLabel(BaseModel):
+    """Human posture label for one detected person (identified by its box in the
+    detection log). ``unknown`` means the labeller could not tell either."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    clip: str = Field(min_length=1)
+    frame_index: int = Field(ge=0)
+    box: Box
+    posture: PostureLabelValue
+    view: View | None = None
+    leaning: bool = False
+    labeler: str = Field(min_length=1)
+
+    @field_validator("box")
+    @classmethod
+    def _valid_box(cls, box: Box) -> Box:
+        x1, y1, x2, y2 = box
+        if not (0 <= x1 < x2 and 0 <= y1 < y2):
+            raise ValueError(f"invalid box {box}")
+        return box
+
+    @property
+    def key(self) -> tuple[str, int, Box]:
+        return (self.clip, self.frame_index, self.box)
+
+
+class PostureLabels(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    version: int = Field(default=1, ge=1, le=1)
+    crops: tuple[PostureLabel, ...] = ()
+
+    @field_validator("crops")
+    @classmethod
+    def _unique(cls, crops: tuple[PostureLabel, ...]) -> tuple[PostureLabel, ...]:
+        keys = [c.key for c in crops]
+        if len(keys) != len(set(keys)):
+            raise ValueError("duplicate (clip, frame_index, box) in posture labels")
+        return crops
+
+    def for_clip(self, clip: str) -> list[PostureLabel]:
+        return [c for c in self.crops if c.clip == clip]
+
+
+def load_posture_labels(path: Path) -> PostureLabels:
+    return PostureLabels.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def save_posture_labels(path: Path, labels: PostureLabels) -> None:
+    ordered = sorted(labels.crops, key=lambda c: (c.clip, c.frame_index, c.box))
+    text = PostureLabels(crops=tuple(ordered)).model_dump_json(indent=1)
+    atomic_write_text(path, text + "\n")
 
 
 # --------------------------------------------------------------------- table states

@@ -29,6 +29,7 @@ Source clips (not committed): Mixkit IDs 4385, 4043, 12933, 4195, 29050 — `htt
 | `<name>_counts.csv` | Columns above (+ `notes`), one row per labelled frame | Counting (1.5): within band, MAE | `label_clip.py counts` |
 | `<name>_boxes.json` | Per frame: `people` boxes `[x1,y1,x2,y2]` (pixels), `ignore` regions, `labeler`, `prefilled` | Detection (1.4): precision, recall, F1 at IoU 0.5 | `label_clip.py boxes` |
 | `<name>_table_states.csv` | `clip,time_s,table_id,state,seated_count,labeler`; state ∈ `empty, occupied, away, needs_cleaning, unknown, needs_verification` | Table occupancy (Phase 2): accuracy, false occupied/empty, seated MAE, transition delay | `label_clip.py tables` |
+| `<name>_posture.json` | Per detected person: `clip`, `frame_index`, `box` (as in the detection log), `posture` ∈ `sitting, standing, unknown`, optional `view` (`front, side, back`) and `leaning` | Posture (2.4): sitting/standing accuracy, Unknown rate, decided precision, contradictions | `label_posture.py` |
 
 All files are validated on load (unknown states, negative counts, inverted boxes and duplicate rows are errors) and written atomically. Scoring: `scripts/run_evaluation.py` (reports in `reports/benchmarks/evaluation/`, with SHA-256 of every input).
 
@@ -38,4 +39,5 @@ All files are validated on load (unknown states, negative counts, inverted boxes
 - **Ignore region** (Ctrl+drag): areas where individual people cannot be boxed reliably or should not count — people seen through windows/glass, reflections, dense crowds at the far end. Detections there are neither rewarded nor penalised.
 - **Prefilled frames** (`--prefill`): start from model detections to save time, but **every box must be checked**: delete false boxes, add missed people (especially occluded and seated ones), fix loose boxes. Prefilling biases labels towards the model; the evaluation report shows how many frames were prefilled.
 - **Table states** (every 10 s): `occupied` = guests seated; `away` = session in progress but nobody seated (belongings on table, guests at the counter/restroom); `needs_cleaning` = guests gone, table not cleared; `empty` = clear and free; `unknown` = cannot be judged from the image.
+- **Posture** (`label_posture.py`): label what a person *is doing*, judged from everything visible, not only the legs. A guest at a table whose legs are hidden is still `sitting` if that is clear from the scene. `unknown` only when you genuinely cannot tell (e.g. head and shoulders only, at the frame edge). Do not look at the model's output first; the tool does not show it.
 - Record your name in `--labeler`. Do not label footage you are not allowed to process; labels contain no images.

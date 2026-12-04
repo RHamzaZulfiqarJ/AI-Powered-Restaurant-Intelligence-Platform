@@ -197,6 +197,17 @@ class TestMotionEstimator:
         assert not out[8][0] and out[9][0]  # arrived at k=3 (t=1 s), settled 2 s later
         assert out[13][1] == pytest.approx(13 / 3 - 1)  # dwell counts from arrival
 
+    def test_place_since_is_known_before_settling(self) -> None:
+        est = MotionEstimator(CONFIG)
+        p = person(300)
+        tracks = []
+        for k in range(8):  # walks for 1 s, then stays at x+300
+            det = moved(p, dx=100 * min(k, 3))
+            tracks += est.update(at(k / 3), [TrackedDetection(1, det)])
+        assert tracks[1].place_since == at(1 / 3)  # each step is a new place while walking
+        assert tracks[5].place_since == at(1.0) and not tracks[5].is_stationary
+        assert tracks[7].place_since == at(1.0)
+
     def test_short_gap_keeps_dwell(self) -> None:
         p = person(300)
         out = run_motion([(t, p) for t in (0, 1, 2, 3.5, 4)])  # missing 2-3.5 s

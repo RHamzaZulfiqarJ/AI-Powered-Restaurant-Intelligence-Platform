@@ -1,8 +1,8 @@
-"""Modules 1.4 to 2.3 — people detection, counting, capacity readout and tracking on a video.
+"""Modules 1.4 to 2.4 — detection, counting, capacity, tracking and posture on a video.
 
 Produces an annotated video (smoothed count in the header, capacity badge top-right,
-track id per person with "S <seconds>" while stationary), a per-frame detection log
-(JSON Lines) and a summary.
+per person "#id sit|stand|?" and "S <seconds>" while stationary), a per-frame
+detection log (JSON Lines) and a summary.
 
 Faces are anonymised in the output video by default.
 
@@ -49,6 +49,7 @@ from restaurant_ai.detection.types import Detection
 from restaurant_ai.detection.yolo import YoloDetector
 from restaurant_ai.evaluation.counting import count_changes
 from restaurant_ai.occupancy.counting import count_people, load_counting_config
+from restaurant_ai.posture import Posture, PostureSmoother, classify, load_posture_config
 from restaurant_ai.table_mapping import find_layout, load_layout
 from restaurant_ai.tracking import PeopleTracking, Track, load_tracking_config
 
@@ -65,8 +66,13 @@ def live_frames(camera_id: str, seconds: float) -> Iterator[Frame]:
             yield frame
 
 
-def track_labels(people: tuple[Detection, ...], tracks: tuple[Track, ...]) -> list[str]:
-    """ "#id" per tracked person (+ " S <s>" while stationary); "-" if not tracked yet."""
+POSTURE_TEXT = {Posture.SITTING: "sit", Posture.STANDING: "stand", Posture.UNKNOWN: "?"}
+
+
+def track_labels(
+    people: tuple[Detection, ...], tracks: tuple[Track, ...], postures: dict[int, Posture]
+) -> list[str]:
+    """ "#id <posture>" per tracked person (+ " S <s>" while stationary); "-" if not tracked."""
     by_detection = {id(t.detection): t for t in tracks}
     labels = []
     for person in people:
@@ -74,8 +80,9 @@ def track_labels(people: tuple[Detection, ...], tracks: tuple[Track, ...]) -> li
         if t is None:
             labels.append("-")
         else:
+            posture = POSTURE_TEXT[postures.get(t.track_id, Posture.UNKNOWN)]
             still = f" S {t.stationary_seconds:.0f}s" if t.is_stationary else ""
-            labels.append(f"#{t.track_id}{still}")
+            labels.append(f"#{t.track_id} {posture}{still}")
     return labels
 
 
@@ -144,7 +151,17 @@ def main() -> int:
         frames = live_frames(args.camera, args.seconds)
 
     counting = load_counting_config()
-    tracking = PeopleTracking(load_tracking_config(), fps_out)
+    tracking_config = load_tracking_config()
+    tracking = PeopleTracking(tracking_config, fps_out)
+    posture_config = load_posture_config()
+    posture_thresholds = posture_config.for_camera(camera_id)
+    posture_smoother = PostureSmoother(
+        posture_config.memory_seconds,
+        posture_config.motion_memory_seconds,
+        min_votes=posture_config.min_votes,
+    )
+    posture_obs: Counter[str] = Counter()
+    keep_votes_s = tracking_config.lost_seconds + posture_config.memory_seconds
     track_spans: dict[int, list[datetime]] = {}
     stationary_obs = tracked_obs = 0
     tracking_ms: list[float] = []
@@ -192,11 +209,25 @@ def main() -> int:
                 t_track = time.perf_counter()
                 tracks = tracking.update(frame.timestamp, people, image=frame.image)
                 tracking_ms.append((time.perf_counter() - t_track) * 1000)
+                postures: dict[int, Posture] = {}
                 for track in tracks:
                     span = track_spans.setdefault(track.track_id, [track.timestamp] * 2)
                     span[1] = track.timestamp
                     stationary_obs += int(track.is_stationary)
+                    single = classify(track.detection, posture_thresholds, speed=track.speed)
+                    smoothed_posture = posture_smoother.update(
+                        track.track_id, frame.timestamp, single, track.place_since
+                    ).posture
+                    postures[track.track_id] = smoothed_posture
+                    posture_obs[smoothed_posture.value] += 1
                 tracked_obs += len(tracks)
+                posture_smoother.forget(
+                    {
+                        tid
+                        for tid, (_, last) in track_spans.items()
+                        if (frame.timestamp - last).total_seconds() <= keep_votes_s
+                    }
+                )
                 raw = count_people(
                     [p.box.as_tuple() for p in people],
                     [p.confidence for p in people],
@@ -230,7 +261,7 @@ def main() -> int:
                     privacy=privacy,
                     anonymise=result.people_to_anonymise,
                     capacity=readout,
-                    labels=track_labels(people, tracks),
+                    labels=track_labels(people, tracks, postures),
                 )
                 if args.show_layout and layout is not None:
                     draw_layout(image, layout)  # after anonymisation: never un-blurs faces
@@ -291,6 +322,10 @@ def main() -> int:
             ),
             "stationary_share": round(stationary_obs / tracked_obs, 3) if tracked_obs else None,
             "ms_mean": round(statistics.fmean(tracking_ms), 2) if tracking_ms else None,
+        },
+        "posture": {  # share of tracked observations, smoothed over the track
+            k: round(posture_obs[k] / tracked_obs, 3) if tracked_obs else None
+            for k in ("sitting", "standing", "unknown")
         },
         "capacity": {  # readout on the smoothed count
             "capacity": capacity,

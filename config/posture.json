@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "default": {
+    "keypoint_confidence": 0.5,
+    "standing_max_bend": 25.0,
+    "sitting_min_bend": 45.0,
+    "straight_knee": 160.0,
+    "bent_knee": 130.0,
+    "walking_speed": 0.5,
+    "use_motion": true
+  },
+  "per_camera": {},
+  "memory_seconds": 10.0,
+  "min_votes": 2,
+  "motion_memory_seconds": 2.0,
+  "notes": "Module 2.4: bend thresholds from feature distributions on stock clips, evaluated (not tuned) on 230 labelled people; min_votes chosen at 3 FPS (reports/benchmarks/posture_eval.md). Re-check on restaurant CCTV"
+}

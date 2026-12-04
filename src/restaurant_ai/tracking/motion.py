@@ -111,6 +111,7 @@ class Track:
     velocity: tuple[float, float] | None  # scene pixels per second; None until there is history
     speed: float | None  # box heights per second
     stationary_since: datetime | None
+    place_since: datetime | None = None  # start of the current still period, settled or not
 
     @property
     def box(self) -> BoundingBox:
@@ -214,7 +215,16 @@ class MotionEstimator:
             h.place = now  # moved away: a new still period starts here
         settled = (ts - h.place.timestamp).total_seconds() >= cfg.stationary_window_seconds - _EPS
         stationary_since = h.place.timestamp if settled else None
-        return Track(track_id, now.detection, ts, h.first_seen, velocity, speed, stationary_since)
+        return Track(
+            track_id,
+            now.detection,
+            ts,
+            h.first_seen,
+            velocity,
+            speed,
+            stationary_since,
+            place_since=h.place.timestamp,
+        )
 
     def reset(self) -> None:
         self._history.clear()

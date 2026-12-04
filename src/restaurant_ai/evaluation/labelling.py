@@ -23,11 +23,17 @@ from restaurant_ai.evaluation.ground_truth import (
     Box,
     BoxLabels,
     FrameBoxes,
+    PostureLabel,
+    PostureLabels,
+    PostureLabelValue,
     TableStateLabel,
+    View,
     load_box_labels,
+    load_posture_labels,
     load_table_state_labels,
     save_box_labels,
     save_count_rows,
+    save_posture_labels,
     save_table_state_labels,
 )
 from restaurant_ai.occupancy.states import TableState
@@ -173,6 +179,41 @@ class BoxStore:
 
     def save(self) -> None:
         save_box_labels(self.path, BoxLabels(frames=tuple(self._frames.values())))
+
+
+class PostureStore:
+    """Posture labels for one clip; a label is keyed by frame and detection box."""
+
+    def __init__(self, path: Path, clip: str, labeler: str) -> None:
+        self.path, self.clip, self.labeler = path, clip, labeler
+        labels = load_posture_labels(path) if path.is_file() else PostureLabels()
+        self._crops = {c.key: c for c in labels.crops}
+
+    def get(self, frame_index: int, box: Box) -> PostureLabel | None:
+        return self._crops.get((self.clip, frame_index, box))
+
+    def put(
+        self,
+        frame_index: int,
+        box: Box,
+        posture: PostureLabelValue,
+        *,
+        view: View | None = None,
+        leaning: bool = False,
+    ) -> PostureLabel:
+        label = PostureLabel(
+            clip=self.clip, frame_index=frame_index, box=box, posture=posture, view=view,
+            leaning=leaning, labeler=self.labeler,
+        )  # fmt: skip
+        self._crops[label.key] = label
+        self.save()
+        return label
+
+    def labelled(self) -> int:
+        return sum(1 for c, _, _ in self._crops if c == self.clip)
+
+    def save(self) -> None:
+        save_posture_labels(self.path, PostureLabels(crops=tuple(self._crops.values())))
 
 
 @dataclass
