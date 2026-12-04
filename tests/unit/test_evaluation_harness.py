@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
+from restaurant_ai.core.files import atomic_write_text
 from restaurant_ai.core.paths import project_root
 from restaurant_ai.detection.records import DetectionLogWriter, DetectionRecord, PersonRecord
 from restaurant_ai.detection.types import BoundingBox
@@ -22,7 +23,6 @@ from restaurant_ai.evaluation.ground_truth import (
     BoxLabels,
     FrameBoxes,
     TableStateLabel,
-    atomic_write_text,
     load_box_labels,
     load_table_state_labels,
     save_box_labels,

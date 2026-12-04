@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "camera_id": "stock_12933",
+  "reference": {
+    "width": 1280,
+    "height": 720,
+    "source": "data/raw/public_mixkit/mixkit_12933-720.mp4#frame=150"
+  },
+  "author": "dev (stock footage)",
+  "notes": "Development layout for public close-up clip mixkit_12933 (eye-level, one table, slow camera drift ~19 px). Second camera geometry for genericity tests.",
+  "tables": [
+    {
+      "id": "T1",
+      "label": "",
+      "polygon": [
+        [0.0, 0.78],
+        [1.0, 0.78],
+        [1.0, 1.0],
+        [0.0, 1.0]
+      ],
+      "tabletop": [
+        [0.02, 0.8],
+        [0.98, 0.8],
+        [0.98, 1.0],
+        [0.02, 1.0]
+      ],
+      "seats": [
+        {
+          "id": "T1-S1",
+          "type": "chair",
+          "polygon": [
+            [0.05, 0.45],
+            [0.45, 0.45],
+            [0.45, 0.85],
+            [0.05, 0.85]
+          ]
+        },
+        {
+          "id": "T1-S2",
+          "type": "chair",
+          "polygon": [
+            [0.48, 0.45],
+            [0.85, 0.45],
+            [0.85, 0.85],
+            [0.48, 0.85]
+          ]
+        }
+      ]
+    }
+  ],
+  "zones": []
+}

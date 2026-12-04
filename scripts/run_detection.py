@@ -29,9 +29,10 @@ from pathlib import Path
 
 import numpy as np
 
-from restaurant_ai.analytics.capacity import CapacityReadout, capacity_readout
+from restaurant_ai.analytics.capacity import CapacityReadout, capacity_readout, resolve_capacity
 from restaurant_ai.annotation import VideoSink, annotate
 from restaurant_ai.annotation.config import load_privacy_config
+from restaurant_ai.annotation.layout_overlay import draw_layout
 from restaurant_ai.annotation.video import CODEC_PREFERENCE
 from restaurant_ai.camera import CameraReader, build_source, load_cameras_config
 from restaurant_ai.camera.config import FileSourceConfig
@@ -45,6 +46,7 @@ from restaurant_ai.detection.records import DetectionLogWriter, DetectionRecord
 from restaurant_ai.detection.yolo import YoloDetector
 from restaurant_ai.evaluation.counting import count_changes
 from restaurant_ai.occupancy.counting import count_people, load_counting_config
+from restaurant_ai.table_mapping import find_layout, load_layout
 
 logger = logging.getLogger("run_detection")
 
@@ -81,9 +83,17 @@ def main() -> int:
         choices=[c for c, _ in CODEC_PREFERENCE],
         help="Force one output codec instead of the preference list",
     )
+    parser.add_argument(
+        "--camera-id",
+        help="Camera id a --video recording belongs to (selects its layout and capacity)",
+    )
+    parser.add_argument("--layout", type=Path, help="Layout file (default: the camera's layout)")
+    parser.add_argument("--show-layout", action="store_true", help="Draw the layout on the video")
     args = parser.parse_args()
     if args.capacity is not None and args.capacity <= 0:
         parser.error("--capacity must be > 0")
+    if args.camera and args.camera_id:
+        parser.error("--camera-id is only for --video (a configured camera has its own id)")
 
     init_process(log_file_name="run_detection.log")
     config = load_models_config()
@@ -96,7 +106,7 @@ def main() -> int:
     detector.warmup()
 
     video_path: Path | None = args.video
-    camera_id = "offline"
+    camera_id = args.camera_id or "offline"
     if args.camera:
         camera = load_cameras_config().get(args.camera)
         camera_id = camera.camera_id
@@ -117,10 +127,23 @@ def main() -> int:
 
     counting = load_counting_config()
     smoother = counting.smoother()
+    layout = load_layout(args.layout) if args.layout else find_layout(camera_id)
+    if layout is not None:
+        logger.info(
+            "Layout %s: %d tables, %d seats, hash %s",
+            layout.camera_id,
+            len(layout.tables),
+            sum(len(t.seats) for t in layout.tables),
+            layout.content_hash()[:12],
+        )
     capacity_settings = load_venue_settings().capacity
-    capacity = args.capacity or capacity_settings.for_camera(camera_id)
+    capacity, capacity_source = resolve_capacity(
+        camera_id, capacity_settings, layout, override=args.capacity
+    )
     if capacity is None:
         logger.warning("No capacity configured for %s; capacity readout is UNKNOWN", camera_id)
+    else:
+        logger.info("Capacity %d (source: %s)", capacity, capacity_source.value)
     status_frames: Counter[str] = Counter()
     peak: CapacityReadout | None = None
 
@@ -172,6 +195,8 @@ def main() -> int:
                     anonymise=result.people_to_anonymise,
                     capacity=readout,
                 )
+                if args.show_layout and layout is not None:
+                    draw_layout(image, layout)  # after anonymisation: never un-blurs faces
                 annotate_ms.append((time.perf_counter() - t1) * 1000)
                 if sink is None:
                     sink = VideoSink(
@@ -222,6 +247,8 @@ def main() -> int:
         },
         "capacity": {  # readout on the smoothed count
             "capacity": capacity,
+            "source": capacity_source.value,
+            "layout_hash": layout.content_hash() if layout else None,
             "peak": peak.as_dict() if peak else None,
             "frames_by_status": dict(status_frames),
         },
