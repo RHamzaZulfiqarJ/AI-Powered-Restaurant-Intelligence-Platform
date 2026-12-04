@@ -993,7 +993,8 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 2.3 Tracking & dwell time | **Completed** (stock footage; 3 FPS; stationary threshold provisional) — [report](../reports/module_reports/2.3_tracking_dwell.md) |
 | 2.4 Sitting / standing | **Completed** (stock footage; rules, classifier not triggered) — [report](../reports/module_reports/2.4_posture.md) |
 | 2.5 Staff & non-customer filtering | **Completed** (stock footage; few staff in the clips) — [report](../reports/module_reports/2.5_staff_filter.md) |
-| 2.6 – 2.10 | Pending |
+| 2.6 Seat association & people per table | **Completed** (stock footage; derived ground truth, no new labelling) — [report](../reports/module_reports/2.6_seat_association.md) |
+| 2.7 – 2.10 | Pending |
 | 3.1 – 3.9 | Pending |
 | Phase 4 items | Future |
 

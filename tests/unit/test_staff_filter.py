@@ -173,7 +173,7 @@ def test_pipeline_tracks_posture_and_candidacy() -> None:
     guest, bartender = person(0.15, 0.65), person(0.9, 0.2)
     states = []
     for k in range(10):  # 3.3 s, both still
-        states = pipeline.update(at(k / 3), [guest, replace(bartender)])
+        states = pipeline.update(at(k / 3), [guest, replace(bartender)]).people
     g, b = states
     assert g.track is not None and g.candidate is not None and g.candidate.eligible
     assert g.posture is not None and g.posture_value is Posture.UNKNOWN  # no legs drawn
@@ -181,7 +181,7 @@ def test_pipeline_tracks_posture_and_candidacy() -> None:
     first = PersonPipeline(
         fps=3, image_size=SIZE, layout=None, tracking=TrackingConfig(),
         posture=PostureConfig(), staff=StaffFilterConfig(),
-    ).update(at(0), [guest])  # fmt: skip
+    ).update(at(0), [guest]).people  # fmt: skip
     assert first[0].track is not None  # the very first frame starts tracks immediately
     assert [s.detection for s in states] == [guest, states[1].detection]
 

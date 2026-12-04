@@ -113,7 +113,7 @@ def replay(
             offset = camera.update(reader.read(record.frame_index)) if camera else None
             out[record.frame_index] = pipeline.update(
                 record.timestamp, counted(record, min_conf), camera_offset=offset
-            )
+            ).people
     finally:
         reader.close()
     return out

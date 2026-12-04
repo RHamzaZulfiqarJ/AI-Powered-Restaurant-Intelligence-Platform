@@ -47,5 +47,10 @@ def anchor_point(
         if visible:
             x, y = np.mean(kp.xy[visible], axis=0)
             return Anchor(float(x), float(y), AnchorSource.HIPS)
+    return box_anchor(det, box_fraction)
+
+
+def box_anchor(det: Detection, box_fraction: float = BOX_FRACTION) -> Anchor:
+    """The fallback anchor: ``box_fraction`` down the box, horizontally centred."""
     b = det.box
     return Anchor((b.x1 + b.x2) / 2, b.y1 + box_fraction * b.height, AnchorSource.BOX)

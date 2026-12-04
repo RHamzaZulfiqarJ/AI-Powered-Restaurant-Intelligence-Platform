@@ -11,7 +11,7 @@ Examples (V = video file, GT = data/ground_truth/<name>):
     python scripts/label_clip.py boxes --video V --out GT_boxes.json --every 1 --labeler me
         [--prefill data/processed/detections/<clip>/detections.jsonl]
     python scripts/label_clip.py tables --video V --out GT_table_states.csv --every 10
-        --tables T1,T2,T3 --labeler me
+        --tables T1,T2,T3 --labeler me [--layout config/layouts/<camera>.json]
 
 Keys (all modes):  N / Space = next position   P = previous   A = accept (save) and next
                    H = help on/off             Q / Esc = quit (everything is already saved)
@@ -35,6 +35,7 @@ from typing import Any
 import cv2
 import numpy as np
 
+from restaurant_ai.annotation.layout_overlay import draw_layout
 from restaurant_ai.camera.types import Image
 from restaurant_ai.detection.records import DetectionRecord, read_detection_log
 from restaurant_ai.evaluation.ground_truth import Box
@@ -50,6 +51,7 @@ from restaurant_ai.evaluation.labelling import (
     prefill_boxes,
 )
 from restaurant_ai.occupancy.states import TableState
+from restaurant_ai.table_mapping import load_layout
 
 WINDOW = "label_clip"
 MAX_DISPLAY = (1600, 900)
@@ -107,6 +109,7 @@ class Labeller:
         if args.mode == "tables" and not self.table_ids:
             raise SystemExit("--tables T1,T2,... is required in tables mode")
         self.selected_table = 0
+        self.layout = load_layout(args.layout) if getattr(args, "layout", None) else None
         self.prefill: dict[int, DetectionRecord] = {}
         if args.prefill:
             self.prefill = {r.frame_index: r for r in read_detection_log(args.prefill)}
@@ -274,9 +277,13 @@ class Labeller:
 
     def render(self) -> Image:
         image = self.reader.read(self.frame_index)
+        if self.layout is not None:  # where the tables and seats are (tables mode)
+            image = image.copy()
+            draw_layout(image, self.layout)
         h, w = image.shape[:2]
         self.scale = min(1.0, MAX_DISPLAY[0] / w, MAX_DISPLAY[1] / h)
-        view = cv2.resize(image, (round(w * self.scale), round(h * self.scale)))
+        display = (round(w * self.scale), round(h * self.scale))
+        view: Image = np.ascontiguousarray(cv2.resize(image, display), dtype=np.uint8)
         if self.boxes is not None:
             for b in self.box_draft.people:
                 self.rect(view, b, GREEN)
@@ -368,6 +375,7 @@ def main() -> int:
     parser.add_argument("--every", type=float, default=10.0, help="Seconds between positions")
     parser.add_argument("--tables", help="Comma-separated table ids (tables mode)")
     parser.add_argument("--prefill", type=Path, help="detections.jsonl to start box labels from")
+    parser.add_argument("--layout", type=Path, help="Layout to draw (tables mode: table ids)")
     parser.add_argument("--prefill-conf", type=float, default=0.25)
     args = parser.parse_args()
     if not args.video.is_file():

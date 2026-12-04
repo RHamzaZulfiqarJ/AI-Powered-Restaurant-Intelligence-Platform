@@ -1,8 +1,9 @@
-"""Modules 1.4 to 2.5 — detection, counting, capacity, tracking, posture, staff filter.
+"""Modules 1.4 to 2.6 — detection, counting, capacity, tracking, posture, staff, seats.
 
 Produces an annotated video (smoothed count in the header, capacity badge top-right,
 per person "#id sit|stand|?", "S <seconds>" while stationary and "[staff]" /
-"[walkway]" / "[ignore]" when excluded by the staff filter), a per-frame
+"[walkway]" / "[ignore]" when excluded by the staff filter, "@<seat>" when seated;
+occupied seats tinted with --show-layout), a per-frame
 detection log (JSON Lines) and a summary.
 
 Faces are anonymised in the output video by default.
@@ -48,6 +49,7 @@ from restaurant_ai.detection.dedup import load_dedup_config, remove_duplicates
 from restaurant_ai.detection.records import DetectionLogWriter, DetectionRecord
 from restaurant_ai.detection.yolo import YoloDetector
 from restaurant_ai.evaluation.counting import count_changes
+from restaurant_ai.occupancy.association import load_association_config
 from restaurant_ai.occupancy.counting import count_people, load_counting_config
 from restaurant_ai.occupancy.pipeline import PersonPipeline, PersonState
 from restaurant_ai.occupancy.staff_filter import Exclusion, load_staff_filter_config
@@ -68,6 +70,7 @@ def live_frames(camera_id: str, seconds: float) -> Iterator[Frame]:
             yield frame
 
 
+OCCUPIED_SEAT = (0, 0, 230)  # BGR red
 POSTURE_TEXT = {Posture.SITTING: "sit", Posture.STANDING: "stand", Posture.UNKNOWN: "?"}
 ZONE_TEXT = {
     Exclusion.STAFF: "staff",
@@ -78,8 +81,9 @@ ZONE_TEXT = {
 
 
 def person_labels(states: list[PersonState]) -> list[str]:
-    """ "#id <posture>" (+ " S <s>" while stationary, + "[staff]" etc. when excluded by a
-    zone or as staff); "-" for people not tracked yet."""
+    """ "#id <posture>" (+ " S <s>" while stationary, "@<seat>" when seated at a seat,
+    "@-" when seated elsewhere, "[staff]" etc. when excluded by a zone or as staff);
+    "-" for people not tracked yet."""
     labels = []
     for st in states:
         if st.track is None:
@@ -96,6 +100,10 @@ def person_labels(states: list[PersonState]) -> list[str]:
             ),
             None,
         )
+        if st.seat is not None:
+            text += f" @{st.seat.seat_id}" + ("?" if st.seat.ambiguous else "")
+        elif st.seated:
+            text += " @-"  # seated, but not at a mapped seat
         labels.append(text + (f" [{zone}]" if zone else ""))
     return labels
 
@@ -168,6 +176,9 @@ def main() -> int:
     tracking_config = load_tracking_config()
     posture_config = load_posture_config()
     staff_config = load_staff_filter_config()
+    association_config = load_association_config()
+    table_seated: dict[str, list[int]] = {}
+    seated_obs = unassigned_obs = ambiguous_obs = 0
     pipeline: PersonPipeline | None = None  # created on the first frame (needs the image size)
     posture_obs: Counter[str] = Counter()
     exclusion_obs: Counter[str] = Counter()
@@ -224,10 +235,19 @@ def main() -> int:
                         tracking=tracking_config,
                         posture=posture_config,
                         staff=staff_config,
+                        association=association_config,
                         posture_thresholds=posture_config.for_camera(camera_id),
                     )
                 t_track = time.perf_counter()
-                states = pipeline.update(frame.timestamp, people, image=frame.image)
+                frame_result = pipeline.update(frame.timestamp, people, image=frame.image)
+                states = frame_result.people
+                association = frame_result.association
+                if association is not None:
+                    for table_id, tc in association.tables.items():
+                        table_seated.setdefault(table_id, []).append(tc.seated)
+                    seated_obs += len(association.assignments) + len(association.unassigned)
+                    unassigned_obs += len(association.unassigned)
+                    ambiguous_obs += sum(a.ambiguous for a in association.assignments)
                 tracking_ms.append((time.perf_counter() - t_track) * 1000)
                 for st in states:
                     if st.track is None or st.candidate is None:
@@ -277,7 +297,13 @@ def main() -> int:
                     labels=person_labels(states),
                 )
                 if args.show_layout and layout is not None:
-                    draw_layout(image, layout)  # after anonymisation: never un-blurs faces
+                    occupied = (
+                        {a.seat_id: OCCUPIED_SEAT for a in association.assignments}
+                        if association
+                        else {}
+                    )
+                    # after anonymisation: never un-blurs faces
+                    draw_layout(image, layout, seat_colors=occupied)
                 annotate_ms.append((time.perf_counter() - t1) * 1000)
                 if sink is None:
                     sink = VideoSink(
@@ -336,6 +362,23 @@ def main() -> int:
             "stationary_share": round(stationary_obs / tracked_obs, 3) if tracked_obs else None,
             "ms_mean": round(statistics.fmean(tracking_ms), 2) if tracking_ms else None,
         },
+        "seats": {  # Module 2.6; None without a layout
+            "seated_dwell_s": association_config.seated_dwell_seconds,
+            "anchor": association_config.anchor.value,
+            "seated_observations": seated_obs,
+            "not_at_a_seat": unassigned_obs,
+            "ambiguous": ambiguous_obs,
+            "tables": {
+                t: {
+                    "mean_seated": round(statistics.fmean(v), 2),
+                    "max_seated": max(v),
+                    "occupied_share": round(sum(1 for n in v if n) / len(v), 3),
+                }
+                for t, v in sorted(table_seated.items())
+            },
+        }
+        if layout is not None
+        else None,
         "staff_filter": {  # shares of tracked observations
             "eligible_share": round(eligible_obs / tracked_obs, 3) if tracked_obs else None,
             "staff_tracks": len(staff_tracks),

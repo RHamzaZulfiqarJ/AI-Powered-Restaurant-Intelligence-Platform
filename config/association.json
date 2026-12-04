@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "seated_dwell_seconds": 3.0,
+  "seat_tolerance": 0.25,
+  "centroid_weight": 0.1,
+  "ambiguity_margin": 0.1,
+  "anchor": "hips_then_box",
+  "notes": "Module 2.6: evaluated on per-table seated counts derived from the posture and role labels (reports/benchmarks/association_eval.md): hips vs box anchor identical; tolerance 0.1 too tight, 0.25 = 0.5; dwell 3 s kept (shorter dwell only helps on the time-lapse clip). Re-check on restaurant CCTV"
+}
