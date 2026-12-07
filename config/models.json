@@ -26,5 +26,17 @@
     "device": "auto",
     "half": true,
     "nms_free": false
+  },
+  "objects": {
+    "weights": "yolo26s.pt",
+    "task": "detect",
+    "imgsz": 960,
+    "conf": 0.1,
+    "iou": 0.5,
+    "max_det": 300,
+    "classes": null,
+    "device": "auto",
+    "half": false,
+    "nms_free": false
   }
 }

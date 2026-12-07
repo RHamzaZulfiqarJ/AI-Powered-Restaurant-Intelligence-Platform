@@ -1,0 +1,835 @@
+{
+  "generated_at": "2026-12-07T16:36:14+00:00",
+  "config": {
+    "version": 1,
+    "item_classes": [
+      "cup",
+      "wine glass",
+      "bottle",
+      "bowl",
+      "fork",
+      "knife",
+      "spoon",
+      "banana",
+      "apple",
+      "sandwich",
+      "orange",
+      "broccoli",
+      "carrot",
+      "hot dog",
+      "pizza",
+      "donut",
+      "cake",
+      "handbag",
+      "backpack",
+      "cell phone",
+      "book",
+      "laptop"
+    ],
+    "min_confidence": 0.2,
+    "interval_seconds": 5.0,
+    "window_seconds": 15.0,
+    "item_ratio": 0.5,
+    "max_people_coverage": 0.5,
+    "baseline_seconds": 60.0,
+    "reference_diff": false,
+    "diff_threshold": 0.4,
+    "notes": "Module 2.9: items = COCO tableware, food and belongings at their base point inside the tabletop; each table learns its setting (baseline) while Empty. Reference difference off: on the stock footage it also reacts to new table settings and passers-by (reports/module_reports/2.9_tabletop.md)"
+  },
+  "stock_clip": {
+    "clip": "mixkit_4385-1080",
+    "timer_scale": 0.1,
+    "baselines": {
+      "T1": {},
+      "T2": {},
+      "T3": {},
+      "T4": {},
+      "BAR": {}
+    },
+    "timeline": {
+      "T1": [
+        {
+          "s": 0,
+          "items": {
+            "bottle": 2
+          },
+          "excess": 2,
+          "coverage": 0.167,
+          "has_items": true,
+          "state": "empty"
+        },
+        {
+          "s": 1,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.235,
+          "has_items": true,
+          "state": "empty"
+        },
+        {
+          "s": 2,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.117,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 3,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.237,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 4,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.093,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 5,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.117,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 6,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.136,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 7,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 8,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.594,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 9,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 10,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 11,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 12,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 13,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 14,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        }
+      ],
+      "T2": [
+        {
+          "s": 0,
+          "items": {
+            "wine glass": 1,
+            "bottle": 1
+          },
+          "excess": 2,
+          "coverage": 0.676,
+          "has_items": null,
+          "state": "empty"
+        },
+        {
+          "s": 1,
+          "items": {
+            "bottle": 1,
+            "wine glass": 1
+          },
+          "excess": 2,
+          "coverage": 0.636,
+          "has_items": null,
+          "state": "empty"
+        },
+        {
+          "s": 2,
+          "items": {
+            "bottle": 1,
+            "wine glass": 1
+          },
+          "excess": 2,
+          "coverage": 0.771,
+          "has_items": null,
+          "state": "empty"
+        },
+        {
+          "s": 3,
+          "items": {
+            "bottle": 1,
+            "cup": 1
+          },
+          "excess": 2,
+          "coverage": 0.542,
+          "has_items": null,
+          "state": "empty"
+        },
+        {
+          "s": 4,
+          "items": {
+            "bottle": 1,
+            "wine glass": 1,
+            "cup": 1
+          },
+          "excess": 3,
+          "coverage": 0.58,
+          "has_items": true,
+          "state": "empty"
+        },
+        {
+          "s": 5,
+          "items": {
+            "bottle": 1,
+            "wine glass": 1
+          },
+          "excess": 2,
+          "coverage": 0.549,
+          "has_items": null,
+          "state": "occupied"
+        },
+        {
+          "s": 6,
+          "items": {
+            "bottle": 1,
+            "cup": 1,
+            "wine glass": 1
+          },
+          "excess": 3,
+          "coverage": 0.618,
+          "has_items": true,
+          "state": "occupied"
+        },
+        {
+          "s": 7,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.24,
+          "has_items": true,
+          "state": "occupied"
+        },
+        {
+          "s": 8,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.379,
+          "has_items": false,
+          "state": "occupied"
+        },
+        {
+          "s": 9,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.491,
+          "has_items": false,
+          "state": "occupied"
+        },
+        {
+          "s": 10,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.068,
+          "has_items": false,
+          "state": "away"
+        },
+        {
+          "s": 11,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.455,
+          "has_items": false,
+          "state": "away"
+        },
+        {
+          "s": 12,
+          "items": {
+            "wine glass": 1
+          },
+          "excess": 1,
+          "coverage": 0.416,
+          "has_items": false,
+          "state": "away"
+        },
+        {
+          "s": 13,
+          "items": {
+            "wine glass": 1
+          },
+          "excess": 1,
+          "coverage": 0.333,
+          "has_items": true,
+          "state": "away"
+        },
+        {
+          "s": 14,
+          "items": {
+            "wine glass": 1
+          },
+          "excess": 1,
+          "coverage": 0.065,
+          "has_items": true,
+          "state": "away"
+        }
+      ],
+      "T3": [
+        {
+          "s": 0,
+          "items": {
+            "cup": 3
+          },
+          "excess": 3,
+          "coverage": 0.512,
+          "has_items": null,
+          "state": "empty"
+        },
+        {
+          "s": 1,
+          "items": {
+            "cup": 4
+          },
+          "excess": 4,
+          "coverage": 0.642,
+          "has_items": true,
+          "state": "empty"
+        },
+        {
+          "s": 2,
+          "items": {
+            "cup": 2
+          },
+          "excess": 2,
+          "coverage": 0.991,
+          "has_items": true,
+          "state": "empty"
+        },
+        {
+          "s": 3,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.02,
+          "has_items": true,
+          "state": "empty"
+        },
+        {
+          "s": 4,
+          "items": {
+            "wine glass": 1,
+            "cup": 2,
+            "bowl": 1
+          },
+          "excess": 4,
+          "coverage": 0.579,
+          "has_items": true,
+          "state": "empty"
+        },
+        {
+          "s": 5,
+          "items": {
+            "wine glass": 1
+          },
+          "excess": 1,
+          "coverage": 0.266,
+          "has_items": true,
+          "state": "empty"
+        },
+        {
+          "s": 6,
+          "items": {
+            "wine glass": 1
+          },
+          "excess": 1,
+          "coverage": 0.579,
+          "has_items": true,
+          "state": "occupied"
+        },
+        {
+          "s": 7,
+          "items": {
+            "wine glass": 1
+          },
+          "excess": 1,
+          "coverage": 0.522,
+          "has_items": true,
+          "state": "occupied"
+        },
+        {
+          "s": 8,
+          "items": {
+            "wine glass": 1
+          },
+          "excess": 1,
+          "coverage": 0.286,
+          "has_items": true,
+          "state": "occupied"
+        },
+        {
+          "s": 9,
+          "items": {
+            "wine glass": 1
+          },
+          "excess": 1,
+          "coverage": 0.633,
+          "has_items": true,
+          "state": "occupied"
+        },
+        {
+          "s": 10,
+          "items": {
+            "wine glass": 1
+          },
+          "excess": 1,
+          "coverage": 0.354,
+          "has_items": true,
+          "state": "occupied"
+        },
+        {
+          "s": 11,
+          "items": {
+            "wine glass": 2
+          },
+          "excess": 2,
+          "coverage": 0.671,
+          "has_items": true,
+          "state": "occupied"
+        },
+        {
+          "s": 12,
+          "items": {
+            "wine glass": 1
+          },
+          "excess": 1,
+          "coverage": 0.613,
+          "has_items": null,
+          "state": "occupied"
+        },
+        {
+          "s": 13,
+          "items": {
+            "wine glass": 3
+          },
+          "excess": 3,
+          "coverage": 0.602,
+          "has_items": true,
+          "state": "occupied"
+        },
+        {
+          "s": 14,
+          "items": {
+            "wine glass": 1
+          },
+          "excess": 1,
+          "coverage": 0.431,
+          "has_items": true,
+          "state": "occupied"
+        }
+      ],
+      "T4": [
+        {
+          "s": 0,
+          "items": {
+            "cell phone": 1
+          },
+          "excess": 1,
+          "coverage": 0.0,
+          "has_items": true,
+          "state": "empty"
+        },
+        {
+          "s": 1,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.01,
+          "has_items": true,
+          "state": "empty"
+        },
+        {
+          "s": 2,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.014,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 3,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 4,
+          "items": {
+            "handbag": 1
+          },
+          "excess": 1,
+          "coverage": 0.119,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 5,
+          "items": {
+            "wine glass": 2
+          },
+          "excess": 2,
+          "coverage": 0.055,
+          "has_items": true,
+          "state": "empty"
+        },
+        {
+          "s": 6,
+          "items": {
+            "wine glass": 2
+          },
+          "excess": 2,
+          "coverage": 0.151,
+          "has_items": true,
+          "state": "empty"
+        },
+        {
+          "s": 7,
+          "items": {
+            "wine glass": 2
+          },
+          "excess": 2,
+          "coverage": 0.101,
+          "has_items": true,
+          "state": "empty"
+        },
+        {
+          "s": 8,
+          "items": {
+            "wine glass": 2
+          },
+          "excess": 2,
+          "coverage": 0.02,
+          "has_items": true,
+          "state": "empty"
+        },
+        {
+          "s": 9,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.753,
+          "has_items": true,
+          "state": "empty"
+        },
+        {
+          "s": 10,
+          "items": {
+            "knife": 1
+          },
+          "excess": 1,
+          "coverage": 0.814,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 11,
+          "items": {
+            "wine glass": 1
+          },
+          "excess": 1,
+          "coverage": 0.834,
+          "has_items": null,
+          "state": "empty"
+        },
+        {
+          "s": 12,
+          "items": {
+            "knife": 1,
+            "cup": 1,
+            "wine glass": 1,
+            "bowl": 1
+          },
+          "excess": 4,
+          "coverage": 0.669,
+          "has_items": null,
+          "state": "empty"
+        },
+        {
+          "s": 13,
+          "items": {
+            "wine glass": 1,
+            "bowl": 2,
+            "knife": 1
+          },
+          "excess": 4,
+          "coverage": 0.902,
+          "has_items": null,
+          "state": "empty"
+        },
+        {
+          "s": 14,
+          "items": {
+            "wine glass": 2,
+            "knife": 1
+          },
+          "excess": 3,
+          "coverage": 0.9,
+          "has_items": null,
+          "state": "empty"
+        }
+      ],
+      "BAR": [
+        {
+          "s": 0,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 1,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 2,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 3,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 4,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 5,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.042,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 6,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 7,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 8,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 9,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.233,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 10,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.157,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 11,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.013,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 12,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.115,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 13,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.0,
+          "has_items": false,
+          "state": "empty"
+        },
+        {
+          "s": 14,
+          "items": {},
+          "excess": 0,
+          "coverage": 0.226,
+          "has_items": false,
+          "state": "occupied"
+        }
+      ]
+    },
+    "transitions": [
+      "T2@5.0s empty->occupied (guests seated)",
+      "T3@5.3s empty->occupied (guests seated)",
+      "T2@10.0s occupied->away (nobody seated)",
+      "BAR@13.7s empty->occupied (guests seated)",
+      "T4@14.3s empty->occupied (guests seated)"
+    ]
+  },
+  "synthetic": {
+    "seeds": 20,
+    "results": [
+      {
+        "item_missed": 0.0,
+        "false_item": 0.0,
+        "true_delay_s": 60.0,
+        "needs_cleaning_detected": 1.0,
+        "delay_error_mean_s": 10.0,
+        "delay_error_max_s": 10.0
+      },
+      {
+        "item_missed": 0.0,
+        "false_item": 0.0,
+        "true_delay_s": 300.0,
+        "needs_cleaning_detected": 1.0,
+        "delay_error_mean_s": 10.0,
+        "delay_error_max_s": 10.0
+      },
+      {
+        "item_missed": 0.0,
+        "false_item": 0.0,
+        "true_delay_s": 900.0,
+        "needs_cleaning_detected": 1.0,
+        "delay_error_mean_s": 10.0,
+        "delay_error_max_s": 10.0
+      },
+      {
+        "item_missed": 0.3,
+        "false_item": 0.02,
+        "true_delay_s": 60.0,
+        "needs_cleaning_detected": 1.0,
+        "delay_error_mean_s": 9.5,
+        "delay_error_max_s": 15.0
+      },
+      {
+        "item_missed": 0.3,
+        "false_item": 0.02,
+        "true_delay_s": 300.0,
+        "needs_cleaning_detected": 1.0,
+        "delay_error_mean_s": 8.2,
+        "delay_error_max_s": 15.0
+      },
+      {
+        "item_missed": 0.3,
+        "false_item": 0.02,
+        "true_delay_s": 900.0,
+        "needs_cleaning_detected": 1.0,
+        "delay_error_mean_s": 9.0,
+        "delay_error_max_s": 10.0
+      },
+      {
+        "item_missed": 0.5,
+        "false_item": 0.05,
+        "true_delay_s": 60.0,
+        "needs_cleaning_detected": 1.0,
+        "delay_error_mean_s": 6.8,
+        "delay_error_max_s": 15.0
+      },
+      {
+        "item_missed": 0.5,
+        "false_item": 0.05,
+        "true_delay_s": 300.0,
+        "needs_cleaning_detected": 1.0,
+        "delay_error_mean_s": 7.0,
+        "delay_error_max_s": 35.0
+      },
+      {
+        "item_missed": 0.5,
+        "false_item": 0.05,
+        "true_delay_s": 900.0,
+        "needs_cleaning_detected": 1.0,
+        "delay_error_mean_s": -14.2,
+        "delay_error_max_s": -410.0
+      }
+    ]
+  }
+}

@@ -1,5 +1,5 @@
-"""Modules 1.4 to 2.8 — detection, counting, capacity, tracking, posture, staff, seats,
-table states and locked counts.
+"""Modules 1.4 to 2.9 — detection, counting, capacity, tracking, posture, staff, seats,
+table states, locked counts and tabletops.
 
 Produces an annotated video (smoothed count in the header, capacity badge top-right,
 per person "#id sit|stand|?", "S <seconds>" while stationary and "[staff]" /
@@ -55,6 +55,7 @@ from restaurant_ai.occupancy.counting import count_people, load_counting_config
 from restaurant_ai.occupancy.pipeline import PersonPipeline, PersonState
 from restaurant_ai.occupancy.staff_filter import Exclusion, load_staff_filter_config
 from restaurant_ai.occupancy.states import TableState
+from restaurant_ai.occupancy.tabletop import TabletopAnalyzer, load_tabletop_config
 from restaurant_ai.posture import Posture, load_posture_config
 from restaurant_ai.state import CountChange, TableMonitor, Transition, load_table_states_config
 from restaurant_ai.table_mapping import find_layout, load_layout
@@ -91,11 +92,14 @@ ZONE_TEXT = {
 }
 
 
-def table_label(table_id: str, state: TableState, locked: int | None, seen: int) -> str:
-    """ "T1 occupied 2", plus "(seen n)" when the raw count differs from the locked one."""
+def table_label(
+    table_id: str, state: TableState, locked: int | None, seen: int, items: bool | None = None
+) -> str:
+    """ "T1 occupied 2", plus "(seen n)" when the raw count differs from the locked one and
+    "items" when items are left on the tabletop (Module 2.9)."""
     count = "?" if locked is None else str(locked)
     extra = f" (seen {seen})" if locked is not None and seen != locked else ""
-    return f"{table_id} {state.value} {count}{extra}"
+    return f"{table_id} {state.value} {count}{extra}" + (" items" if items else "")
 
 
 def person_labels(states: list[PersonState]) -> list[str]:
@@ -205,6 +209,21 @@ def main() -> int:
     state_timers = states_config.for_camera(camera_id).scaled(args.state_timer_scale)
     count_config = states_config.locked_count.scaled(args.state_timer_scale)
     locked_changes: list[CountChange] = []
+    tabletop_config = load_tabletop_config()
+    tabletop_interval = tabletop_config.interval_seconds * args.state_timer_scale
+    tabletop_scaled = tabletop_config.model_copy(
+        update={
+            "interval_seconds": tabletop_interval,
+            "window_seconds": tabletop_config.window_seconds * args.state_timer_scale,
+            "baseline_seconds": tabletop_config.baseline_seconds * args.state_timer_scale,
+        }
+    )
+    tabletop: TabletopAnalyzer | None = None
+    last_tabletop_check: datetime | None = None
+    tabletop_checks = 0
+    tabletop_items: Counter[str] = Counter()  # checks with items, per table
+    tabletop_ms: list[float] = []
+    table_items: dict[str, bool | None] = {}
     monitor: TableMonitor | None = None
     transitions: list[Transition] = []
     state_frames: dict[str, Counter[str]] = {}
@@ -222,6 +241,12 @@ def main() -> int:
     duplicates_removed = 0
     smoother = counting.smoother()
     layout = load_layout(args.layout) if args.layout else find_layout(camera_id)
+    objects_spec = config.objects
+    object_detector = (
+        YoloDetector(objects_spec) if layout is not None and objects_spec is not None else None
+    )
+    if object_detector is not None:
+        object_detector.warmup()
     if layout is not None:
         logger.info(
             "Layout %s: %d tables, %d seats, hash %s",
@@ -282,6 +307,31 @@ def main() -> int:
                         )
                     transitions += monitor.update(frame.timestamp, association)
                     locked_changes += monitor.count_changes
+                    due = last_tabletop_check is None or (
+                        (frame.timestamp - last_tabletop_check).total_seconds() >= tabletop_interval
+                    )
+                    if object_detector is not None and due:
+                        last_tabletop_check = frame.timestamp
+                        t_obj = time.perf_counter()
+                        objects = object_detector.predict(frame.image).detections
+                        if tabletop is None:
+                            tabletop = TabletopAnalyzer(
+                                layout, tabletop_scaled, (frame.width, frame.height)
+                            )
+                        checks = tabletop.check(
+                            frame.timestamp,
+                            objects,
+                            people,
+                            {t: m.base for t, m in monitor.machines.items()},
+                        )
+                        transitions += monitor.update_tabletops(
+                            {t: c.observation for t, c in checks.items()}
+                        )
+                        tabletop_ms.append((time.perf_counter() - t_obj) * 1000)
+                        tabletop_checks += 1
+                        for t, c in checks.items():
+                            table_items[t] = c.observation.has_items
+                            tabletop_items[t] += int(bool(c.observation.has_items))
                     for tid, table_state in monitor.states().items():
                         state_frames.setdefault(tid, Counter())[table_state.value] += 1
                 if association is not None:
@@ -356,7 +406,9 @@ def main() -> int:
                         seat_colors=occupied,
                         table_colors={t: STATE_COLORS[s] for t, s in table_states.items()},
                         table_text={
-                            t: table_label(t, s, locked.get(t), seated_now.get(t, 0))
+                            t: table_label(
+                                t, s, locked.get(t), seated_now.get(t, 0), table_items.get(t)
+                            )
                             for t, s in table_states.items()
                         },
                     )
@@ -375,6 +427,8 @@ def main() -> int:
                 close_frames()
             if sink is not None:
                 sink.close()
+            if object_detector is not None:
+                object_detector.close()
             detector.close()
     wall_s = time.perf_counter() - started
 
@@ -462,6 +516,19 @@ def main() -> int:
                 }
                 for c in locked_changes
             ],
+            "tabletop": {  # Module 2.9
+                "model": object_detector.name if object_detector else None,
+                "interval_s": round(tabletop_interval, 3),
+                "checks": tabletop_checks,
+                "share_with_items": {
+                    t: round(tabletop_items[t] / tabletop_checks, 3) if tabletop_checks else None
+                    for t in (sorted(monitor.machines) if monitor else [])
+                },
+                "baselines": {t: tabletop.baseline(t) for t in sorted(monitor.machines)}
+                if tabletop and monitor
+                else {},
+                "ms_mean": round(statistics.fmean(tabletop_ms), 1) if tabletop_ms else None,
+            },
         }
         if layout is not None and started_at is not None
         else None,

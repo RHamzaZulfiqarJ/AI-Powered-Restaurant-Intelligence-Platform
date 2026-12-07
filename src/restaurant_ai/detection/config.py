@@ -64,12 +64,17 @@ class ModelsConfig(BaseModel):
     status: str
     people: ModelSpec
     people_fallback: ModelSpec | None = None
+    objects: ModelSpec | None = Field(
+        default=None, description="COCO object detector for tabletops (Module 2.9)"
+    )
 
     @model_validator(mode="after")
     def _people_models_must_be_pose(self) -> Self:
         for label, spec in (("people", self.people), ("people_fallback", self.people_fallback)):
             if spec is not None and spec.task is not ModelTask.POSE:
                 raise ValueError(f"'{label}' must be a pose model (keypoints are required)")
+        if self.objects is not None and self.objects.task is not ModelTask.DETECT:
+            raise ValueError("'objects' must be a detection model")
         return self
 
 

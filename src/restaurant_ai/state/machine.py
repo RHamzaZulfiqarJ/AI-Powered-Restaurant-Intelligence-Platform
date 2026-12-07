@@ -70,6 +70,7 @@ class Transition:
     to_state: TableState
     reason: str
     session_id: int | None  # the dining session the table is in after the transition
+    since: datetime | None = None  # when the condition behind it began (confirmation lags)
 
 
 class TableStateMachine:
@@ -184,23 +185,24 @@ class TableStateMachine:
                         if self.base is TableState.NEEDS_CLEANING
                         else "guests seated"
                     )
-                    self._start_session(self._seated_since)
+                    since = self._seated_since
+                    self._start_session(since)
                     self._set_base(TableState.OCCUPIED)
-                    out.append(self._transition(now, before, reason))
+                    out.append(self._transition(now, before, reason, since))
                 elif self.base is TableState.NEEDS_CLEANING and self._held(
                     self._clear_since, now, t.t_clean_confirm
                 ):
                     self._set_base(TableState.EMPTY)
                     self._end_session()
-                    out.append(self._transition(now, before, "tabletop cleared"))
+                    out.append(self._transition(now, before, "tabletop cleared", self._clear_since))
             elif self.base is TableState.OCCUPIED:
                 if self._held(self._absent_since, now, t.t_absent):
                     self._set_base(TableState.AWAY)
-                    out.append(self._transition(now, before, "nobody seated"))
+                    out.append(self._transition(now, before, "nobody seated", self._absent_since))
             elif self.base is TableState.AWAY:
                 if self._seated_since is not None:
                     self._set_base(TableState.OCCUPIED)
-                    out.append(self._transition(now, before, "guest back"))
+                    out.append(self._transition(now, before, "guest back", self._seated_since))
                 elif self._held(self._absent_since, now, t.t_away_grace):
                     if self._items or (self._items is None and not t.clean_without_tabletop):
                         target, reason = TableState.NEEDS_CLEANING, "guests left, items on table"
@@ -211,7 +213,7 @@ class TableStateMachine:
                     self._set_base(target)
                     if target is TableState.EMPTY:
                         self._end_session()
-                    out.append(self._transition(now, before, reason))
+                    out.append(self._transition(now, before, reason, self._absent_since))
             if self.base is before:
                 break
         return out
@@ -233,17 +235,22 @@ class TableStateMachine:
         before = self.state
         self.state = target
         self.since = now
-        return [Transition(self.table_id, now, before, target, reason, self.session_id)]
+        return [Transition(self.table_id, now, before, target, reason, self.session_id, now)]
 
     def _set_base(self, state: TableState) -> None:
         self.base = state
 
-    def _transition(self, now: datetime, before: TableState, reason: str) -> Transition:
-        """A base transition; shown immediately unless an overlay hides it."""
+    def _transition(
+        self, now: datetime, before: TableState, reason: str, since: datetime | None
+    ) -> Transition:
+        """A base transition; shown immediately unless an overlay hides it. ``since`` is
+        when the condition behind it began (e.g. guests seated, tabletop clear)."""
         if self.state in BASE_STATES:
             self.state = self.base
             self.since = now
-        return Transition(self.table_id, now, before, self.base, reason, self.session_id)
+        return Transition(
+            self.table_id, now, before, self.base, reason, self.session_id, since or now
+        )
 
     def _start_session(self, start: datetime | None) -> None:
         self._sessions += 1

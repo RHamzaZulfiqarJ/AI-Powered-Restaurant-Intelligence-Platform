@@ -58,6 +58,7 @@ class TestDiningCycle:
         (t,) = feed(m, 20, 21, seated=2)
         assert (t.from_state, t.to_state, t.reason) == (S.EMPTY, S.OCCUPIED, "guests seated")
         assert t.session_id == 1 and m.session_start == at(0)  # session backdated to arrival
+        assert t.timestamp == at(20) and t.since == at(0)  # confirmed at 20 s, began at 0 s
 
     def test_brief_presence_never_occupies(self) -> None:
         m = machine()
@@ -129,6 +130,7 @@ class TestDiningCycle:
         assert feed(m, 322, 359, seated=0) == []  # clear for 29 s
         (done,) = feed(m, 360, 361, seated=0)
         assert (done.to_state, done.reason, done.session_id) == (S.EMPTY, "tabletop cleared", None)
+        assert done.since == at(330)  # cleaned when the tabletop became clear
 
     def test_items_back_on_table_restart_the_clean_timer(self) -> None:
         m = machine()
