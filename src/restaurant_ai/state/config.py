@@ -12,6 +12,7 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from restaurant_ai.core.paths import config_dir
+from restaurant_ai.state.locked_count import LockedCountConfig
 
 
 class StateTimers(BaseModel):
@@ -59,6 +60,7 @@ class TableStatesConfig(BaseModel):
     version: int = Field(default=1, ge=1, le=1)
     default: StateTimers = StateTimers()
     per_camera: dict[str, StateTimers] = Field(default_factory=dict)
+    locked_count: LockedCountConfig = LockedCountConfig()
     notes: str = ""
 
     def for_camera(self, camera_id: str) -> StateTimers:

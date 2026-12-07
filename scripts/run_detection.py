@@ -1,4 +1,5 @@
-"""Modules 1.4 to 2.7 — detection, counting, capacity, tracking, posture, staff, seats, states.
+"""Modules 1.4 to 2.8 — detection, counting, capacity, tracking, posture, staff, seats,
+table states and locked counts.
 
 Produces an annotated video (smoothed count in the header, capacity badge top-right,
 per person "#id sit|stand|?", "S <seconds>" while stationary and "[staff]" /
@@ -55,7 +56,7 @@ from restaurant_ai.occupancy.pipeline import PersonPipeline, PersonState
 from restaurant_ai.occupancy.staff_filter import Exclusion, load_staff_filter_config
 from restaurant_ai.occupancy.states import TableState
 from restaurant_ai.posture import Posture, load_posture_config
-from restaurant_ai.state import TableMonitor, Transition, load_table_states_config
+from restaurant_ai.state import CountChange, TableMonitor, Transition, load_table_states_config
 from restaurant_ai.table_mapping import find_layout, load_layout
 from restaurant_ai.tracking import load_tracking_config
 
@@ -88,6 +89,13 @@ ZONE_TEXT = {
     Exclusion.WALKWAY: "walkway",
     Exclusion.IGNORE_ZONE: "ignore",
 }
+
+
+def table_label(table_id: str, state: TableState, locked: int | None, seen: int) -> str:
+    """ "T1 occupied 2", plus "(seen n)" when the raw count differs from the locked one."""
+    count = "?" if locked is None else str(locked)
+    extra = f" (seen {seen})" if locked is not None and seen != locked else ""
+    return f"{table_id} {state.value} {count}{extra}"
 
 
 def person_labels(states: list[PersonState]) -> list[str]:
@@ -150,7 +158,7 @@ def main() -> int:
         "--state-timer-scale",
         type=float,
         default=1.0,
-        help="Scale the table-state timers (e.g. 0.1 to see transitions in short stock clips)",
+        help="Scale the table-state and locked-count timers (e.g. 0.1 for short stock clips)",
     )
     args = parser.parse_args()
     if args.capacity is not None and args.capacity <= 0:
@@ -193,7 +201,10 @@ def main() -> int:
     posture_config = load_posture_config()
     staff_config = load_staff_filter_config()
     association_config = load_association_config()
-    state_timers = load_table_states_config().for_camera(camera_id).scaled(args.state_timer_scale)
+    states_config = load_table_states_config()
+    state_timers = states_config.for_camera(camera_id).scaled(args.state_timer_scale)
+    count_config = states_config.locked_count.scaled(args.state_timer_scale)
+    locked_changes: list[CountChange] = []
     monitor: TableMonitor | None = None
     transitions: list[Transition] = []
     state_frames: dict[str, Counter[str]] = {}
@@ -266,8 +277,11 @@ def main() -> int:
                 association = frame_result.association
                 if layout is not None:
                     if monitor is None:
-                        monitor = TableMonitor(layout, state_timers, start=frame.timestamp)
+                        monitor = TableMonitor(
+                            layout, state_timers, start=frame.timestamp, counts=count_config
+                        )
                     transitions += monitor.update(frame.timestamp, association)
+                    locked_changes += monitor.count_changes
                     for tid, table_state in monitor.states().items():
                         state_frames.setdefault(tid, Counter())[table_state.value] += 1
                 if association is not None:
@@ -331,6 +345,7 @@ def main() -> int:
                         else {}
                     )
                     table_states = monitor.states() if monitor else {}
+                    locked = monitor.counts() if monitor else {}
                     seated_now = (
                         {t: c.seated for t, c in association.tables.items()} if association else {}
                     )
@@ -341,7 +356,7 @@ def main() -> int:
                         seat_colors=occupied,
                         table_colors={t: STATE_COLORS[s] for t, s in table_states.items()},
                         table_text={
-                            t: f"{t} {s.value} {seated_now.get(t, 0)}"
+                            t: table_label(t, s, locked.get(t), seated_now.get(t, 0))
                             for t, s in table_states.items()
                         },
                     )
@@ -434,6 +449,18 @@ def main() -> int:
                     "session": tr.session_id,
                 }
                 for tr in transitions
+            ],
+            "count_timers": count_config.model_dump(),
+            "count_changes": [  # Module 2.8
+                {
+                    "table": c.table_id,
+                    "at_s": round((c.timestamp - started_at).total_seconds(), 2),
+                    "from": c.old,
+                    "to": c.new,
+                    "reason": c.reason,
+                    "session": c.session_id,
+                }
+                for c in locked_changes
             ],
         }
         if layout is not None and started_at is not None

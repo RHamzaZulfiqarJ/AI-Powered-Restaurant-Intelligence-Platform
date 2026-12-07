@@ -995,7 +995,8 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 2.5 Staff & non-customer filtering | **Completed** (stock footage; few staff in the clips) — [report](../reports/module_reports/2.5_staff_filter.md) |
 | 2.6 Seat association & people per table | **Completed** (stock footage; derived ground truth, no new labelling) — [report](../reports/module_reports/2.6_seat_association.md) |
 | 2.7 Table state machine | **Completed** (logic + scenario and stock-clip replays; timers = plan defaults) — [report](../reports/module_reports/2.7_table_state_machine.md) |
-| 2.8 – 2.10 | Pending |
+| 2.8 Locked occupancy count | **Completed** (logic + scenario and stock-clip evaluation) — [report](../reports/module_reports/2.8_locked_count.md) |
+| 2.9 – 2.10 | Pending |
 | 3.1 – 3.9 | Pending |
 | Phase 4 items | Future |
 

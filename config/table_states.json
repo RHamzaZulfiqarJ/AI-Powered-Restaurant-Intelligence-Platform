@@ -12,5 +12,13 @@
     "clean_without_tabletop": true
   },
   "per_camera": {},
+  "locked_count": {
+    "t_count_change": 30.0,
+    "t_count_drop": 120.0,
+    "t_stuck": 300.0,
+    "t_hold_max": 600.0,
+    "evidence_window": 5.0,
+    "count_ratio": 0.15
+  },
   "notes": "Plan section 7 initial defaults (Module 2.7). To be calibrated on restaurant CCTV; clean_without_tabletop until Module 2.9 provides tabletop evidence"
 }
