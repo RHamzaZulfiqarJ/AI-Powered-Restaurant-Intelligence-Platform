@@ -163,11 +163,20 @@ class TestDiningCycle:
         assert t.reason == "guests seated at an uncleared table" and t.session_id == 2
 
     def test_a_late_observation_can_justify_several_steps(self) -> None:
+        fast = StateTimers(t_enter=2, t_absent=1, t_away_grace=5, t_unknown=60)
+        m = machine(timers=fast)
+        feed(m, 0, 3, seated=2)
+        m.observe(TableObservation(at(10), 0))  # absent since 10 s
+        out = m.observe(TableObservation(at(20), 0))  # 10 s later, still observed (< 60 s)
+        assert states(out) == [(S.OCCUPIED, S.AWAY), (S.AWAY, S.EMPTY)]
+
+    def test_a_long_silence_is_unobserved_not_absence(self) -> None:
         m = machine()
         feed(m, 0, 21, seated=2)
         m.observe(TableObservation(at(100), 0))  # absent since 100
-        out = m.observe(TableObservation(at(401), 0))
-        assert states(out) == [(S.OCCUPIED, S.AWAY), (S.AWAY, S.EMPTY)]
+        out = m.observe(TableObservation(at(401), 0))  # no observation for 301 s
+        assert states(out) == [(S.OCCUPIED, S.UNKNOWN), (S.UNKNOWN, S.OCCUPIED)]
+        assert out[0].since == at(100)  # unobserved from the last observation
 
 
 class TestOverlays:

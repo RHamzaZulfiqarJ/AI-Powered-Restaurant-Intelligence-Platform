@@ -997,7 +997,7 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 2.7 Table state machine | **Completed** (logic + scenario and stock-clip replays; timers = plan defaults) — [report](../reports/module_reports/2.7_table_state_machine.md) |
 | 2.8 Locked occupancy count | **Completed** (logic + scenario and stock-clip evaluation) — [report](../reports/module_reports/2.8_locked_count.md) |
 | 2.9 Tabletop analysis & needs cleaning | **Completed** (stock footage; learned table setting; reference difference measured, off) — [report](../reports/module_reports/2.9_tabletop.md) |
-| 2.10 | Pending |
+| 2.10 Timers & session history | **Completed** (stock footage; restart and disconnect tested, incl. live restart) — [report](../reports/module_reports/2.10_timers_history.md) |
 | 3.1 – 3.9 | Pending |
 | Phase 4 items | Future |
 

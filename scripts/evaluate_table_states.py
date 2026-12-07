@@ -235,6 +235,9 @@ def main() -> int:
             )
 
     scaled = timers.scaled(args.scale)
+    # The derived truth is sampled once per second: an unobserved threshold at or below
+    # that spacing would read every sample gap as an outage (Module 2.10 reconciling).
+    scaled = scaled.model_copy(update={"t_unknown": max(scaled.t_unknown, 3.0)})
     clips = clip_transitions(scaled, args.root)
     clip_rows = []
     for clip, runs in clips.items():

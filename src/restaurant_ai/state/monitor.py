@@ -67,6 +67,28 @@ class TableMonitor:
     def states(self) -> dict[str, TableState]:
         return {k: m.state for k, m in self.machines.items()}
 
+    def snapshot(self) -> dict[str, object]:
+        """Per table: state machine and locked count (Module 2.10)."""
+        return {
+            tid: {"machine": m.snapshot(), "count": self.locked[tid].snapshot()}
+            for tid, m in self.machines.items()
+        }
+
+    def restore(self, tables: dict[str, object]) -> list[str]:
+        """Resume the tables found in ``tables``; returns their ids."""
+        restored = []
+        for tid, raw in tables.items():
+            if tid not in self.machines or not isinstance(raw, dict):
+                continue
+            old = self.machines[tid]
+            self.machines[tid] = TableStateMachine.restore(
+                raw["machine"], old.timers, capacity=old.capacity
+            )
+            lc = self.locked[tid]
+            self.locked[tid] = LockedCount.restore(raw["count"], lc.config, capacity=lc.capacity)
+            restored.append(tid)
+        return restored
+
     def counts(self) -> dict[str, int | None]:
         """Locked customer count per table (None = unknown)."""
         return {k: c.locked for k, c in self.locked.items()}

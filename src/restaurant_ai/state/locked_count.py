@@ -31,6 +31,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from restaurant_ai.core.times import from_iso as _dt
+from restaurant_ai.core.times import iso as _iso
 from restaurant_ai.occupancy.states import TableState
 
 
@@ -158,6 +160,29 @@ class LockedCount:
         if old == value and not force:
             return None
         return CountChange(self.table_id, now, old, value, reason, session_id)
+
+    def snapshot(self) -> dict[str, object]:
+        """State to resume after a restart (Module 2.10); pending values are not kept."""
+        return {
+            "table_id": self.table_id,
+            "locked": self.locked,
+            "confirmed_at": _iso(self.confirmed_at),
+            "session": self._session,
+            "last_observed": _iso(self._last_observed),
+        }
+
+    @classmethod
+    def restore(
+        cls, data: dict[str, object], config: LockedCountConfig, capacity: int | None = None
+    ) -> LockedCount:
+        lc = cls(str(data["table_id"]), config, capacity=capacity)
+        locked, session = data["locked"], data["session"]
+        lc.locked = None if locked is None else int(str(locked))
+        lc.confirmed_at = _dt(data["confirmed_at"])
+        lc._session = None if session is None else int(str(session))
+        lc._last_observed = _dt(data["last_observed"])
+        lc._last_agree = lc.confirmed_at
+        return lc
 
     def _clear_pending(self) -> None:
         self.pending = None

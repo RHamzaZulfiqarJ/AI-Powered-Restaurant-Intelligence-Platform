@@ -121,6 +121,15 @@ class TabletopAnalyzer:
     def baseline(self, table_id: str) -> dict[str, int]:
         return dict(self._memory[table_id].baseline)
 
+    def baselines(self) -> dict[str, dict[str, int]]:
+        """Learned table settings, for snapshots (Module 2.10)."""
+        return {tid: dict(m.baseline) for tid, m in self._memory.items()}
+
+    def restore_baselines(self, baselines: dict[str, dict[str, int]]) -> None:
+        for tid, baseline in baselines.items():
+            if tid in self._memory:
+                self._memory[tid].baseline = {c: int(n) for c, n in baseline.items()}
+
     def check(
         self,
         timestamp: datetime,

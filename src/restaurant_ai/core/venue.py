@@ -8,6 +8,7 @@ silently falls back to a default.
 from __future__ import annotations
 
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -44,7 +45,21 @@ class VenueSettings(BaseModel):
 
     version: int = Field(ge=1)
     capacity: CapacitySettings = CapacitySettings()
+    timezone: str = Field(
+        default="UTC",
+        description="IANA time zone of the venue: local days and opening hours (stored times "
+        "stay UTC; Module 2.10)",
+    )
     notes: str = ""
+
+    @field_validator("timezone")
+    @classmethod
+    def _known_zone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(f"unknown time zone {value!r}") from exc
+        return value
 
 
 def load_venue_settings(path: Path | None = None) -> VenueSettings:

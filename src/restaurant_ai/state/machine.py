@@ -40,8 +40,13 @@ from collections import deque
 from dataclasses import dataclass
 from datetime import datetime
 
+from restaurant_ai.core.times import from_iso as _dt
+from restaurant_ai.core.times import iso as _iso
 from restaurant_ai.occupancy.states import TableState
 from restaurant_ai.state.config import StateTimers
+
+Snapshot = dict[str, object]
+
 
 BASE_STATES = frozenset(
     {TableState.EMPTY, TableState.OCCUPIED, TableState.AWAY, TableState.NEEDS_CLEANING}
@@ -71,6 +76,8 @@ class Transition:
     reason: str
     session_id: int | None  # the dining session the table is in after the transition
     since: datetime | None = None  # when the condition behind it began (confirmation lags)
+    base: bool = True  # a change of the dining cycle (False: an overlay, Unknown / Verification)
+    shown: bool = True  # the displayed state changed to ``to_state``
 
 
 class TableStateMachine:
@@ -111,6 +118,10 @@ class TableStateMachine:
             return self.tick(obs.timestamp)
         now = obs.timestamp
         out: list[Transition] = []
+        if self._last_observed is not None and self.state is not TableState.UNKNOWN:
+            # A silence longer than t_unknown without ticks (e.g. after a restart, or
+            # frames resuming): show it as Unknown from the last observation first.
+            out += self._show(now)
         if self.state is TableState.UNKNOWN:
             # Observations resume. The gap is unobserved: it is evidence of nothing.
             # Seated / conflict evidence restarts; an Occupied table must be seen empty
@@ -224,8 +235,10 @@ class TableStateMachine:
         unobserved = self._last_observed is None or (
             (now - self._last_observed).total_seconds() >= t.t_unknown
         )
+        since = now
         if unobserved:
             target, reason = TableState.UNKNOWN, "not observed"
+            since = self._last_observed or now  # unobserved from the last observation on
         elif self._held(self._conflict_since, now, t.t_verify):
             target, reason = TableState.NEEDS_VERIFICATION, "conflicting evidence"
         else:
@@ -235,7 +248,11 @@ class TableStateMachine:
         before = self.state
         self.state = target
         self.since = now
-        return [Transition(self.table_id, now, before, target, reason, self.session_id, now)]
+        return [
+            Transition(
+                self.table_id, now, before, target, reason, self.session_id, since, base=False
+            )
+        ]
 
     def _set_base(self, state: TableState) -> None:
         self.base = state
@@ -245,12 +262,57 @@ class TableStateMachine:
     ) -> Transition:
         """A base transition; shown immediately unless an overlay hides it. ``since`` is
         when the condition behind it began (e.g. guests seated, tabletop clear)."""
-        if self.state in BASE_STATES:
+        shown = self.state in BASE_STATES
+        if shown:
             self.state = self.base
             self.since = now
         return Transition(
-            self.table_id, now, before, self.base, reason, self.session_id, since or now
-        )
+            self.table_id, now, before, self.base, reason, self.session_id, since or now,
+            shown=shown,
+        )  # fmt: skip
+
+    # ------------------------------------------------------------------ restart
+
+    def snapshot(self) -> Snapshot:
+        """Everything needed to resume after a restart (Module 2.10). Short-lived
+        evidence (the evidence window) is not kept: it is rebuilt from new frames."""
+        return {
+            "table_id": self.table_id,
+            "base": self.base.value,
+            "state": self.state.value,
+            "since": _iso(self.since),
+            "session_id": self.session_id,
+            "session_start": _iso(self.session_start),
+            "sessions": self._sessions,
+            "last_observed": _iso(self._last_observed),
+            "seated_since": _iso(self._seated_since),
+            "absent_since": _iso(self._absent_since),
+            "items": self._items,
+            "clear_since": _iso(self._clear_since),
+        }
+
+    @classmethod
+    def restore(
+        cls, data: Snapshot, timers: StateTimers, *, capacity: int | None = None
+    ) -> TableStateMachine:
+        """Resume from :meth:`snapshot`. The time since the snapshot was not observed:
+        the next tick shows Unknown from the last observation on, and the table must
+        be seen again before its evidence counts (same as after an outage)."""
+        machine = cls(str(data["table_id"]), timers, capacity=capacity)
+        machine.base = TableState(str(data["base"]))
+        machine.state = TableState(str(data["state"]))
+        machine.since = _dt(data["since"])
+        session_id = data["session_id"]
+        machine.session_id = int(str(session_id)) if session_id is not None else None
+        machine.session_start = _dt(data["session_start"])
+        machine._sessions = int(str(data["sessions"]))
+        machine._last_observed = _dt(data["last_observed"])
+        machine._seated_since = _dt(data["seated_since"])
+        machine._absent_since = _dt(data["absent_since"])
+        items = data["items"]
+        machine._items = None if items is None else bool(items)
+        machine._clear_since = _dt(data["clear_since"])
+        return machine
 
     def _start_session(self, start: datetime | None) -> None:
         self._sessions += 1

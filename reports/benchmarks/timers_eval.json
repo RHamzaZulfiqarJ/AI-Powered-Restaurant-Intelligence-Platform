@@ -1,0 +1,110 @@
+{
+  "generated_at": "2026-12-07T17:03:42+00:00",
+  "clip": "mixkit_4385-1080",
+  "timer_scale": 0.1,
+  "restart_at_s": 7.33,
+  "gap_s": 60.0,
+  "sessions_resumed": [
+    "T2",
+    "T3"
+  ],
+  "sessions_consistent": true,
+  "continuous": {
+    "sessions": {
+      "BAR": {
+        "session": 1,
+        "start_s": 11.666667
+      },
+      "T2": {
+        "session": 1,
+        "start_s": 3.0
+      },
+      "T3": {
+        "session": 1,
+        "start_s": 3.333333
+      },
+      "T4": {
+        "session": 1,
+        "start_s": 12.333333
+      }
+    },
+    "completed": [],
+    "durations_s": {
+      "BAR": {
+        "empty": 11.7,
+        "occupied": 3.0
+      },
+      "T1": {
+        "empty": 14.7
+      },
+      "T2": {
+        "away": 8.3,
+        "empty": 3.0,
+        "occupied": 3.3
+      },
+      "T3": {
+        "empty": 3.3,
+        "occupied": 11.3
+      },
+      "T4": {
+        "empty": 12.3,
+        "occupied": 2.3
+      }
+    }
+  },
+  "restarted": {
+    "sessions": {
+      "BAR": {
+        "session": 1,
+        "start_s": 71.666667
+      },
+      "T2": {
+        "session": 1,
+        "start_s": 3.0
+      },
+      "T3": {
+        "session": 1,
+        "start_s": 3.333333
+      },
+      "T4": {
+        "session": 1,
+        "start_s": 72.333333
+      }
+    },
+    "completed": [],
+    "durations_s": {
+      "BAR": {
+        "empty": 11.3,
+        "occupied": 3.0,
+        "unobserved": 60.3
+      },
+      "T1": {
+        "empty": 14.3,
+        "unobserved": 60.3
+      },
+      "T2": {
+        "away": 7.3,
+        "empty": 3.0,
+        "occupied": 4.0,
+        "unobserved": 60.3
+      },
+      "T3": {
+        "empty": 3.3,
+        "occupied": 11.0,
+        "unobserved": 60.3
+      },
+      "T4": {
+        "empty": 12.0,
+        "occupied": 2.3,
+        "unobserved": 60.3
+      }
+    }
+  },
+  "unobserved_s_after_restart": {
+    "BAR": 60.3,
+    "T1": 60.3,
+    "T2": 60.3,
+    "T3": 60.3,
+    "T4": 60.3
+  }
+}
