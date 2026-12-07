@@ -1,0 +1,356 @@
+{
+  "generated_at": "2026-12-07T18:03:07+00:00",
+  "timer_scale": 0.1,
+  "clips": [
+    {
+      "clip": "mixkit_4385-1080",
+      "camera": "cam01",
+      "frames": 45,
+      "continuous": {
+        "events": 9,
+        "rows": {
+          "occupancy_events": 5,
+          "count_events": 4,
+          "occupancy_sessions": 4
+        },
+        "timelines_match": true,
+        "sessions": 4,
+        "sessions_match_count": true,
+        "session_rows": [
+          [
+            "T2",
+            "2026-12-07T12:00:03.000000+00:00",
+            null,
+            "open",
+            2,
+            2.0,
+            0.0,
+            0.0
+          ],
+          [
+            "T3",
+            "2026-12-07T12:00:03.333333+00:00",
+            null,
+            "open",
+            2,
+            2.0,
+            0.0,
+            0.0
+          ],
+          [
+            "BAR",
+            "2026-12-07T12:00:11.666667+00:00",
+            null,
+            "open",
+            1,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            "T4",
+            "2026-12-07T12:00:12.333333+00:00",
+            null,
+            "open",
+            3,
+            3.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "replayed_events_added": 0,
+        "rows_unchanged_after_replay": true,
+        "consistency": {
+          "ok": true,
+          "errors": 0,
+          "warnings": 0,
+          "checked": {
+            "transitions": 5,
+            "sessions": 4,
+            "count_changes": 4,
+            "cameras": 1
+          },
+          "findings": []
+        },
+        "writer": {
+          "writes": 34,
+          "failures": 0,
+          "job_ms_p50": 0.06,
+          "job_ms_max": 1.029
+        },
+        "handover_us_p50": 1.9,
+        "handover_us_max": 3.5,
+        "pipeline_wall_s": 0.01
+      },
+      "resume": {
+        "restart_at_s": 7.0,
+        "gap_s": 60.0,
+        "abandoned_sessions": 0,
+        "unobserved_s": {
+          "BAR": 60.3,
+          "T1": 60.3,
+          "T2": 60.3,
+          "T3": 60.3,
+          "T4": 60.3
+        },
+        "sessions": [
+          {
+            "table": "T2",
+            "start_s": 3.0,
+            "status": "open",
+            "unobserved_s": 60.3
+          },
+          {
+            "table": "T3",
+            "start_s": 3.33,
+            "status": "open",
+            "unobserved_s": 60.3
+          },
+          {
+            "table": "BAR",
+            "start_s": 71.67,
+            "status": "open",
+            "unobserved_s": 0.0
+          },
+          {
+            "table": "T4",
+            "start_s": 72.33,
+            "status": "open",
+            "unobserved_s": 0.0
+          }
+        ],
+        "consistency": {
+          "ok": true,
+          "errors": 0,
+          "warnings": 0,
+          "checked": {
+            "transitions": 15,
+            "sessions": 4,
+            "count_changes": 5,
+            "cameras": 1
+          },
+          "findings": []
+        }
+      },
+      "crash": {
+        "restart_at_s": 7.0,
+        "gap_s": 60.0,
+        "abandoned_sessions": 2,
+        "unobserved_s": {
+          "BAR": 60.0,
+          "T1": 60.0,
+          "T2": 60.0,
+          "T3": 60.0,
+          "T4": 60.0
+        },
+        "sessions": [
+          {
+            "table": "T2",
+            "start_s": 3.0,
+            "status": "abandoned",
+            "unobserved_s": 0.0
+          },
+          {
+            "table": "T3",
+            "start_s": 3.33,
+            "status": "abandoned",
+            "unobserved_s": 0.0
+          },
+          {
+            "table": "T3",
+            "start_s": 67.33,
+            "status": "open",
+            "unobserved_s": 0.0
+          },
+          {
+            "table": "BAR",
+            "start_s": 71.67,
+            "status": "open",
+            "unobserved_s": 0.0
+          },
+          {
+            "table": "T4",
+            "start_s": 72.33,
+            "status": "open",
+            "unobserved_s": 0.0
+          }
+        ],
+        "consistency": {
+          "ok": true,
+          "errors": 0,
+          "warnings": 1,
+          "checked": {
+            "transitions": 5,
+            "sessions": 5,
+            "count_changes": 5,
+            "cameras": 1
+          },
+          "findings": [
+            {
+              "check": "run",
+              "severity": "warning",
+              "detail": "cam01: run run1 stopped without ending (last seen 2026-12-07T12:00:07.000000+00:00); its open time after that counts as unobserved"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "clip": "mixkit_12933-720",
+      "camera": "stock_12933",
+      "frames": 32,
+      "continuous": {
+        "events": 2,
+        "rows": {
+          "occupancy_events": 1,
+          "count_events": 1,
+          "occupancy_sessions": 1
+        },
+        "timelines_match": true,
+        "sessions": 1,
+        "sessions_match_count": true,
+        "session_rows": [
+          [
+            "T1",
+            "2026-12-07T12:00:03.003000+00:00",
+            null,
+            "open",
+            2,
+            2.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "replayed_events_added": 0,
+        "rows_unchanged_after_replay": true,
+        "consistency": {
+          "ok": true,
+          "errors": 0,
+          "warnings": 0,
+          "checked": {
+            "transitions": 1,
+            "sessions": 1,
+            "count_changes": 1,
+            "cameras": 1
+          },
+          "findings": []
+        },
+        "writer": {
+          "writes": 24,
+          "failures": 0,
+          "job_ms_p50": 0.062,
+          "job_ms_max": 0.468
+        },
+        "handover_us_p50": 2.05,
+        "handover_us_max": 2.5,
+        "pipeline_wall_s": 0.0
+      },
+      "resume": {
+        "restart_at_s": 5.0,
+        "gap_s": 60.0,
+        "abandoned_sessions": 0,
+        "unobserved_s": {
+          "T1": 60.3
+        },
+        "sessions": [
+          {
+            "table": "T1",
+            "start_s": 3.0,
+            "status": "open",
+            "unobserved_s": 60.3
+          }
+        ],
+        "consistency": {
+          "ok": true,
+          "errors": 0,
+          "warnings": 0,
+          "checked": {
+            "transitions": 3,
+            "sessions": 1,
+            "count_changes": 1,
+            "cameras": 1
+          },
+          "findings": []
+        }
+      },
+      "crash": {
+        "restart_at_s": 5.0,
+        "gap_s": 60.0,
+        "abandoned_sessions": 1,
+        "unobserved_s": {
+          "T1": 60.0
+        },
+        "sessions": [
+          {
+            "table": "T1",
+            "start_s": 3.0,
+            "status": "abandoned",
+            "unobserved_s": 0.0
+          },
+          {
+            "table": "T1",
+            "start_s": 65.34,
+            "status": "open",
+            "unobserved_s": 0.0
+          }
+        ],
+        "consistency": {
+          "ok": true,
+          "errors": 0,
+          "warnings": 1,
+          "checked": {
+            "transitions": 2,
+            "sessions": 2,
+            "count_changes": 2,
+            "cameras": 1
+          },
+          "findings": [
+            {
+              "check": "run",
+              "severity": "warning",
+              "detail": "stock_12933: run run1 stopped without ending (last seen 2026-12-07T12:00:05.005000+00:00); its open time after that counts as unobserved"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "load": {
+    "tables": 20,
+    "hours": 2.0,
+    "observations": 144000,
+    "events": 202,
+    "rows": {
+      "occupancy_events": 108,
+      "count_events": 68,
+      "occupancy_sessions": 42
+    },
+    "completed_sessions": 26,
+    "pipeline_s": 1.4,
+    "handover_us_p50": 2.8,
+    "handover_us_max": 226.0,
+    "writer": {
+      "writes": 447,
+      "failures": 0,
+      "job_ms_p50": 0.301,
+      "job_ms_p99": 76.44,
+      "job_ms_max": 155.09
+    },
+    "hourly_metrics_s": 0.004,
+    "mean_utilisation": 0.457,
+    "consistency_s": 0.002,
+    "consistency": {
+      "ok": true,
+      "errors": 0,
+      "warnings": 0,
+      "checked": {
+        "transitions": 108,
+        "sessions": 42,
+        "count_changes": 68,
+        "cameras": 1
+      },
+      "findings": []
+    },
+    "db_kb": 168.0
+  }
+}

@@ -23,6 +23,39 @@ from restaurant_ai.core.files import atomic_write_text
 SNAPSHOT_VERSION = 1
 
 
+def build_snapshot(
+    *,
+    camera_id: str,
+    layout_hash: str,
+    taken_at: datetime,
+    tables: dict[str, Any],
+    sessions: dict[str, Any],
+    tabletop_baselines: dict[str, dict[str, int]] | None = None,
+) -> dict[str, Any]:
+    """The snapshot as a JSON-ready dict (stored in a file, or in the database: 3.1)."""
+    return {
+        "version": SNAPSHOT_VERSION,
+        "camera_id": camera_id,
+        "layout_hash": layout_hash,
+        "taken_at": taken_at.isoformat(),
+        "tables": tables,
+        "sessions": sessions,
+        "tabletop_baselines": tabletop_baselines or {},
+    }
+
+
+def usable_snapshot(data: object, *, camera_id: str, layout_hash: str) -> dict[str, Any] | None:
+    """``data`` if it is a snapshot of this version, camera and layout, else ``None``."""
+    if (
+        not isinstance(data, dict)
+        or data.get("version") != SNAPSHOT_VERSION
+        or data.get("camera_id") != camera_id
+        or data.get("layout_hash") != layout_hash
+    ):
+        return None
+    return data
+
+
 def save_snapshot(
     path: Path,
     *,
@@ -33,15 +66,10 @@ def save_snapshot(
     sessions: dict[str, Any],
     tabletop_baselines: dict[str, dict[str, int]] | None = None,
 ) -> None:
-    data = {
-        "version": SNAPSHOT_VERSION,
-        "camera_id": camera_id,
-        "layout_hash": layout_hash,
-        "taken_at": taken_at.isoformat(),
-        "tables": tables,
-        "sessions": sessions,
-        "tabletop_baselines": tabletop_baselines or {},
-    }
+    data = build_snapshot(
+        camera_id=camera_id, layout_hash=layout_hash, taken_at=taken_at, tables=tables,
+        sessions=sessions, tabletop_baselines=tabletop_baselines,
+    )  # fmt: skip
     atomic_write_text(path, json.dumps(data, indent=1) + "\n")
 
 
@@ -50,13 +78,7 @@ def load_snapshot(path: Path, *, camera_id: str, layout_hash: str) -> dict[str, 
     if not path.is_file():
         return None
     try:
-        data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return None
-    if (
-        data.get("version") != SNAPSHOT_VERSION
-        or data.get("camera_id") != camera_id
-        or data.get("layout_hash") != layout_hash
-    ):
-        return None
-    return data
+    return usable_snapshot(data, camera_id=camera_id, layout_hash=layout_hash)

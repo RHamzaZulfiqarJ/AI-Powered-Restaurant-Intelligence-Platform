@@ -1,0 +1,55 @@
+"""Opening the database (Module 3.1)."""
+
+from __future__ import annotations
+
+import sqlite3
+from datetime import UTC, datetime
+from pathlib import Path
+
+from restaurant_ai.database.schema import migrate
+
+MEMORY = ":memory:"
+
+
+def connect(path: Path | str) -> sqlite3.Connection:
+    """Open (and create or migrate) the database.
+
+    WAL journal: readers (the API) never block the writer, and a crash loses at most
+    the transaction in progress. ``synchronous=NORMAL`` is durable across process
+    crashes in WAL mode (a power cut can lose the last commits, not corrupt the file).
+    """
+    if str(path) != MEMORY:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(path), timeout=10.0, isolation_level=None)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 10000")
+    if str(path) != MEMORY:
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA synchronous = NORMAL")
+    migrate(conn)
+    return conn
+
+
+def ts(moment: datetime) -> str:
+    """Fixed-width UTC text: text order is time order. Naive datetimes are refused."""
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError(f"naive datetime {moment!r}: all stored times must be timezone-aware")
+    return moment.astimezone(UTC).isoformat(timespec="microseconds")
+
+
+def ts_text(value: str) -> str:
+    """Normalise an ISO timestamp string from an event dict."""
+    return ts(datetime.fromisoformat(value))
+
+
+def ts_or_none(value: str | None) -> str | None:
+    return None if value is None else ts_text(value)
+
+
+def parse(value: str) -> datetime:
+    return datetime.fromisoformat(value)
+
+
+def parse_or_none(value: str | None) -> datetime | None:
+    return None if value is None else datetime.fromisoformat(value)

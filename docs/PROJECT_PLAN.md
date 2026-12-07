@@ -998,7 +998,9 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 2.8 Locked occupancy count | **Completed** (logic + scenario and stock-clip evaluation) — [report](../reports/module_reports/2.8_locked_count.md) |
 | 2.9 Tabletop analysis & needs cleaning | **Completed** (stock footage; learned table setting; reference difference measured, off) — [report](../reports/module_reports/2.9_tabletop.md) |
 | 2.10 Timers & session history | **Completed** (stock footage; restart and disconnect tested, incl. live restart) — [report](../reports/module_reports/2.10_timers_history.md) |
-| 3.1 – 3.9 | Pending |
+| Phase 2 report | **Approved 2026-12-07** — [report](../reports/phase_reports/phase2_report.md) |
+| 3.1 Database layer | **Completed** (stock footage; restart verified in the live pipeline) — [report](../reports/module_reports/3.1_database.md) |
+| 3.2 – 3.9 | Pending |
 | Phase 4 items | Future |
 
 **Next step after approval:** Module 1.1 — Environment Setup.

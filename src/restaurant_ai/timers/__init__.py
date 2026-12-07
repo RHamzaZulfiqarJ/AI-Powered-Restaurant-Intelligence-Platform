@@ -9,7 +9,12 @@ from restaurant_ai.timers.events import (
     transition_event,
 )
 from restaurant_ai.timers.sessions import Session, SessionTracker
-from restaurant_ai.timers.snapshot import load_snapshot, save_snapshot
+from restaurant_ai.timers.snapshot import (
+    build_snapshot,
+    load_snapshot,
+    save_snapshot,
+    usable_snapshot,
+)
 from restaurant_ai.timers.timeline import UNOBSERVED, TableTimeline, split_by_day, timelines
 
 __all__ = [
@@ -19,6 +24,7 @@ __all__ = [
     "Session",
     "SessionTracker",
     "TableTimeline",
+    "build_snapshot",
     "count_event",
     "load_snapshot",
     "read_events",
@@ -27,4 +33,5 @@ __all__ = [
     "split_by_day",
     "timelines",
     "transition_event",
+    "usable_snapshot",
 ]

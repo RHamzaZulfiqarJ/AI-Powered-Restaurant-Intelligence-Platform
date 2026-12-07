@@ -1,5 +1,5 @@
-"""Modules 1.4 to 2.10 — detection, counting, capacity, tracking, posture, staff, seats,
-table states, locked counts, tabletops, timers and session history.
+"""Modules 1.4 to 3.1 — detection, counting, capacity, tracking, posture, staff, seats,
+table states, locked counts, tabletops, timers, session history and the history database.
 
 Produces an annotated video (smoothed count in the header, capacity badge top-right,
 per person "#id sit|stand|?", "S <seconds>" while stationary and "[staff]" /
@@ -26,10 +26,12 @@ import json
 import logging
 import statistics
 import time
+import uuid
 from collections import Counter
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -45,6 +47,7 @@ from restaurant_ai.camera.types import Frame
 from restaurant_ai.core.bootstrap import init_process
 from restaurant_ai.core.paths import data_dir
 from restaurant_ai.core.venue import load_venue_settings
+from restaurant_ai.database import DatabaseWriter, check_consistency, refresh_hourly_metrics
 from restaurant_ai.detection.config import load_models_config
 from restaurant_ai.detection.dedup import load_dedup_config, remove_duplicates
 from restaurant_ai.detection.records import DetectionLogWriter, DetectionRecord
@@ -59,19 +62,83 @@ from restaurant_ai.occupancy.tabletop import TabletopAnalyzer, load_tabletop_con
 from restaurant_ai.posture import Posture, load_posture_config
 from restaurant_ai.state import CountChange, TableMonitor, Transition, load_table_states_config
 from restaurant_ai.table_mapping import find_layout, load_layout
+from restaurant_ai.table_mapping.model import CameraLayout
 from restaurant_ai.timers import (
     JsonlEventLog,
     SessionTracker,
     TableTimeline,
+    build_snapshot,
     count_event,
-    load_snapshot,
-    save_snapshot,
     session_event,
     transition_event,
 )
 from restaurant_ai.tracking import load_tracking_config
 
 logger = logging.getLogger("run_detection")
+
+
+def open_history(
+    path: Path,
+    camera_id: str,
+    timezone: str,
+    layout: CameraLayout,
+    at: datetime,
+    resume: bool,
+) -> tuple[DatabaseWriter, int, dict[str, Any] | None]:
+    """Open the history database, register the camera and layout version, and load
+    the latest usable snapshot if resuming (3.1)."""
+    db = DatabaseWriter(path)
+    db.call(lambda r: r.register_camera(camera_id, timezone=timezone))
+    version = db.call(lambda r: r.register_layout(layout, at, camera_id=camera_id))
+    layout_hash = layout.content_hash()
+    snap = db.call(lambda r: r.latest_snapshot(camera_id, layout_hash)) if resume else None
+    return db, version, snap
+
+
+def begin_run(
+    db: DatabaseWriter,
+    run_id: str,
+    camera_id: str,
+    at: datetime,
+    version: int,
+    resumed_from: str | None,
+    sessions: SessionTracker,
+) -> int:
+    """Record the run; sessions left open by an earlier run and not resumed now are
+    marked abandoned (returns how many). Later events are tagged with run and layout."""
+    keep = [(t, s.start) for t, s in sessions.open_sessions().items()]
+    abandoned = db.call(lambda r: r.abandon_open_sessions(camera_id, at, keep=keep))
+    resumed_at = datetime.fromisoformat(resumed_from) if resumed_from else None
+    db.call(
+        lambda r: r.start_run(
+            run_id, camera_id, at, resumed_from=resumed_at, config_version_id=version
+        )
+    )
+    db.run_id, db.config_version_id = run_id, version
+    return abandoned
+
+
+def save_state(
+    db: DatabaseWriter,
+    camera_id: str,
+    layout_hash: str,
+    monitor: TableMonitor,
+    sessions: SessionTracker,
+    tabletop: TabletopAnalyzer | None,
+    at: datetime,
+) -> None:
+    """Snapshot, sessions in progress and heartbeat, written in the background (3.1)."""
+    snapshot = build_snapshot(
+        camera_id=camera_id, layout_hash=layout_hash, taken_at=at,
+        tables=monitor.snapshot(), sessions=sessions.snapshot(),
+        tabletop_baselines=tabletop.baselines() if tabletop else None,
+    )  # fmt: skip
+    open_now = list(sessions.open_sessions(at).values())
+    run_id = db.run_id
+    assert run_id is not None
+    db.defer(lambda r: r.save_snapshot(snapshot))
+    db.defer(lambda r: r.upsert_open_sessions(camera_id, open_now, at))
+    db.defer(lambda r: r.touch_run(run_id, at))
 
 
 def live_frames(camera_id: str, seconds: float) -> Iterator[Frame]:
@@ -177,7 +244,12 @@ def main() -> int:
     parser.add_argument(
         "--resume",
         action="store_true",
-        help="Restore table states and open sessions from <out-dir>/snapshot.json (restart test)",
+        help="Restore table states and open sessions from the latest snapshot in the database",
+    )
+    parser.add_argument(
+        "--db",
+        type=Path,
+        help="History database (default: <out-dir>/history.sqlite). Kept across runs",
     )
     args = parser.parse_args()
     if args.capacity is not None and args.capacity <= 0:
@@ -242,10 +314,15 @@ def main() -> int:
     resumed_from: str | None = None
     restored_baselines: dict[str, dict[str, int]] = {}
     events_path = out_dir / "events.jsonl"
-    snapshot_path = out_dir / "snapshot.json"
+    db_path: Path = args.db or out_dir / "history.sqlite"
     if not args.resume:
-        events_path.unlink(missing_ok=True)  # a fresh run starts a fresh history
+        events_path.unlink(missing_ok=True)  # the JSONL log covers one run (or a resumed pair)
     event_log: JsonlEventLog | None = None
+    db: DatabaseWriter | None = None  # Module 3.1: persistent history
+    run_id = uuid.uuid4().hex
+    abandoned_sessions = 0
+    db_stats: dict[str, object] = {}
+    consistency: dict[str, object] | None = None
     last_tabletop_check: datetime | None = None
     tabletop_checks = 0
     tabletop_items: Counter[str] = Counter()  # checks with items, per table
@@ -283,7 +360,8 @@ def main() -> int:
             sum(len(t.seats) for t in layout.tables),
             layout.content_hash()[:12],
         )
-    capacity_settings = load_venue_settings().capacity
+    venue = load_venue_settings()
+    capacity_settings = venue.capacity
     capacity, capacity_source = resolve_capacity(
         camera_id, capacity_settings, layout, override=args.capacity
     )
@@ -335,14 +413,9 @@ def main() -> int:
                         )
                         event_log = JsonlEventLog(events_path)
                         timeline_start = frame.timestamp
-                        snap = (
-                            load_snapshot(
-                                snapshot_path,
-                                camera_id=camera_id,
-                                layout_hash=layout.content_hash(),
-                            )
-                            if args.resume
-                            else None
+                        first_at, layout_hash = frame.timestamp, layout.content_hash()
+                        db, version, snap = open_history(
+                            db_path, camera_id, venue.timezone, layout, first_at, args.resume
                         )
                         if snap is not None:
                             monitor.restore(snap["tables"])
@@ -352,7 +425,10 @@ def main() -> int:
                             timeline_start = datetime.fromisoformat(resumed_from)
                             logger.info("Resumed from snapshot taken at %s", resumed_from)
                         elif args.resume:
-                            logger.warning("No usable snapshot in %s: starting fresh", out_dir)
+                            logger.warning("No usable snapshot in %s: starting fresh", db_path)
+                        abandoned_sessions = begin_run(
+                            db, run_id, camera_id, first_at, version, resumed_from, sessions
+                        )
                         table_timelines = {
                             tid: TableTimeline(tid, timeline_start, initial=m.state)
                             for tid, m in monitor.machines.items()
@@ -389,27 +465,31 @@ def main() -> int:
                         for t, c in checks.items():
                             table_items[t] = c.observation.has_items
                             tabletop_items[t] += int(bool(c.observation.has_items))
-                    assert event_log is not None
+                    assert event_log is not None and db is not None
+                    stores = (event_log, db)
                     for tr in new_transitions:
                         table_timelines[tr.table_id].add(tr)
-                        event_log.append(transition_event(camera_id, tr))
+                        for store in stores:
+                            store.append(transition_event(camera_id, tr))
                         for done in sessions.on_transition(tr):
-                            event_log.append(session_event(camera_id, done, frame.timestamp))
+                            for store in stores:
+                                store.append(session_event(camera_id, done, frame.timestamp))
                     for change in new_counts:
                         sessions.on_count(change)
-                        event_log.append(count_event(camera_id, change))
+                        for store in stores:
+                            store.append(count_event(camera_id, change))
                     if last_snapshot is None or (
                         (frame.timestamp - last_snapshot).total_seconds() >= snapshot_interval
                     ):
                         last_snapshot = frame.timestamp
-                        save_snapshot(
-                            snapshot_path,
-                            camera_id=camera_id,
-                            layout_hash=layout.content_hash(),
-                            taken_at=frame.timestamp,
-                            tables=monitor.snapshot(),
-                            sessions=sessions.snapshot(),
-                            tabletop_baselines=tabletop.baselines() if tabletop else None,
+                        save_state(
+                            db,
+                            camera_id,
+                            layout_hash,
+                            monitor,
+                            sessions,
+                            tabletop,
+                            frame.timestamp,
                         )
                     last_frame_at = frame.timestamp
                     for tid, table_state in monitor.states().items():
@@ -510,16 +590,35 @@ def main() -> int:
             if object_detector is not None:
                 object_detector.close()
             detector.close()
-            if monitor is not None and layout is not None and last_frame_at is not None:
-                save_snapshot(  # final state: a later --resume continues from here
-                    snapshot_path,
-                    camera_id=camera_id,
-                    layout_hash=layout.content_hash(),
-                    taken_at=last_frame_at,
-                    tables=monitor.snapshot(),
-                    sessions=sessions.snapshot(),
-                    tabletop_baselines=tabletop.baselines() if tabletop else None,
+            if (
+                db is not None
+                and monitor is not None
+                and layout is not None
+                and last_frame_at is not None
+            ):
+                # final state: a later --resume continues from here
+                save_state(
+                    db,
+                    camera_id,
+                    layout.content_hash(),
+                    monitor,
+                    sessions,
+                    tabletop,
+                    last_frame_at,
                 )
+                end_at, hour_from = last_frame_at, started_at or last_frame_at
+                db.defer(lambda r: r.end_run(run_id, end_at))
+                db.defer(lambda r: refresh_hourly_metrics(r, camera_id, hour_from, end_at))
+                consistency = db.call(lambda r: check_consistency(r, now=end_at)).as_dict()
+            if db is not None:
+                db_stats = {
+                    "writes": db.written,
+                    "failures": db.failures,
+                    "last_error": db.last_error,
+                    "job_ms_p50": round(statistics.median(db.job_ms), 3) if db.job_ms else None,
+                    "job_ms_max": round(max(db.job_ms), 3) if db.job_ms else None,
+                }
+                db.close()
             if event_log is not None:
                 event_log.close()
     wall_s = time.perf_counter() - started
@@ -622,7 +721,13 @@ def main() -> int:
                 if last_frame_at
                 else {},
                 "events": str(events_path),
-                "snapshot": str(snapshot_path),
+            },
+            "database": {  # Module 3.1
+                "path": str(db_path),
+                "run_id": run_id if db_stats else None,
+                "abandoned_open_sessions": abandoned_sessions,
+                **db_stats,
+                "consistency": consistency,
             },
             "tabletop": {  # Module 2.9
                 "model": object_detector.name if object_detector else None,
