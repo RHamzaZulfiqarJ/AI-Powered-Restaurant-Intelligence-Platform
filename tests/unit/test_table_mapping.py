@@ -230,6 +230,14 @@ def test_overlay_draws_seats_in_type_colour() -> None:
     custom = np.zeros_like(image)
     draw_layout(custom, layout, seat_colors={"T1-S1": (0, 0, 255)}, show_labels=False)
     assert custom[540, 700, 2] > custom[540, 700, 0]
+    # table state colour on the outline (top edge of the table at y = 0.4)
+    state = np.zeros_like(image)
+    draw_layout(state, layout, table_colors={"T1": (0, 255, 0)}, show_labels=False)
+    edge = state[432, 900]
+    assert edge[1] == 255 and edge[0] == 0 and edge[2] == 0
+    labelled = np.zeros_like(image)
+    draw_layout(labelled, layout, table_text={"T1": "T1 occupied 2"})
+    assert labelled.any()
 
 
 # ------------------------------------------------------------------------- editor

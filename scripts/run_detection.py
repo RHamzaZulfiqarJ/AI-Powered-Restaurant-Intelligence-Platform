@@ -1,9 +1,9 @@
-"""Modules 1.4 to 2.6 — detection, counting, capacity, tracking, posture, staff, seats.
+"""Modules 1.4 to 2.7 — detection, counting, capacity, tracking, posture, staff, seats, states.
 
 Produces an annotated video (smoothed count in the header, capacity badge top-right,
 per person "#id sit|stand|?", "S <seconds>" while stationary and "[staff]" /
 "[walkway]" / "[ignore]" when excluded by the staff filter, "@<seat>" when seated;
-occupied seats tinted with --show-layout), a per-frame
+occupied seats tinted and each table's state shown with --show-layout), a per-frame
 detection log (JSON Lines) and a summary.
 
 Faces are anonymised in the output video by default.
@@ -53,7 +53,9 @@ from restaurant_ai.occupancy.association import load_association_config
 from restaurant_ai.occupancy.counting import count_people, load_counting_config
 from restaurant_ai.occupancy.pipeline import PersonPipeline, PersonState
 from restaurant_ai.occupancy.staff_filter import Exclusion, load_staff_filter_config
+from restaurant_ai.occupancy.states import TableState
 from restaurant_ai.posture import Posture, load_posture_config
+from restaurant_ai.state import TableMonitor, Transition, load_table_states_config
 from restaurant_ai.table_mapping import find_layout, load_layout
 from restaurant_ai.tracking import load_tracking_config
 
@@ -71,6 +73,14 @@ def live_frames(camera_id: str, seconds: float) -> Iterator[Frame]:
 
 
 OCCUPIED_SEAT = (0, 0, 230)  # BGR red
+STATE_COLORS = {  # BGR, table outline per state (Module 2.7)
+    TableState.EMPTY: (60, 200, 60),
+    TableState.OCCUPIED: (0, 0, 230),
+    TableState.AWAY: (0, 160, 255),
+    TableState.NEEDS_CLEANING: (200, 60, 200),
+    TableState.UNKNOWN: (160, 160, 160),
+    TableState.NEEDS_VERIFICATION: (0, 230, 255),
+}
 POSTURE_TEXT = {Posture.SITTING: "sit", Posture.STANDING: "stand", Posture.UNKNOWN: "?"}
 ZONE_TEXT = {
     Exclusion.STAFF: "staff",
@@ -136,6 +146,12 @@ def main() -> int:
     )
     parser.add_argument("--layout", type=Path, help="Layout file (default: the camera's layout)")
     parser.add_argument("--show-layout", action="store_true", help="Draw the layout on the video")
+    parser.add_argument(
+        "--state-timer-scale",
+        type=float,
+        default=1.0,
+        help="Scale the table-state timers (e.g. 0.1 to see transitions in short stock clips)",
+    )
     args = parser.parse_args()
     if args.capacity is not None and args.capacity <= 0:
         parser.error("--capacity must be > 0")
@@ -177,6 +193,11 @@ def main() -> int:
     posture_config = load_posture_config()
     staff_config = load_staff_filter_config()
     association_config = load_association_config()
+    state_timers = load_table_states_config().for_camera(camera_id).scaled(args.state_timer_scale)
+    monitor: TableMonitor | None = None
+    transitions: list[Transition] = []
+    state_frames: dict[str, Counter[str]] = {}
+    started_at: datetime | None = None  # timestamp of the first frame
     table_seated: dict[str, list[int]] = {}
     seated_obs = unassigned_obs = ambiguous_obs = 0
     pipeline: PersonPipeline | None = None  # created on the first frame (needs the image size)
@@ -219,6 +240,7 @@ def main() -> int:
     with DetectionLogWriter(out_dir / "detections.jsonl") as log:
         try:
             for frame in frames:
+                started_at = started_at or frame.timestamp
                 t0 = time.perf_counter()
                 result = detector.predict(frame.image)
                 t1 = time.perf_counter()
@@ -242,6 +264,12 @@ def main() -> int:
                 frame_result = pipeline.update(frame.timestamp, people, image=frame.image)
                 states = frame_result.people
                 association = frame_result.association
+                if layout is not None:
+                    if monitor is None:
+                        monitor = TableMonitor(layout, state_timers, start=frame.timestamp)
+                    transitions += monitor.update(frame.timestamp, association)
+                    for tid, table_state in monitor.states().items():
+                        state_frames.setdefault(tid, Counter())[table_state.value] += 1
                 if association is not None:
                     for table_id, tc in association.tables.items():
                         table_seated.setdefault(table_id, []).append(tc.seated)
@@ -302,8 +330,21 @@ def main() -> int:
                         if association
                         else {}
                     )
+                    table_states = monitor.states() if monitor else {}
+                    seated_now = (
+                        {t: c.seated for t, c in association.tables.items()} if association else {}
+                    )
                     # after anonymisation: never un-blurs faces
-                    draw_layout(image, layout, seat_colors=occupied)
+                    draw_layout(
+                        image,
+                        layout,
+                        seat_colors=occupied,
+                        table_colors={t: STATE_COLORS[s] for t, s in table_states.items()},
+                        table_text={
+                            t: f"{t} {s.value} {seated_now.get(t, 0)}"
+                            for t, s in table_states.items()
+                        },
+                    )
                 annotate_ms.append((time.perf_counter() - t1) * 1000)
                 if sink is None:
                     sink = VideoSink(
@@ -378,6 +419,24 @@ def main() -> int:
             },
         }
         if layout is not None
+        else None,
+        "table_states": {  # Module 2.7; None without a layout
+            "timer_scale": args.state_timer_scale,
+            "timers": state_timers.model_dump(),
+            "frames_by_state": {t: dict(c) for t, c in sorted(state_frames.items())},
+            "transitions": [
+                {
+                    "table": tr.table_id,
+                    "at_s": round((tr.timestamp - started_at).total_seconds(), 2),
+                    "from": tr.from_state.value,
+                    "to": tr.to_state.value,
+                    "reason": tr.reason,
+                    "session": tr.session_id,
+                }
+                for tr in transitions
+            ],
+        }
+        if layout is not None and started_at is not None
         else None,
         "staff_filter": {  # shares of tracked observations
             "eligible_share": round(eligible_obs / tracked_obs, 3) if tracked_obs else None,

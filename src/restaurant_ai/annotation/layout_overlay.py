@@ -67,9 +67,12 @@ def draw_layout(
     *,
     seat_colors: Mapping[str, Color] | None = None,
     show_labels: bool = True,
+    table_colors: Mapping[str, Color] | None = None,
+    table_text: Mapping[str, str] | None = None,
 ) -> None:
     """Draw ``layout`` **in place**. ``seat_colors`` overrides colours per seat id
-    (later used to show occupied seats)."""
+    (occupied seats); ``table_colors`` / ``table_text`` override a table's outline
+    colour and label (table states)."""
     scale = AnnotationStyle.scale_for(image)
     thick = max(1, round(2 * scale))
     for zone in layout.zones:
@@ -79,7 +82,8 @@ def draw_layout(
         if show_labels:
             _label(image, zone.label or zone.kind.value, zone.polygon, color, scale)
     for table in layout.tables:
-        _outline(image, table.polygon, TABLE_COLOR, thick)
+        table_color = (table_colors or {}).get(table.id, TABLE_COLOR)
+        _outline(image, table.polygon, table_color, thick)
         if table.tabletop is not None:
             _outline(image, table.tabletop, TABLETOP_COLOR, max(1, thick // 2))
         for seat in table.seats:
@@ -89,5 +93,6 @@ def draw_layout(
             if show_labels:
                 _label(image, seat.id, seat.polygon, color, scale * 0.8)
         if show_labels:
-            text = f"{table.label or table.id} ({table.effective_capacity})"
-            _label(image, text, table.polygon, TABLE_COLOR, scale)
+            default = f"{table.label or table.id} ({table.effective_capacity})"
+            text = (table_text or {}).get(table.id, default)
+            _label(image, text, table.polygon, table_color, scale)
