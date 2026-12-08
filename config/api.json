@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "host": "127.0.0.1",
+  "port": 8000,
+  "start_pipeline": true,
+  "cameras": null,
+  "default_limit": 500,
+  "max_limit": 5000,
+  "notes": "REST API (Module 3.3). Binds to this machine only by default; set host to 0.0.0.0 to serve the local network. There is no authentication in the MVP (plan §14): never expose the port to the internet."
+}

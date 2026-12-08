@@ -4,59 +4,29 @@ from __future__ import annotations
 
 import threading
 import time
-from collections.abc import Iterator
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 
-import cv2
-import numpy as np
 import pytest
 
 from restaurant_ai.annotation.privacy import PrivacyFilter
-from restaurant_ai.camera.config import CameraConfig, FileSourceConfig, ReconnectPolicy
 from restaurant_ai.camera.sources import build_source
-from restaurant_ai.camera.types import Frame, Image
 from restaurant_ai.database import Repository, check_consistency
-from restaurant_ai.detection.types import (
-    BoundingBox,
-    Detection,
-    DetectionResult,
-    InferenceTiming,
-)
 from restaurant_ai.occupancy.states import TableState
-from restaurant_ai.pipeline.config import ServiceConfig
 from restaurant_ai.pipeline.engine import CameraEngine, FrameOutput
 from restaurant_ai.pipeline.memory import MemoryWatch
 from restaurant_ai.pipeline.service import CameraService, FrameBuffer, ServiceStatus
 from restaurant_ai.table_mapping import load_layout
 from restaurant_ai.table_mapping.io import layout_path
 from restaurant_ai.table_mapping.model import CameraLayout
-
-W, H, FPS = 320, 180, 10
-T0 = datetime(2026, 12, 7, 18, 0, tzinfo=UTC)
-
-
-class SeatedGuest:
-    """Fake detector: one person on table T1's booth seat (cam01) while ``present``."""
-
-    name = "fake"
-
-    def __init__(self) -> None:
-        self.present = True
-        self.calls = 0
-        self.fail_next = False
-
-    def predict(self, frame: Image) -> DetectionResult:
-        self.calls += 1
-        if self.fail_next:
-            self.fail_next = False
-            raise RuntimeError("detector glitch")
-        h, w = frame.shape[:2]
-        people: tuple[Detection, ...] = ()
-        if self.present:  # anchor 60 % down the box: (0.70, 0.33), inside T1-B1
-            box = BoundingBox(0.67 * w, 0.21 * h, 0.73 * w, 0.41 * h)
-            people = (Detection(0, "person", 0.9, box),)
-        return DetectionResult(people, w, h, InferenceTiming(0, 1, 0), "fake")
+from tests.unit.service_fakes import (
+    T0,
+    SeatedGuest,
+    camera,
+    frames,
+    service_config,
+    write_video,
+)
 
 
 @pytest.fixture
@@ -66,49 +36,7 @@ def layout() -> CameraLayout:
 
 @pytest.fixture
 def video(tmp_path: Path) -> Path:
-    path = tmp_path / "clip.avi"
-    writer = cv2.VideoWriter(str(path), cv2.VideoWriter.fourcc(*"MJPG"), FPS, (W, H))
-    assert writer.isOpened()
-    for i in range(FPS * 12):  # 12 s
-        image = np.full((H, W, 3), 40 + (i % 50), np.uint8)
-        writer.write(image)
-    writer.release()
-    return path
-
-
-def camera(video: Path, *, speed: float = 4.0, loop: bool = False) -> CameraConfig:
-    return CameraConfig(
-        camera_id="cam01",
-        branch_id="b1",
-        name="test",
-        source=FileSourceConfig(path=str(video), loop=loop, speed=speed, start_time=T0),
-        processing_fps=3.0,
-        reconnect=ReconnectPolicy(max_attempts=1),
-    )
-
-
-def service_config(tmp_path: Path, **kw: object) -> ServiceConfig:
-    defaults: dict[str, object] = {
-        "version": 1,
-        "database": str(tmp_path / "db.sqlite"),
-        "health_interval_s": 0.2,
-        "metrics_interval_s": 0.5,
-        "check_interval_s": 0.3,
-        "warmup_s": 0.0,
-        "no_frame_tick_s": 0.1,
-    }
-    return ServiceConfig.model_validate(defaults | kw)
-
-
-def frames(n: int, start: datetime = T0, step: float = 1 / 3) -> Iterator[Frame]:
-    for i in range(n):
-        yield Frame(
-            camera_id="cam01",
-            sequence=i,
-            timestamp=start + timedelta(seconds=i * step),
-            captured_monotonic=float(i),
-            image=np.zeros((H, W, 3), np.uint8),
-        )
+    return write_video(tmp_path / "clip.avi")
 
 
 class TestEngine:
@@ -287,7 +215,7 @@ class TestMemoryWatch:
     def watch(**kw: float) -> MemoryWatch:
         args = {"sample_s": 60.0, "warmup_s": 1800.0, "window_s": 21_600.0,
                 "min_span_s": 7200.0, "max_slope_mb_per_h": 20.0} | kw  # fmt: skip
-        return MemoryWatch(**args)  # type: ignore[arg-type]
+        return MemoryWatch(**args)
 
     @staticmethod
     def feed(w: MemoryWatch, hours: float, mb_per_h: float, base: float = 4000.0) -> None:

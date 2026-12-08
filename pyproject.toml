@@ -101,6 +101,7 @@ ignore = ["S101"]  # assert is fine in tests
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "T20"]
 "scripts/**" = ["T20"]
+"main.py" = ["T20"]  # command-line entry point
 "src/restaurant_ai/core/environment.py" = ["T20"]  # CLI prints its report
 
 # --------------------------------------------------------------------------- #

@@ -1,0 +1,91 @@
+"""What the API reads from: configuration, layouts, running services, the database."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, Protocol
+
+from restaurant_ai.api.config import ApiConfig
+from restaurant_ai.api.errors import ApiError, not_found
+from restaurant_ai.camera.config import CameraConfig, CamerasConfig
+from restaurant_ai.database import Repository
+from restaurant_ai.database.connection import connect_readonly
+from restaurant_ai.pipeline.service import LiveState
+from restaurant_ai.table_mapping.model import CameraLayout
+
+
+class ServiceLike(Protocol):
+    """The part of ``CameraService`` the API uses (thread-safe snapshots only)."""
+
+    @property
+    def camera_id(self) -> str: ...
+
+    def health(self) -> dict[str, Any]: ...
+
+    def live_state(self) -> LiveState | None: ...
+
+
+@dataclass
+class ApiContext:
+    config: ApiConfig
+    cameras: CamerasConfig
+    layouts: dict[str, CameraLayout]
+    db_path: Path
+    services: dict[str, ServiceLike] = field(default_factory=dict)
+    started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+    def camera(self, camera_id: str) -> CameraConfig:
+        for c in self.cameras.cameras:
+            if c.camera_id == camera_id:
+                return c
+        raise not_found("camera_not_found", f"No camera {camera_id!r} in config/cameras.json")
+
+    def layout(self, camera_id: str) -> CameraLayout:
+        self.camera(camera_id)
+        layout = self.layouts.get(camera_id)
+        if layout is None:
+            raise not_found("layout_not_found", f"Camera {camera_id!r} has no table layout")
+        return layout
+
+    def camera_ids(self, camera_id: str | None) -> list[str]:
+        """The requested camera (validated) or every configured camera."""
+        if camera_id is not None:
+            return [self.camera(camera_id).camera_id]
+        return [c.camera_id for c in self.cameras.cameras]
+
+    def find_table(self, table_id: str, camera_id: str | None) -> str:
+        """The camera that has ``table_id``; table ids are unique per camera only."""
+        owners = [
+            cid
+            for cid in self.camera_ids(camera_id)
+            if cid in self.layouts and any(t.id == table_id for t in self.layouts[cid].tables)
+        ]
+        if not owners:
+            where = f" on camera {camera_id!r}" if camera_id else ""
+            raise not_found("table_not_found", f"No table {table_id!r}{where}")
+        if len(owners) > 1:
+            raise ApiError(
+                400,
+                "ambiguous_table",
+                f"Table {table_id!r} exists on several cameras; add ?camera_id=",
+                {"cameras": owners},
+            )
+        return owners[0]
+
+    def open_repository(self) -> Iterator[Repository]:
+        try:
+            conn = connect_readonly(self.db_path)
+        except FileNotFoundError:
+            raise ApiError(
+                503,
+                "database_unavailable",
+                "No history database yet: it is created when the pipeline first runs",
+            ) from None
+        repo = Repository(conn)
+        try:
+            yield repo
+        finally:
+            repo.close()

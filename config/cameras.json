@@ -22,6 +22,45 @@
         "max_attempts": null,
         "max_consecutive_read_failures": 5
       }
+    },
+    {
+      "camera_id": "webcam",
+      "branch_id": "branch01",
+      "name": "Local webcam (USB or built-in; change index for another device)",
+      "enabled": false,
+      "source": {
+        "type": "webcam",
+        "index": 0
+      },
+      "processing_fps": 3.0,
+      "reconnect": {
+        "initial_delay_s": 1.0,
+        "max_delay_s": 30.0,
+        "multiplier": 2.0,
+        "jitter": 0.1,
+        "max_attempts": null,
+        "max_consecutive_read_failures": 5
+      }
+    },
+    {
+      "camera_id": "ipcam",
+      "branch_id": "branch01",
+      "name": "Network camera or phone camera app (RTSP; URL in .env as RAI_CAMERA_IPCAM_URL)",
+      "enabled": false,
+      "source": {
+        "type": "rtsp",
+        "url_env": "RAI_CAMERA_IPCAM_URL",
+        "transport": "tcp"
+      },
+      "processing_fps": 3.0,
+      "reconnect": {
+        "initial_delay_s": 1.0,
+        "max_delay_s": 30.0,
+        "multiplier": 2.0,
+        "jitter": 0.1,
+        "max_attempts": null,
+        "max_consecutive_read_failures": 5
+      }
     }
   ]
 }

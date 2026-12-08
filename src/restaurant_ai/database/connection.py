@@ -31,6 +31,26 @@ def connect(path: Path | str) -> sqlite3.Connection:
     return conn
 
 
+def connect_readonly(path: Path | str) -> sqlite3.Connection:
+    """Open an existing database for reading only (the API, Module 3.3).
+
+    Never creates, migrates or writes: a reader cannot damage the history or block
+    the pipeline's writer (WAL). Raises ``FileNotFoundError`` if the file is missing.
+    """
+    file = Path(path)
+    if not file.is_file():
+        raise FileNotFoundError(f"database not found: {file}")
+    # check_same_thread off: a web request may open the connection in one worker thread
+    # and query it in another; it is still used by one request at a time.
+    conn = sqlite3.connect(
+        f"{file.resolve().as_uri()}?mode=ro", uri=True, timeout=10.0, check_same_thread=False
+    )
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 10000")
+    conn.execute("PRAGMA query_only = ON")
+    return conn
+
+
 def ts(moment: datetime) -> str:
     """Fixed-width UTC text: text order is time order. Naive datetimes are refused."""
     if moment.tzinfo is None or moment.utcoffset() is None:

@@ -352,11 +352,16 @@ class Repository:
         *,
         start: datetime | None = None,
         end: datetime | None = None,
+        shown_only: bool = False,
+        limit: int | None = None,
     ) -> list[Transition]:
-        """Stored transitions in time order (``start`` <= ts < ``end``)."""
+        """Stored transitions in time order (``start`` <= ts < ``end``); ``shown_only``:
+        displayed changes only; ``limit``: the oldest ``limit`` rows."""
         sql, args = self._range(
             "SELECT * FROM occupancy_events WHERE camera_id = ?", camera_id, table_id, start, end
         )
+        if shown_only:
+            sql += " AND shown = 1"
         return [
             Transition(
                 r["table_id"],
@@ -369,7 +374,7 @@ class Repository:
                 base=bool(r["base"]),
                 shown=bool(r["shown"]),
             )
-            for r in self.conn.execute(sql + " ORDER BY ts, id", args)
+            for r in self.conn.execute(sql + " ORDER BY ts, id" + _limit(limit), args)
         ]
 
     def event_rows(self, camera_id: str) -> list[dict[str, Any]]:
@@ -399,6 +404,7 @@ class Repository:
         *,
         start: datetime | None = None,
         end: datetime | None = None,
+        limit: int | None = None,
     ) -> list[CountChange]:
         sql, args = self._range(
             "SELECT * FROM count_events WHERE camera_id = ?", camera_id, table_id, start, end
@@ -412,7 +418,7 @@ class Repository:
                 r["reason"],
                 r["session_no"],
             )
-            for r in self.conn.execute(sql + " ORDER BY ts, id", args)
+            for r in self.conn.execute(sql + " ORDER BY ts, id" + _limit(limit), args)
         ]
 
     def last_count_before(
@@ -434,8 +440,9 @@ class Repository:
         start: datetime | None = None,
         end: datetime | None = None,
         status: str | None = None,
+        limit: int | None = None,
     ) -> list[dict[str, Any]]:
-        """Sessions that started in [start, end), oldest first."""
+        """Sessions that started in [start, end), oldest first (the oldest ``limit``)."""
         clauses, args = [], []
         for column, value in (("camera_id", camera_id), ("table_id", table_id),
                               ("status", status)):  # fmt: skip
@@ -453,9 +460,39 @@ class Repository:
             dict(r)
             for r in self.conn.execute(
                 # columns and operators are fixed strings; values are bound parameters
-                f"SELECT * FROM occupancy_sessions{where} ORDER BY started_at, id",  # noqa: S608
+                f"SELECT * FROM occupancy_sessions{where} ORDER BY started_at, id"  # noqa: S608
+                + _limit(limit),
                 args,
             )
+        ]
+
+    def cameras(self) -> list[dict[str, Any]]:
+        """Registered cameras with their last recorded status."""
+        return [dict(r) for r in self.conn.execute("SELECT * FROM cameras ORDER BY id")]
+
+    def stored_hourly_metrics(
+        self,
+        camera_id: str,
+        table_id: str | None = None,
+        *,
+        start: datetime | None = None,
+        end: datetime | None = None,
+        limit: int | None = None,
+    ) -> list[dict[str, Any]]:
+        """Hourly metrics as last refreshed by the service (hour in [start, end))."""
+        sql, args = "SELECT * FROM hourly_metrics WHERE camera_id = ?", [camera_id]
+        if table_id is not None:
+            sql += " AND table_id = ?"
+            args.append(table_id)
+        if start is not None:
+            sql += " AND hour >= ?"
+            args.append(ts(start))
+        if end is not None:
+            sql += " AND hour < ?"
+            args.append(ts(end))
+        return [
+            dict(r)
+            for r in self.conn.execute(sql + " ORDER BY hour, table_id" + _limit(limit), args)
         ]
 
     @staticmethod
@@ -477,3 +514,11 @@ class Repository:
             sql += " AND ts < ?"
             args.append(ts(end))
         return sql, args
+
+
+def _limit(limit: int | None) -> str:
+    if limit is None:
+        return ""
+    if limit < 1:
+        raise ValueError("limit must be >= 1")
+    return f" LIMIT {int(limit)}"

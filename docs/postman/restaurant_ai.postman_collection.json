@@ -1,0 +1,450 @@
+{
+  "info": {
+    "name": "Restaurant Intelligence API",
+    "description": "Generated from the OpenAPI document by scripts/export_api_docs.py",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "system",
+      "item": [
+        {
+          "name": "Service and camera status",
+          "request": {
+            "method": "GET",
+            "description": "``ok`` when every running camera is healthy; ``degraded`` when any check is\nraised; ``down`` (HTTP 503) when no camera runs or one has stopped or failed.\nCameras that are configured but not started by this process are reported as\n``not_running`` and do not make the system down on their own.",
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "FPS, latencies, memory, database queue per running camera",
+          "request": {
+            "method": "GET",
+            "description": "The full health report of every running camera service (Module 3.2): frames\nper second against the target, stage latencies, live-frame rendering, process,\nprivate and GPU memory with the memory-growth trend, database queue and failures.",
+            "url": {
+              "raw": "{{baseUrl}}/api/metrics/performance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "metrics",
+                "performance"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Automatic checks (live and history consistency)",
+          "request": {
+            "method": "GET",
+            "description": "The automatic acceptance checks (decision 2026-12-07): the live checks of each\nrunning camera (camera, rate, failed frames, database, memory growth) and its\nlatest periodic history check (every 5 minutes). ``verify=true`` also checks the\nwhole history database now.",
+            "url": {
+              "raw": "{{baseUrl}}/api/checks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "checks"
+              ],
+              "query": [
+                {
+                  "key": "verify",
+                  "value": "true",
+                  "description": "Also run the history consistency checks now (read-only)",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "occupancy",
+      "item": [
+        {
+          "name": "Live state of all tables, totals and capacity",
+          "request": {
+            "method": "GET",
+            "description": "What each camera shows now (updated after every processed frame, ~3 per\nsecond). A camera that is configured but not running is ``not_running``; one that\nhas not processed a frame yet is ``starting``. Totals add up the live cameras.",
+            "url": {
+              "raw": "{{baseUrl}}/api/occupancy/current",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "occupancy",
+                "current"
+              ],
+              "query": [
+                {
+                  "key": "camera_id",
+                  "value": "cam01",
+                  "description": "Limit to one camera",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "One table: state, party size, durations",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/occupancy/tables/T1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "occupancy",
+                "tables",
+                "T1"
+              ],
+              "query": [
+                {
+                  "key": "camera_id",
+                  "value": "cam01",
+                  "description": "Needed only if several cameras have this table id",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "configuration",
+      "item": [
+        {
+          "name": "Cameras and connection status",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/cameras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cameras"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "One camera",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/api/cameras/cam01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cameras",
+                "cam01"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Table configuration",
+          "request": {
+            "method": "GET",
+            "description": "Tables of every mapped camera (or one), with capacity and seats. Capacity is\nthe layout's value or, if unset, the number of seats: nothing is assumed.",
+            "url": {
+              "raw": "{{baseUrl}}/api/tables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tables"
+              ],
+              "query": [
+                {
+                  "key": "camera_id",
+                  "value": "cam01",
+                  "description": "Limit to one camera",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "The camera's table layout (as drawn in Module 2.1)",
+          "request": {
+            "method": "GET",
+            "description": "The full layout: tables, seats, tabletops and zones as normalised polygons, the\nreference frame and the content hash. Read-only; the browser editor (3.8) adds\nwriting.",
+            "url": {
+              "raw": "{{baseUrl}}/api/config/tables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config",
+                "tables"
+              ],
+              "query": [
+                {
+                  "key": "camera_id",
+                  "value": "cam01",
+                  "description": "Camera id",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "history",
+      "item": [
+        {
+          "name": "Dining sessions",
+          "request": {
+            "method": "GET",
+            "description": "Sessions that **started** in [from, to): start, end, duration, away and\nunobserved time, peak and average party size. ``abandoned`` = still open when a\nprevious run ended (closed at restart).",
+            "url": {
+              "raw": "{{baseUrl}}/api/history/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "history",
+                "sessions"
+              ],
+              "query": [
+                {
+                  "key": "camera_id",
+                  "value": "cam01",
+                  "description": "Limit to one camera",
+                  "disabled": true
+                },
+                {
+                  "key": "table_id",
+                  "value": "T1",
+                  "description": "Limit to one table",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "description": "Session status",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "2026-12-07T00:00:00Z",
+                  "description": "Inclusive start, ISO 8601 with a timezone",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-08T00:00:00Z",
+                  "description": "Exclusive end, ISO 8601 with a timezone",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "100",
+                  "description": "Rows to return (oldest first); default 500",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Table state changes",
+          "request": {
+            "method": "GET",
+            "description": "State transitions in [from, to). ``since`` is when the condition behind a\nchange began (changes are confirmed after a delay); ``base = false`` marks the\nUnknown overlay (camera outage) rather than the dining cycle.",
+            "url": {
+              "raw": "{{baseUrl}}/api/history/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "history",
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "camera_id",
+                  "value": "cam01",
+                  "description": "Limit to one camera",
+                  "disabled": true
+                },
+                {
+                  "key": "table_id",
+                  "value": "T1",
+                  "description": "Limit to one table",
+                  "disabled": true
+                },
+                {
+                  "key": "shown_only",
+                  "value": "",
+                  "description": "Only changes of the displayed state (default)",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "2026-12-07T00:00:00Z",
+                  "description": "Inclusive start, ISO 8601 with a timezone",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-08T00:00:00Z",
+                  "description": "Exclusive end, ISO 8601 with a timezone",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "100",
+                  "description": "Rows to return (oldest first); default 500",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Party-size changes",
+          "request": {
+            "method": "GET",
+            "description": "Changes of the locked party size (Module 2.8) in [from, to).",
+            "url": {
+              "raw": "{{baseUrl}}/api/history/counts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "history",
+                "counts"
+              ],
+              "query": [
+                {
+                  "key": "camera_id",
+                  "value": "cam01",
+                  "description": "Limit to one camera",
+                  "disabled": true
+                },
+                {
+                  "key": "table_id",
+                  "value": "T1",
+                  "description": "Limit to one table",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "2026-12-07T00:00:00Z",
+                  "description": "Inclusive start, ISO 8601 with a timezone",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-08T00:00:00Z",
+                  "description": "Exclusive end, ISO 8601 with a timezone",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "100",
+                  "description": "Rows to return (oldest first); default 500",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Hourly metrics per table",
+          "request": {
+            "method": "GET",
+            "description": "Per table and UTC hour: in-use and unobserved seconds, sessions started,\nguest-seconds and seat utilisation, as refreshed by the service every 5 minutes.\nHours are selected by their start in [from, to).",
+            "url": {
+              "raw": "{{baseUrl}}/api/history/metrics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "history",
+                "metrics"
+              ],
+              "query": [
+                {
+                  "key": "camera_id",
+                  "value": "cam01",
+                  "description": "Limit to one camera",
+                  "disabled": true
+                },
+                {
+                  "key": "table_id",
+                  "value": "T1",
+                  "description": "Limit to one table",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "2026-12-07T00:00:00Z",
+                  "description": "Inclusive start, ISO 8601 with a timezone",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-08T00:00:00Z",
+                  "description": "Exclusive end, ISO 8601 with a timezone",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "100",
+                  "description": "Rows to return (oldest first); default 500",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2374 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Restaurant Intelligence API",
+    "description": "\nLive table occupancy and history from the restaurant cameras.\n\n* **Live** (`/api/occupancy/...`, `/api/health`, `/api/metrics/performance`): snapshots\n  of the running pipeline, updated after every processed frame.\n* **History** (`/api/history/...`): read-only queries of the history database; times\n  are UTC, ranges are `[from, to)`, results oldest first with a `limit`.\n* **Errors** always look like `{\"error\": {\"code\": \"...\", \"message\": \"...\"}}`.\n\nNo authentication in the MVP: serve it on this machine or the local network only.\n",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Service and camera status",
+        "description": "``ok`` when every running camera is healthy; ``degraded`` when any check is\nraised; ``down`` (HTTP 503) when no camera runs or one has stopped or failed.\nCameras that are configured but not started by this process are reported as\n``not_running`` and do not make the system down on their own.",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Pipeline down",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/metrics/performance": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "FPS, latencies, memory, database queue per running camera",
+        "description": "The full health report of every running camera service (Module 3.2): frames\nper second against the target, stage latencies, live-frame rendering, process,\nprivate and GPU memory with the memory-growth trend, database queue and failures.",
+        "operationId": "performance_api_metrics_performance_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Performance Api Metrics Performance Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/checks": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Automatic checks (live and history consistency)",
+        "description": "The automatic acceptance checks (decision 2026-12-07): the live checks of each\nrunning camera (camera, rate, failed frames, database, memory growth) and its\nlatest periodic history check (every 5 minutes). ``verify=true`` also checks the\nwhole history database now.",
+        "operationId": "checks_api_checks_get",
+        "parameters": [
+          {
+            "name": "verify",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Also run the history consistency checks now (read-only)",
+              "default": false,
+              "title": "Verify"
+            },
+            "description": "Also run the history consistency checks now (read-only)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecksResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No database (with verify)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/occupancy/current": {
+      "get": {
+        "tags": [
+          "occupancy"
+        ],
+        "summary": "Live state of all tables, totals and capacity",
+        "description": "What each camera shows now (updated after every processed frame, ~3 per\nsecond). A camera that is configured but not running is ``not_running``; one that\nhas not processed a frame yet is ``starting``. Totals add up the live cameras.",
+        "operationId": "current_api_occupancy_current_get",
+        "parameters": [
+          {
+            "name": "camera_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Limit to one camera",
+              "title": "Camera Id"
+            },
+            "description": "Limit to one camera"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OccupancyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (e.g. ambiguous table id)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Camera, table or layout not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "History database not available yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/occupancy/tables/{table_id}": {
+      "get": {
+        "tags": [
+          "occupancy"
+        ],
+        "summary": "One table: state, party size, durations",
+        "operationId": "table_api_occupancy_tables__table_id__get",
+        "parameters": [
+          {
+            "name": "table_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Table Id"
+            }
+          },
+          {
+            "name": "camera_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Needed only if several cameras have this table id",
+              "title": "Camera Id"
+            },
+            "description": "Needed only if several cameras have this table id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableLive"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (e.g. ambiguous table id)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Camera, table or layout not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "History database not available yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Camera not live yet"
+          }
+        }
+      }
+    },
+    "/api/cameras": {
+      "get": {
+        "tags": [
+          "configuration"
+        ],
+        "summary": "Cameras and connection status",
+        "operationId": "cameras_api_cameras_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CameraOut"
+                  },
+                  "type": "array",
+                  "title": "Response Cameras Api Cameras Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (e.g. ambiguous table id)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Camera, table or layout not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "History database not available yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cameras/{camera_id}": {
+      "get": {
+        "tags": [
+          "configuration"
+        ],
+        "summary": "One camera",
+        "operationId": "camera_api_cameras__camera_id__get",
+        "parameters": [
+          {
+            "name": "camera_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Camera Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (e.g. ambiguous table id)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Camera, table or layout not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "History database not available yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tables": {
+      "get": {
+        "tags": [
+          "configuration"
+        ],
+        "summary": "Table configuration",
+        "description": "Tables of every mapped camera (or one), with capacity and seats. Capacity is\nthe layout's value or, if unset, the number of seats: nothing is assumed.",
+        "operationId": "tables_api_tables_get",
+        "parameters": [
+          {
+            "name": "camera_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Limit to one camera",
+              "title": "Camera Id"
+            },
+            "description": "Limit to one camera"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TableOut"
+                  },
+                  "title": "Response Tables Api Tables Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (e.g. ambiguous table id)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Camera, table or layout not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "History database not available yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/config/tables": {
+      "get": {
+        "tags": [
+          "configuration"
+        ],
+        "summary": "The camera's table layout (as drawn in Module 2.1)",
+        "description": "The full layout: tables, seats, tabletops and zones as normalised polygons, the\nreference frame and the content hash. Read-only; the browser editor (3.8) adds\nwriting.",
+        "operationId": "layout_api_config_tables_get",
+        "parameters": [
+          {
+            "name": "camera_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Camera id",
+              "title": "Camera Id"
+            },
+            "description": "Camera id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Layout Api Config Tables Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (e.g. ambiguous table id)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Camera, table or layout not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "History database not available yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/history/sessions": {
+      "get": {
+        "tags": [
+          "history"
+        ],
+        "summary": "Dining sessions",
+        "description": "Sessions that **started** in [from, to): start, end, duration, away and\nunobserved time, peak and average party size. ``abandoned`` = still open when a\nprevious run ended (closed at restart).",
+        "operationId": "sessions_api_history_sessions_get",
+        "parameters": [
+          {
+            "name": "camera_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Limit to one camera",
+              "title": "Camera Id"
+            },
+            "description": "Limit to one camera"
+          },
+          {
+            "name": "table_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Limit to one table",
+              "title": "Table Id"
+            },
+            "description": "Limit to one table"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "abandoned"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Session status",
+              "title": "Status"
+            },
+            "description": "Session status"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Inclusive start, ISO 8601 with a timezone",
+              "title": "From"
+            },
+            "description": "Inclusive start, ISO 8601 with a timezone"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exclusive end, ISO 8601 with a timezone",
+              "title": "To"
+            },
+            "description": "Exclusive end, ISO 8601 with a timezone"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Rows to return (oldest first); default 500",
+              "title": "Limit"
+            },
+            "description": "Rows to return (oldest first); default 500"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (e.g. ambiguous table id)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Camera, table or layout not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "History database not available yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/history/events": {
+      "get": {
+        "tags": [
+          "history"
+        ],
+        "summary": "Table state changes",
+        "description": "State transitions in [from, to). ``since`` is when the condition behind a\nchange began (changes are confirmed after a delay); ``base = false`` marks the\nUnknown overlay (camera outage) rather than the dining cycle.",
+        "operationId": "events_api_history_events_get",
+        "parameters": [
+          {
+            "name": "camera_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Limit to one camera",
+              "title": "Camera Id"
+            },
+            "description": "Limit to one camera"
+          },
+          {
+            "name": "table_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Limit to one table",
+              "title": "Table Id"
+            },
+            "description": "Limit to one table"
+          },
+          {
+            "name": "shown_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only changes of the displayed state (default)",
+              "default": true,
+              "title": "Shown Only"
+            },
+            "description": "Only changes of the displayed state (default)"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Inclusive start, ISO 8601 with a timezone",
+              "title": "From"
+            },
+            "description": "Inclusive start, ISO 8601 with a timezone"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exclusive end, ISO 8601 with a timezone",
+              "title": "To"
+            },
+            "description": "Exclusive end, ISO 8601 with a timezone"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Rows to return (oldest first); default 500",
+              "title": "Limit"
+            },
+            "description": "Rows to return (oldest first); default 500"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (e.g. ambiguous table id)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Camera, table or layout not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "History database not available yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/history/counts": {
+      "get": {
+        "tags": [
+          "history"
+        ],
+        "summary": "Party-size changes",
+        "description": "Changes of the locked party size (Module 2.8) in [from, to).",
+        "operationId": "counts_api_history_counts_get",
+        "parameters": [
+          {
+            "name": "camera_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Limit to one camera",
+              "title": "Camera Id"
+            },
+            "description": "Limit to one camera"
+          },
+          {
+            "name": "table_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Limit to one table",
+              "title": "Table Id"
+            },
+            "description": "Limit to one table"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Inclusive start, ISO 8601 with a timezone",
+              "title": "From"
+            },
+            "description": "Inclusive start, ISO 8601 with a timezone"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exclusive end, ISO 8601 with a timezone",
+              "title": "To"
+            },
+            "description": "Exclusive end, ISO 8601 with a timezone"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Rows to return (oldest first); default 500",
+              "title": "Limit"
+            },
+            "description": "Rows to return (oldest first); default 500"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (e.g. ambiguous table id)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Camera, table or layout not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "History database not available yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/history/metrics": {
+      "get": {
+        "tags": [
+          "history"
+        ],
+        "summary": "Hourly metrics per table",
+        "description": "Per table and UTC hour: in-use and unobserved seconds, sessions started,\nguest-seconds and seat utilisation, as refreshed by the service every 5 minutes.\nHours are selected by their start in [from, to).",
+        "operationId": "metrics_api_history_metrics_get",
+        "parameters": [
+          {
+            "name": "camera_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Limit to one camera",
+              "title": "Camera Id"
+            },
+            "description": "Limit to one camera"
+          },
+          {
+            "name": "table_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Limit to one table",
+              "title": "Table Id"
+            },
+            "description": "Limit to one table"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Inclusive start, ISO 8601 with a timezone",
+              "title": "From"
+            },
+            "description": "Inclusive start, ISO 8601 with a timezone"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exclusive end, ISO 8601 with a timezone",
+              "title": "To"
+            },
+            "description": "Exclusive end, ISO 8601 with a timezone"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Rows to return (oldest first); default 500",
+              "title": "Limit"
+            },
+            "description": "Rows to return (oldest first); default 500"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (e.g. ambiguous table id)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Camera, table or layout not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "History database not available yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CameraHealthSummary": {
+        "properties": {
+          "camera": {
+            "type": "string",
+            "title": "Camera"
+          },
+          "running": {
+            "type": "boolean",
+            "title": "Running"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "running / degraded / stopping / stopped / failed / not_running"
+          },
+          "camera_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Status"
+          },
+          "processing_fps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processing Fps"
+          },
+          "target_fps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Fps"
+          },
+          "checks": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Checks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "camera",
+          "running",
+          "status"
+        ],
+        "title": "CameraHealthSummary"
+      },
+      "CameraOccupancy": {
+        "properties": {
+          "camera_id": {
+            "type": "string",
+            "title": "Camera Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "live",
+              "starting",
+              "not_running"
+            ],
+            "title": "Status"
+          },
+          "camera_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Status"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          },
+          "people": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "People"
+          },
+          "capacity": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Totals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/TableLive"
+            },
+            "type": "array",
+            "title": "Tables",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "camera_id",
+          "status"
+        ],
+        "title": "CameraOccupancy"
+      },
+      "CameraOut": {
+        "properties": {
+          "camera_id": {
+            "type": "string",
+            "title": "Camera Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "branch_id": {
+            "type": "string",
+            "title": "Branch Id"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "file",
+              "rtsp",
+              "webcam"
+            ],
+            "title": "Source Type"
+          },
+          "processing_fps": {
+            "type": "number",
+            "title": "Processing Fps"
+          },
+          "has_layout": {
+            "type": "boolean",
+            "title": "Has Layout"
+          },
+          "tables": {
+            "type": "integer",
+            "title": "Tables"
+          },
+          "running": {
+            "type": "boolean",
+            "title": "Running"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "camera_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Status"
+          },
+          "measured_fps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured Fps"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camera_id",
+          "name",
+          "branch_id",
+          "enabled",
+          "source_type",
+          "processing_fps",
+          "has_layout",
+          "tables",
+          "running"
+        ],
+        "title": "CameraOut"
+      },
+      "ChecksResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "cameras": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Cameras",
+            "description": "Per running camera: live checks and the latest periodic history check"
+          },
+          "history": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History",
+            "description": "Consistency check run now (only with ?verify=true)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "cameras"
+        ],
+        "title": "ChecksResponse"
+      },
+      "CountOut": {
+        "properties": {
+          "camera_id": {
+            "type": "string",
+            "title": "Camera Id"
+          },
+          "table_id": {
+            "type": "string",
+            "title": "Table Id"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "from_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Count"
+          },
+          "to_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Count"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "session_no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session No"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camera_id",
+          "table_id",
+          "ts",
+          "from_count",
+          "to_count",
+          "reason",
+          "session_no"
+        ],
+        "title": "CountOut"
+      },
+      "CountPage": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "More rows exist: repeat with 'from' set after the last row's time"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CountOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "limit",
+          "truncated",
+          "items"
+        ],
+        "title": "CountPage"
+      },
+      "ErrorDetail": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "table_not_found"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "details": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorDetail"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "EventOut": {
+        "properties": {
+          "camera_id": {
+            "type": "string",
+            "title": "Camera Id"
+          },
+          "table_id": {
+            "type": "string",
+            "title": "Table Id"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "from_state": {
+            "type": "string",
+            "title": "From State"
+          },
+          "to_state": {
+            "type": "string",
+            "title": "To State"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "session_no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session No"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "base": {
+            "type": "boolean",
+            "title": "Base",
+            "description": "A change of the dining cycle (False: Unknown overlay)"
+          },
+          "shown": {
+            "type": "boolean",
+            "title": "Shown",
+            "description": "The displayed state changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camera_id",
+          "table_id",
+          "ts",
+          "from_state",
+          "to_state",
+          "reason",
+          "session_no",
+          "since",
+          "base",
+          "shown"
+        ],
+        "title": "EventOut"
+      },
+      "EventPage": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "More rows exist: repeat with 'from' set after the last row's time"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EventOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "limit",
+          "truncated",
+          "items"
+        ],
+        "title": "EventPage"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded",
+              "down"
+            ],
+            "title": "Status"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "api_uptime_s": {
+            "type": "number",
+            "title": "Api Uptime S"
+          },
+          "pipeline": {
+            "type": "boolean",
+            "title": "Pipeline",
+            "description": "Whether camera services run in this process"
+          },
+          "database": {
+            "type": "boolean",
+            "title": "Database",
+            "description": "Whether the history database exists"
+          },
+          "cameras": {
+            "items": {
+              "$ref": "#/components/schemas/CameraHealthSummary"
+            },
+            "type": "array",
+            "title": "Cameras"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "time",
+          "api_uptime_s",
+          "pipeline",
+          "database",
+          "cameras"
+        ],
+        "title": "HealthResponse"
+      },
+      "HourMetricOut": {
+        "properties": {
+          "camera_id": {
+            "type": "string",
+            "title": "Camera Id"
+          },
+          "table_id": {
+            "type": "string",
+            "title": "Table Id"
+          },
+          "hour": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Hour",
+            "description": "UTC hour start"
+          },
+          "in_use_seconds": {
+            "type": "number",
+            "title": "In Use Seconds"
+          },
+          "unobserved_seconds": {
+            "type": "number",
+            "title": "Unobserved Seconds"
+          },
+          "sessions_started": {
+            "type": "integer",
+            "title": "Sessions Started"
+          },
+          "guest_seconds": {
+            "type": "number",
+            "title": "Guest Seconds"
+          },
+          "seat_utilisation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat Utilisation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camera_id",
+          "table_id",
+          "hour",
+          "in_use_seconds",
+          "unobserved_seconds",
+          "sessions_started",
+          "guest_seconds",
+          "seat_utilisation"
+        ],
+        "title": "HourMetricOut"
+      },
+      "MetricPage": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "More rows exist: repeat with 'from' set after the last row's time"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HourMetricOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "limit",
+          "truncated",
+          "items"
+        ],
+        "title": "MetricPage"
+      },
+      "OccupancyResponse": {
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Totals",
+            "description": "Over the cameras that are live"
+          },
+          "cameras": {
+            "items": {
+              "$ref": "#/components/schemas/CameraOccupancy"
+            },
+            "type": "array",
+            "title": "Cameras"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "totals",
+          "cameras"
+        ],
+        "title": "OccupancyResponse"
+      },
+      "SeatOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "title": "SeatOut"
+      },
+      "SessionOut": {
+        "properties": {
+          "camera_id": {
+            "type": "string",
+            "title": "Camera Id"
+          },
+          "table_id": {
+            "type": "string",
+            "title": "Table Id"
+          },
+          "session_no": {
+            "type": "integer",
+            "title": "Session No"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "completed",
+              "abandoned"
+            ],
+            "title": "Status"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "cleared_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleared At"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "away_seconds": {
+            "type": "number",
+            "title": "Away Seconds"
+          },
+          "unobserved_seconds": {
+            "type": "number",
+            "title": "Unobserved Seconds"
+          },
+          "peak_count": {
+            "type": "integer",
+            "title": "Peak Count"
+          },
+          "avg_count": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Count"
+          },
+          "needed_cleaning": {
+            "type": "boolean",
+            "title": "Needed Cleaning"
+          },
+          "cleaning_delay_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleaning Delay Seconds"
+          },
+          "short": {
+            "type": "boolean",
+            "title": "Short"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camera_id",
+          "table_id",
+          "session_no",
+          "status",
+          "started_at",
+          "ended_at",
+          "cleared_at",
+          "duration_seconds",
+          "away_seconds",
+          "unobserved_seconds",
+          "peak_count",
+          "avg_count",
+          "needed_cleaning",
+          "cleaning_delay_seconds",
+          "short",
+          "updated_at"
+        ],
+        "title": "SessionOut"
+      },
+      "SessionPage": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "More rows exist: repeat with 'from' set after the last row's time"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SessionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "limit",
+          "truncated",
+          "items"
+        ],
+        "title": "SessionPage"
+      },
+      "TableLive": {
+        "properties": {
+          "camera_id": {
+            "type": "string",
+            "title": "Camera Id"
+          },
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "description": "empty / occupied / away / needs_cleaning / unknown ..."
+          },
+          "state_seconds": {
+            "type": "number",
+            "title": "State Seconds",
+            "description": "How long the displayed state has lasted"
+          },
+          "party": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party",
+            "description": "Locked party size while in use"
+          },
+          "seated_now": {
+            "type": "integer",
+            "title": "Seated Now",
+            "description": "Seated people seen in the latest frame"
+          },
+          "capacity": {
+            "type": "integer",
+            "title": "Capacity"
+          },
+          "items": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session"
+          },
+          "session_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Start"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camera_id",
+          "table",
+          "state",
+          "state_seconds",
+          "party",
+          "seated_now",
+          "capacity",
+          "items",
+          "session",
+          "session_start"
+        ],
+        "title": "TableLive"
+      },
+      "TableOut": {
+        "properties": {
+          "camera_id": {
+            "type": "string",
+            "title": "Camera Id"
+          },
+          "table_id": {
+            "type": "string",
+            "title": "Table Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "capacity": {
+            "type": "integer",
+            "title": "Capacity"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "seats": {
+            "items": {
+              "$ref": "#/components/schemas/SeatOut"
+            },
+            "type": "array",
+            "title": "Seats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camera_id",
+          "table_id",
+          "label",
+          "capacity",
+          "group",
+          "seats"
+        ],
+        "title": "TableOut"
+      },
+      "Totals": {
+        "properties": {
+          "tables": {
+            "type": "integer",
+            "title": "Tables"
+          },
+          "in_use": {
+            "type": "integer",
+            "title": "In Use"
+          },
+          "guests": {
+            "type": "integer",
+            "title": "Guests"
+          },
+          "unknown": {
+            "type": "integer",
+            "title": "Unknown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tables",
+          "in_use",
+          "guests",
+          "unknown"
+        ],
+        "title": "Totals"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
