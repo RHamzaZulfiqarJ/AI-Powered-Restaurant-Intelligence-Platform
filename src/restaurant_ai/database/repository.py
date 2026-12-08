@@ -259,6 +259,34 @@ class Repository:
                 )
         return len(stale)
 
+    # --------------------------------------------------------------- retention
+
+    def prune(self, camera_id: str, before: datetime) -> dict[str, int]:
+        """Delete this camera's history older than ``before`` (plan D-07: events kept 12
+        months). Sessions still open are kept whatever their age; runs, layout versions
+        and snapshots are small and kept (snapshots are already capped)."""
+        cutoff = ts(before)
+        deleted: dict[str, int] = {}
+        with self.transaction() as c:
+            for table, column in (
+                ("occupancy_events", "ts"),
+                ("count_events", "ts"),
+                ("camera_health", "ts"),
+                ("hourly_metrics", "hour"),
+            ):
+                cur = c.execute(
+                    f"DELETE FROM {table} WHERE camera_id = ? AND {column} < ?",  # noqa: S608
+                    (camera_id, cutoff),
+                )  # table and column names are the constants above
+                deleted[table] = cur.rowcount
+            cur = c.execute(
+                "DELETE FROM occupancy_sessions WHERE camera_id = ? AND started_at < ? "
+                "AND status != 'open'",
+                (camera_id, cutoff),
+            )
+            deleted["occupancy_sessions"] = cur.rowcount
+        return deleted
+
     # --------------------------------------------------------------- snapshots
 
     def save_snapshot(self, data: dict[str, Any], *, keep: int = 20) -> None:

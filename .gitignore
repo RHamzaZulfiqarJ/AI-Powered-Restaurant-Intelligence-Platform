@@ -43,6 +43,11 @@ logs/*
 *.db-wal
 *.db-shm
 *.sqlite3
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+data/db/*
+!data/db/.gitkeep
 
 # --- Report media (keep markdown, skip heavy binaries) -------------------
 reports/**/*.mp4

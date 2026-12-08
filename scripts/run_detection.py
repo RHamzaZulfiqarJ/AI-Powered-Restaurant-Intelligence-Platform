@@ -26,19 +26,16 @@ import json
 import logging
 import statistics
 import time
-import uuid
 from collections import Counter
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 
-from restaurant_ai.analytics.capacity import CapacityReadout, capacity_readout, resolve_capacity
-from restaurant_ai.annotation import VideoSink, annotate
+from restaurant_ai.analytics.capacity import CapacityReadout
+from restaurant_ai.annotation import VideoSink
 from restaurant_ai.annotation.config import load_privacy_config
-from restaurant_ai.annotation.layout_overlay import draw_layout
 from restaurant_ai.annotation.video import CODEC_PREFERENCE
 from restaurant_ai.camera import CameraReader, build_source, load_cameras_config
 from restaurant_ai.camera.config import FileSourceConfig
@@ -46,99 +43,19 @@ from restaurant_ai.camera.offline import iter_video_frames, video_fps
 from restaurant_ai.camera.types import Frame
 from restaurant_ai.core.bootstrap import init_process
 from restaurant_ai.core.paths import data_dir
-from restaurant_ai.core.venue import load_venue_settings
-from restaurant_ai.database import DatabaseWriter, check_consistency, refresh_hourly_metrics
 from restaurant_ai.detection.config import load_models_config
-from restaurant_ai.detection.dedup import load_dedup_config, remove_duplicates
 from restaurant_ai.detection.records import DetectionLogWriter, DetectionRecord
 from restaurant_ai.detection.yolo import YoloDetector
 from restaurant_ai.evaluation.counting import count_changes
-from restaurant_ai.occupancy.association import load_association_config
-from restaurant_ai.occupancy.counting import count_people, load_counting_config
-from restaurant_ai.occupancy.pipeline import PersonPipeline, PersonState
-from restaurant_ai.occupancy.staff_filter import Exclusion, load_staff_filter_config
-from restaurant_ai.occupancy.states import TableState
-from restaurant_ai.occupancy.tabletop import TabletopAnalyzer, load_tabletop_config
-from restaurant_ai.posture import Posture, load_posture_config
-from restaurant_ai.state import CountChange, TableMonitor, Transition, load_table_states_config
+from restaurant_ai.pipeline.engine import CameraEngine, FinishReport
+from restaurant_ai.pipeline.render import render_frame
+from restaurant_ai.state import CountChange, Transition
 from restaurant_ai.table_mapping import find_layout, load_layout
-from restaurant_ai.table_mapping.model import CameraLayout
 from restaurant_ai.timers import (
     JsonlEventLog,
-    SessionTracker,
-    TableTimeline,
-    build_snapshot,
-    count_event,
-    session_event,
-    transition_event,
 )
-from restaurant_ai.tracking import load_tracking_config
 
 logger = logging.getLogger("run_detection")
-
-
-def open_history(
-    path: Path,
-    camera_id: str,
-    timezone: str,
-    layout: CameraLayout,
-    at: datetime,
-    resume: bool,
-) -> tuple[DatabaseWriter, int, dict[str, Any] | None]:
-    """Open the history database, register the camera and layout version, and load
-    the latest usable snapshot if resuming (3.1)."""
-    db = DatabaseWriter(path)
-    db.call(lambda r: r.register_camera(camera_id, timezone=timezone))
-    version = db.call(lambda r: r.register_layout(layout, at, camera_id=camera_id))
-    layout_hash = layout.content_hash()
-    snap = db.call(lambda r: r.latest_snapshot(camera_id, layout_hash)) if resume else None
-    return db, version, snap
-
-
-def begin_run(
-    db: DatabaseWriter,
-    run_id: str,
-    camera_id: str,
-    at: datetime,
-    version: int,
-    resumed_from: str | None,
-    sessions: SessionTracker,
-) -> int:
-    """Record the run; sessions left open by an earlier run and not resumed now are
-    marked abandoned (returns how many). Later events are tagged with run and layout."""
-    keep = [(t, s.start) for t, s in sessions.open_sessions().items()]
-    abandoned = db.call(lambda r: r.abandon_open_sessions(camera_id, at, keep=keep))
-    resumed_at = datetime.fromisoformat(resumed_from) if resumed_from else None
-    db.call(
-        lambda r: r.start_run(
-            run_id, camera_id, at, resumed_from=resumed_at, config_version_id=version
-        )
-    )
-    db.run_id, db.config_version_id = run_id, version
-    return abandoned
-
-
-def save_state(
-    db: DatabaseWriter,
-    camera_id: str,
-    layout_hash: str,
-    monitor: TableMonitor,
-    sessions: SessionTracker,
-    tabletop: TabletopAnalyzer | None,
-    at: datetime,
-) -> None:
-    """Snapshot, sessions in progress and heartbeat, written in the background (3.1)."""
-    snapshot = build_snapshot(
-        camera_id=camera_id, layout_hash=layout_hash, taken_at=at,
-        tables=monitor.snapshot(), sessions=sessions.snapshot(),
-        tabletop_baselines=tabletop.baselines() if tabletop else None,
-    )  # fmt: skip
-    open_now = list(sessions.open_sessions(at).values())
-    run_id = db.run_id
-    assert run_id is not None
-    db.defer(lambda r: r.save_snapshot(snapshot))
-    db.defer(lambda r: r.upsert_open_sessions(camera_id, open_now, at))
-    db.defer(lambda r: r.touch_run(run_id, at))
 
 
 def live_frames(camera_id: str, seconds: float) -> Iterator[Frame]:
@@ -149,62 +66,6 @@ def live_frames(camera_id: str, seconds: float) -> Iterator[Frame]:
             if time.perf_counter() > deadline:
                 return
             yield frame
-
-
-OCCUPIED_SEAT = (0, 0, 230)  # BGR red
-STATE_COLORS = {  # BGR, table outline per state (Module 2.7)
-    TableState.EMPTY: (60, 200, 60),
-    TableState.OCCUPIED: (0, 0, 230),
-    TableState.AWAY: (0, 160, 255),
-    TableState.NEEDS_CLEANING: (200, 60, 200),
-    TableState.UNKNOWN: (160, 160, 160),
-    TableState.NEEDS_VERIFICATION: (0, 230, 255),
-}
-POSTURE_TEXT = {Posture.SITTING: "sit", Posture.STANDING: "stand", Posture.UNKNOWN: "?"}
-ZONE_TEXT = {
-    Exclusion.STAFF: "staff",
-    Exclusion.STAFF_ZONE: "staff",
-    Exclusion.WALKWAY: "walkway",
-    Exclusion.IGNORE_ZONE: "ignore",
-}
-
-
-def table_label(
-    table_id: str, state: TableState, locked: int | None, seen: int, items: bool | None = None
-) -> str:
-    """ "T1 occupied 2", plus "(seen n)" when the raw count differs from the locked one and
-    "items" when items are left on the tabletop (Module 2.9)."""
-    count = "?" if locked is None else str(locked)
-    extra = f" (seen {seen})" if locked is not None and seen != locked else ""
-    return f"{table_id} {state.value} {count}{extra}" + (" items" if items else "")
-
-
-def person_labels(states: list[PersonState]) -> list[str]:
-    """ "#id <posture>" (+ " S <s>" while stationary, "@<seat>" when seated at a seat,
-    "@-" when seated elsewhere, "[staff]" etc. when excluded by a zone or as staff);
-    "-" for people not tracked yet."""
-    labels = []
-    for st in states:
-        if st.track is None:
-            labels.append("-")
-            continue
-        text = f"#{st.track.track_id} {POSTURE_TEXT[st.posture_value]}"
-        if st.track.is_stationary:
-            text += f" S {st.track.stationary_seconds:.0f}s"
-        zone = next(
-            (
-                ZONE_TEXT[e]
-                for e in (st.candidate.exclusions if st.candidate else ())
-                if e in ZONE_TEXT
-            ),
-            None,
-        )
-        if st.seat is not None:
-            text += f" @{st.seat.seat_id}" + ("?" if st.seat.ambiguous else "")
-        elif st.seated:
-            text += " @-"  # seated, but not at a mapped seat
-        labels.append(text + (f" [{zone}]" if zone else ""))
-    return labels
 
 
 def main() -> int:
@@ -287,64 +148,6 @@ def main() -> int:
         fps_out = load_cameras_config().get(args.camera).processing_fps
         frames = live_frames(args.camera, args.seconds)
 
-    counting = load_counting_config()
-    tracking_config = load_tracking_config()
-    posture_config = load_posture_config()
-    staff_config = load_staff_filter_config()
-    association_config = load_association_config()
-    states_config = load_table_states_config()
-    state_timers = states_config.for_camera(camera_id).scaled(args.state_timer_scale)
-    count_config = states_config.locked_count.scaled(args.state_timer_scale)
-    locked_changes: list[CountChange] = []
-    tabletop_config = load_tabletop_config()
-    tabletop_interval = tabletop_config.interval_seconds * args.state_timer_scale
-    tabletop_scaled = tabletop_config.model_copy(
-        update={
-            "interval_seconds": tabletop_interval,
-            "window_seconds": tabletop_config.window_seconds * args.state_timer_scale,
-            "baseline_seconds": tabletop_config.baseline_seconds * args.state_timer_scale,
-        }
-    )
-    tabletop: TabletopAnalyzer | None = None
-    # Module 2.10: timers, sessions, event log, snapshots
-    sessions = SessionTracker(min_session_seconds=120.0 * args.state_timer_scale)
-    table_timelines: dict[str, TableTimeline] = {}
-    snapshot_interval = 30.0 * args.state_timer_scale
-    last_snapshot: datetime | None = None
-    resumed_from: str | None = None
-    restored_baselines: dict[str, dict[str, int]] = {}
-    events_path = out_dir / "events.jsonl"
-    db_path: Path = args.db or out_dir / "history.sqlite"
-    if not args.resume:
-        events_path.unlink(missing_ok=True)  # the JSONL log covers one run (or a resumed pair)
-    event_log: JsonlEventLog | None = None
-    db: DatabaseWriter | None = None  # Module 3.1: persistent history
-    run_id = uuid.uuid4().hex
-    abandoned_sessions = 0
-    db_stats: dict[str, object] = {}
-    consistency: dict[str, object] | None = None
-    last_tabletop_check: datetime | None = None
-    tabletop_checks = 0
-    tabletop_items: Counter[str] = Counter()  # checks with items, per table
-    tabletop_ms: list[float] = []
-    table_items: dict[str, bool | None] = {}
-    monitor: TableMonitor | None = None
-    transitions: list[Transition] = []
-    state_frames: dict[str, Counter[str]] = {}
-    started_at: datetime | None = None  # timestamp of the first frame
-    last_frame_at: datetime | None = None
-    table_seated: dict[str, list[int]] = {}
-    seated_obs = unassigned_obs = ambiguous_obs = 0
-    pipeline: PersonPipeline | None = None  # created on the first frame (needs the image size)
-    posture_obs: Counter[str] = Counter()
-    exclusion_obs: Counter[str] = Counter()
-    staff_tracks: set[int] = set()
-    track_spans: dict[int, list[datetime]] = {}
-    stationary_obs = tracked_obs = eligible_obs = 0
-    tracking_ms: list[float] = []
-    dedup_config = load_dedup_config()
-    duplicates_removed = 0
-    smoother = counting.smoother()
     layout = load_layout(args.layout) if args.layout else find_layout(camera_id)
     objects_spec = config.objects
     object_detector = (
@@ -360,15 +163,46 @@ def main() -> int:
             sum(len(t.seats) for t in layout.tables),
             layout.content_hash()[:12],
         )
-    venue = load_venue_settings()
-    capacity_settings = venue.capacity
-    capacity, capacity_source = resolve_capacity(
-        camera_id, capacity_settings, layout, override=args.capacity
+    events_path = out_dir / "events.jsonl"
+    db_path: Path = args.db or out_dir / "history.sqlite"
+    if not args.resume:
+        events_path.unlink(missing_ok=True)  # the JSONL log covers one run (or a resumed pair)
+    event_log = JsonlEventLog(events_path) if layout is not None else None
+    engine = CameraEngine(  # Modules 2.2-3.1, shared with the runtime service (3.2)
+        camera_id,
+        fps_out,
+        layout,
+        detector,
+        object_detector,
+        timer_scale=args.state_timer_scale,
+        capacity_override=args.capacity,
+        db_path=db_path if layout is not None else None,
+        resume=args.resume,
+        event_log=event_log,
     )
+    cfg = engine.cfg
+    counting, association_config = cfg.counting, cfg.association
+    capacity, capacity_source = engine.capacity, engine.capacity_source
     if capacity is None:
         logger.warning("No capacity configured for %s; capacity readout is UNKNOWN", camera_id)
     else:
         logger.info("Capacity %d (source: %s)", capacity, capacity_source.value)
+    report: FinishReport | None = None
+    transitions: list[Transition] = []
+    locked_changes: list[CountChange] = []
+    tabletop_checks = 0
+    tabletop_items: Counter[str] = Counter()  # checks with items, per table
+    tabletop_ms: list[float] = []
+    state_frames: dict[str, Counter[str]] = {}
+    table_seated: dict[str, list[int]] = {}
+    seated_obs = unassigned_obs = ambiguous_obs = 0
+    posture_obs: Counter[str] = Counter()
+    exclusion_obs: Counter[str] = Counter()
+    staff_tracks: set[int] = set()
+    track_spans: dict[int, list[datetime]] = {}
+    stationary_obs = tracked_obs = eligible_obs = 0
+    tracking_ms: list[float] = []
+    duplicates_removed = 0
     status_frames: Counter[str] = Counter()
     peak: CapacityReadout | None = None
 
@@ -382,126 +216,27 @@ def main() -> int:
     with DetectionLogWriter(out_dir / "detections.jsonl") as log:
         try:
             for frame in frames:
-                started_at = started_at or frame.timestamp
-                t0 = time.perf_counter()
-                result = detector.predict(frame.image)
-                t1 = time.perf_counter()
-                latency.append((t1 - t0) * 1000)
-                # The log keeps raw detector output; duplicates are removed downstream only.
-                deduped = remove_duplicates(result.people, dedup_config)
-                duplicates_removed += len(deduped.removed)
-                people = deduped.kept
-                if pipeline is None:
-                    pipeline = PersonPipeline(
-                        fps=fps_out,
-                        image_size=(frame.width, frame.height),
-                        layout=layout,
-                        tracking=tracking_config,
-                        posture=posture_config,
-                        staff=staff_config,
-                        association=association_config,
-                        posture_thresholds=posture_config.for_camera(camera_id),
-                    )
-                t_track = time.perf_counter()
-                frame_result = pipeline.update(frame.timestamp, people, image=frame.image)
-                states = frame_result.people
-                association = frame_result.association
-                if layout is not None:
-                    if monitor is None:
-                        monitor = TableMonitor(
-                            layout, state_timers, start=frame.timestamp, counts=count_config
-                        )
-                        event_log = JsonlEventLog(events_path)
-                        timeline_start = frame.timestamp
-                        first_at, layout_hash = frame.timestamp, layout.content_hash()
-                        db, version, snap = open_history(
-                            db_path, camera_id, venue.timezone, layout, first_at, args.resume
-                        )
-                        if snap is not None:
-                            monitor.restore(snap["tables"])
-                            sessions.restore(snap["sessions"])
-                            restored_baselines = snap["tabletop_baselines"]
-                            resumed_from = str(snap["taken_at"])
-                            timeline_start = datetime.fromisoformat(resumed_from)
-                            logger.info("Resumed from snapshot taken at %s", resumed_from)
-                        elif args.resume:
-                            logger.warning("No usable snapshot in %s: starting fresh", db_path)
-                        abandoned_sessions = begin_run(
-                            db, run_id, camera_id, first_at, version, resumed_from, sessions
-                        )
-                        table_timelines = {
-                            tid: TableTimeline(tid, timeline_start, initial=m.state)
-                            for tid, m in monitor.machines.items()
-                        }
-                    new_transitions = monitor.update(frame.timestamp, association)
-                    new_counts = list(monitor.count_changes)
-                    transitions += new_transitions
-                    locked_changes += new_counts
-                    due = last_tabletop_check is None or (
-                        (frame.timestamp - last_tabletop_check).total_seconds() >= tabletop_interval
-                    )
-                    if object_detector is not None and due:
-                        last_tabletop_check = frame.timestamp
-                        t_obj = time.perf_counter()
-                        objects = object_detector.predict(frame.image).detections
-                        if tabletop is None:
-                            tabletop = TabletopAnalyzer(
-                                layout, tabletop_scaled, (frame.width, frame.height)
-                            )
-                            tabletop.restore_baselines(restored_baselines)
-                        checks = tabletop.check(
-                            frame.timestamp,
-                            objects,
-                            people,
-                            {t: m.base for t, m in monitor.machines.items()},
-                        )
-                        tabletop_transitions = monitor.update_tabletops(
-                            {t: c.observation for t, c in checks.items()}
-                        )
-                        transitions += tabletop_transitions
-                        new_transitions = new_transitions + tabletop_transitions
-                        tabletop_ms.append((time.perf_counter() - t_obj) * 1000)
-                        tabletop_checks += 1
-                        for t, c in checks.items():
-                            table_items[t] = c.observation.has_items
-                            tabletop_items[t] += int(bool(c.observation.has_items))
-                    assert event_log is not None and db is not None
-                    stores = (event_log, db)
-                    for tr in new_transitions:
-                        table_timelines[tr.table_id].add(tr)
-                        for store in stores:
-                            store.append(transition_event(camera_id, tr))
-                        for done in sessions.on_transition(tr):
-                            for store in stores:
-                                store.append(session_event(camera_id, done, frame.timestamp))
-                    for change in new_counts:
-                        sessions.on_count(change)
-                        for store in stores:
-                            store.append(count_event(camera_id, change))
-                    if last_snapshot is None or (
-                        (frame.timestamp - last_snapshot).total_seconds() >= snapshot_interval
-                    ):
-                        last_snapshot = frame.timestamp
-                        save_state(
-                            db,
-                            camera_id,
-                            layout_hash,
-                            monitor,
-                            sessions,
-                            tabletop,
-                            frame.timestamp,
-                        )
-                    last_frame_at = frame.timestamp
-                    for tid, table_state in monitor.states().items():
-                        state_frames.setdefault(tid, Counter())[table_state.value] += 1
+                out = engine.process(frame)
+                latency.append(out.detect_ms)
+                duplicates_removed += out.duplicates_removed
+                transitions += out.transitions
+                locked_changes += out.count_changes
+                tracking_ms.append(out.logic_ms + (out.tabletop_ms or 0.0))
+                if out.tabletop_checked:
+                    tabletop_checks += 1
+                    tabletop_ms.append(out.tabletop_ms or 0.0)
+                    for t, items in engine.table_items.items():
+                        tabletop_items[t] += int(bool(items))
+                for view in out.tables:
+                    state_frames.setdefault(view.table_id, Counter())[view.state.value] += 1
+                association = out.association
                 if association is not None:
                     for table_id, tc in association.tables.items():
                         table_seated.setdefault(table_id, []).append(tc.seated)
                     seated_obs += len(association.assignments) + len(association.unassigned)
                     unassigned_obs += len(association.unassigned)
                     ambiguous_obs += sum(a.ambiguous for a in association.assignments)
-                tracking_ms.append((time.perf_counter() - t_track) * 1000)
-                for st in states:
+                for st in out.persons:
                     if st.track is None or st.candidate is None:
                         continue
                     span = track_spans.setdefault(st.track.track_id, [st.track.timestamp] * 2)
@@ -513,75 +248,37 @@ def main() -> int:
                     exclusion_obs.update(e.value for e in st.candidate.exclusions)
                     if st.candidate.staff_reason:
                         staff_tracks.add(st.track.track_id)
-                raw = count_people(
-                    [p.box.as_tuple() for p in people],
-                    [p.confidence for p in people],
-                    min_confidence=counting.min_confidence,
-                    duplicate_iou=counting.duplicate_iou,
-                )
-                estimate = smoother.update(frame.timestamp, raw)
-                counts.append(raw)
-                smoothed.append(estimate.smoothed)
-                readout = capacity_readout(
-                    estimate.smoothed,
-                    capacity,
-                    near_full_percent=capacity_settings.near_full_percent,
-                )
+                counts.append(out.raw_count)
+                smoothed.append(out.smoothed_count)
+                readout = out.readout
                 status_frames[readout.status.value] += 1
                 if peak is None or readout.count > peak.count:
                     peak = readout
                 log.write(
-                    DetectionRecord.from_result(camera_id, frame.sequence, frame.timestamp, result)
+                    DetectionRecord.from_result(
+                        camera_id, frame.sequence, frame.timestamp, out.detection
+                    )
                 )
                 if args.no_video:
                     continue
+                t_draw = time.perf_counter()
                 header = (
-                    f"People: {estimate.smoothed} (raw {raw}) | {detector.name} | "
+                    f"People: {out.smoothed_count} (raw {out.raw_count}) | {detector.name} | "
                     f"{latency[-1]:.0f} ms | frame {frame.sequence} | {frame.timestamp:%H:%M:%S}"
                 )
-                image = annotate(
-                    frame.image,
-                    people,
-                    header,
-                    privacy=privacy,
-                    anonymise=result.people_to_anonymise,
-                    capacity=readout,
-                    labels=person_labels(states),
+                image = render_frame(
+                    out, header, privacy=privacy, layout=layout if args.show_layout else None
                 )
-                if args.show_layout and layout is not None:
-                    occupied = (
-                        {a.seat_id: OCCUPIED_SEAT for a in association.assignments}
-                        if association
-                        else {}
-                    )
-                    table_states = monitor.states() if monitor else {}
-                    locked = monitor.counts() if monitor else {}
-                    seated_now = (
-                        {t: c.seated for t, c in association.tables.items()} if association else {}
-                    )
-                    # after anonymisation: never un-blurs faces
-                    draw_layout(
-                        image,
-                        layout,
-                        seat_colors=occupied,
-                        table_colors={t: STATE_COLORS[s] for t, s in table_states.items()},
-                        table_text={
-                            t: table_label(
-                                t, s, locked.get(t), seated_now.get(t, 0), table_items.get(t)
-                            )
-                            for t, s in table_states.items()
-                        },
-                    )
-                annotate_ms.append((time.perf_counter() - t1) * 1000)
+                annotate_ms.append((time.perf_counter() - t_draw) * 1000)
                 if sink is None:
                     sink = VideoSink(
                         out_dir / "annotated", fps_out, (frame.width, frame.height), codecs=codecs
                     )
                 sink.write(image)
         finally:
-            # Deterministic shutdown in a fixed order: input → output → models. Native
-            # resources (FFmpeg/Media Foundation, CUDA) must not be left to interpreter
-            # teardown (see Module 1.4 report, exit-crash investigation).
+            # Deterministic shutdown in a fixed order: input → output → models → history.
+            # Native resources (FFmpeg/Media Foundation, CUDA) must not be left to
+            # interpreter teardown (see Module 1.4 report, exit-crash investigation).
             close_frames = getattr(frames, "close", None)
             if close_frames is not None:
                 close_frames()
@@ -590,38 +287,15 @@ def main() -> int:
             if object_detector is not None:
                 object_detector.close()
             detector.close()
-            if (
-                db is not None
-                and monitor is not None
-                and layout is not None
-                and last_frame_at is not None
-            ):
-                # final state: a later --resume continues from here
-                save_state(
-                    db,
-                    camera_id,
-                    layout.content_hash(),
-                    monitor,
-                    sessions,
-                    tabletop,
-                    last_frame_at,
-                )
-                end_at, hour_from = last_frame_at, started_at or last_frame_at
-                db.defer(lambda r: r.end_run(run_id, end_at))
-                db.defer(lambda r: refresh_hourly_metrics(r, camera_id, hour_from, end_at))
-                consistency = db.call(lambda r: check_consistency(r, now=end_at)).as_dict()
-            if db is not None:
-                db_stats = {
-                    "writes": db.written,
-                    "failures": db.failures,
-                    "last_error": db.last_error,
-                    "job_ms_p50": round(statistics.median(db.job_ms), 3) if db.job_ms else None,
-                    "job_ms_max": round(max(db.job_ms), 3) if db.job_ms else None,
-                }
-                db.close()
+            report = engine.finish()  # final snapshot, end of run, metrics, consistency
             if event_log is not None:
                 event_log.close()
     wall_s = time.perf_counter() - started
+    started_at, last_frame_at = engine.started_at, engine.last_at
+    state_timers, count_config = engine.state_timers, engine.count_config
+    tabletop_interval, dedup_config = engine.tabletop_interval, cfg.dedup
+    sessions, table_timelines = engine.sessions, engine.timelines
+    resumed_from, monitor, tabletop = engine.resumed_from, engine.monitor, engine.tabletop
 
     if not counts:
         logger.error("No frames processed")
@@ -724,10 +398,7 @@ def main() -> int:
             },
             "database": {  # Module 3.1
                 "path": str(db_path),
-                "run_id": run_id if db_stats else None,
-                "abandoned_open_sessions": abandoned_sessions,
-                **db_stats,
-                "consistency": consistency,
+                **(report.as_dict() if report else {}),
             },
             "tabletop": {  # Module 2.9
                 "model": object_detector.name if object_detector else None,

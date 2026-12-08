@@ -1000,7 +1000,8 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 2.10 Timers & session history | **Completed** (stock footage; restart and disconnect tested, incl. live restart) — [report](../reports/module_reports/2.10_timers_history.md) |
 | Phase 2 report | **Approved 2026-12-07** — [report](../reports/phase_reports/phase2_report.md) |
 | 3.1 Database layer | **Completed** (stock footage; restart verified in the live pipeline) — [report](../reports/module_reports/3.1_database.md) |
-| 3.2 – 3.9 | Pending |
+| 3.2 Pipeline runtime service | **Completed** (approved 2026-12-08; soak failed marginally on native memory, no Python/GPU leak; run-time memory-growth check) — [report](../reports/module_reports/3.2_runtime_service.md) |
+| 3.3 – 3.9 | Pending |
 | Phase 4 items | Future |
 
 **Next step after approval:** Module 1.1 — Environment Setup.

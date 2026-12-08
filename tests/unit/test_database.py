@@ -358,3 +358,18 @@ class TestWriter:
         (tmp_path / "dir.sqlite").mkdir()
         with pytest.raises(sqlite3.Error):
             DatabaseWriter(tmp_path / "dir.sqlite")
+
+
+def test_retention_prunes_old_history_but_keeps_open_sessions(repo: Repository) -> None:
+    table = Table(repo, "run1")
+    meal(table)  # completed session from 60 s
+    table.run(1600, 1700, 0, False)
+    table.run(1700, 2000, 2, True)  # a session still open
+    repo.upsert_open_sessions(CAM, table.tracker.open_sessions(at(2000)).values(), at(2000))
+    repo.record_health(CAM, at(100), "connected", fps=3.0)
+    deleted = repo.prune(CAM, at(1650))
+    assert deleted["occupancy_sessions"] == 1 and deleted["camera_health"] == 1
+    assert deleted["occupancy_events"] > 0
+    assert [s["status"] for s in repo.sessions(CAM)] == ["open"]
+    assert all(t.timestamp >= at(1650) for t in repo.transitions(CAM))
+    assert repo.prune(CAM, at(1650)) == dict.fromkeys(deleted, 0)  # idempotent
