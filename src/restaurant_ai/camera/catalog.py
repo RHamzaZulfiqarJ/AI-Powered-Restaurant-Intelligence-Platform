@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 import cv2
 
@@ -45,6 +46,47 @@ def select_cameras(config: CamerasConfig, requested: Sequence[str] | None) -> li
             f"Unknown camera(s) {', '.join(unknown)}; configured: {', '.join(known)}"
         )
     return list(dict.fromkeys(requested))
+
+
+def source_problems(config: CamerasConfig, camera_ids: Sequence[str]) -> list[str]:
+    """Why a chosen camera cannot start, checked before any model loads: a network
+    camera without its URL in ``.env``, a video file that does not exist. Webcams can
+    only be checked by opening them (``--find-webcams``)."""
+    problems = []
+    for camera_id in camera_ids:
+        source = config.get(camera_id).source
+        if isinstance(source, RtspSourceConfig):
+            try:
+                get_secret(source.url_env)
+            except MissingSecretError:
+                problems.append(
+                    f"{camera_id}: its stream URL is not set. Add a line to .env, e.g. "
+                    f"{source.url_env}=http://192.168.1.23:8080/video"
+                )
+        elif isinstance(source, FileSourceConfig) and not source.resolved_path().is_file():
+            problems.append(f"{camera_id}: video file not found: {source.resolved_path()}")
+    return problems
+
+
+def source_warnings(config: CamerasConfig, camera_ids: Sequence[str]) -> list[str]:
+    """Likely mistakes that do not stop the start: an HTTP address without a path is
+    usually a phone app's web page, not its video (IP Webcam / DroidCam: ``/video``)."""
+    warnings = []
+    for camera_id in camera_ids:
+        source = config.get(camera_id).source
+        if not isinstance(source, RtspSourceConfig):
+            continue
+        try:
+            url = urlsplit(get_secret(source.url_env))
+        except MissingSecretError:
+            continue
+        if url.scheme in ("http", "https") and url.path in ("", "/") and not url.query:
+            warnings.append(
+                f"{camera_id}: the address has no path, so it is probably the app's web page, "
+                f"not its video. Phone apps usually serve video at /video, e.g. "
+                f"{url.scheme}://{url.hostname}:{url.port or 80}/video"
+            )
+    return warnings
 
 
 def _source_text(camera_source: object) -> tuple[str, str]:

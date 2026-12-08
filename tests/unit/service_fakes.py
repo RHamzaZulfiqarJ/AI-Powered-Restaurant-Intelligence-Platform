@@ -46,12 +46,13 @@ class SeatedGuest:
         return DetectionResult(people, w, h, InferenceTiming(0, 1, 0), "fake")
 
 
-def write_video(path: Path, seconds: int = 12) -> Path:
-    """Synthetic MJPG clip, 320x180 at 10 FPS."""
-    writer = cv2.VideoWriter(str(path), cv2.VideoWriter.fourcc(*"MJPG"), FPS, (W, H))
+def write_video(path: Path, seconds: int = 12, size: tuple[int, int] = (W, H)) -> Path:
+    """Synthetic MJPG clip at 10 FPS (default 320x180)."""
+    width, height = size
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter.fourcc(*"MJPG"), FPS, (width, height))
     assert writer.isOpened()
     for i in range(FPS * seconds):
-        writer.write(np.full((H, W, 3), 40 + (i % 50), np.uint8))
+        writer.write(np.full((height, width, 3), 40 + (i % 50), np.uint8))
     writer.release()
     return path
 

@@ -1,0 +1,45 @@
+{
+  "generated_at": "2026-12-08T15:20:16+00:00",
+  "camera": "webcam",
+  "viewers": 2,
+  "seconds": 30.0,
+  "target_fps": 3.0,
+  "processing_fps": 3.0,
+  "live_frames_during_run": {
+    "rendered": 257,
+    "skipped": 0,
+    "errors": 0,
+    "last_error": null,
+    "enabled": true,
+    "viewers": 2,
+    "sent": 271,
+    "age_p50_ms": 89.9,
+    "age_p95_ms": 115.9
+  },
+  "render_ms_p50": 24.7,
+  "per_viewer": [
+    {
+      "frames": 90,
+      "fps": 3.0,
+      "interval_ms_p50": 334.3,
+      "interval_ms_p95": 364.0,
+      "age_ms_p50": 103.7,
+      "age_ms_p95": 114.7,
+      "age_ms_max": 121.9,
+      "jpeg_kb_mean": 27.5,
+      "error": null
+    },
+    {
+      "frames": 90,
+      "fps": 3.0,
+      "interval_ms_p50": 333.9,
+      "interval_ms_p95": 364.1,
+      "age_ms_p50": 103.7,
+      "age_ms_p95": 114.5,
+      "age_ms_max": 121.4,
+      "jpeg_kb_mean": 27.5,
+      "error": null
+    }
+  ],
+  "ok": true
+}

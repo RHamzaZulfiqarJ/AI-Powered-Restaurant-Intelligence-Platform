@@ -21,6 +21,14 @@ class ServiceConfig(BaseModel):
     live_frames: bool = Field(
         default=True, description="Keep an annotated, anonymised JPEG of the latest frame"
     )
+    render_without_viewers: bool = Field(
+        default=False,
+        description="Render live frames even when nobody watches (costs 140-240 ms CPU each)",
+    )
+    live_demand_s: float = Field(
+        default=10.0, gt=0, description="A snapshot request keeps frames coming this long"
+    )
+    max_viewers: int = Field(default=8, ge=1, description="Simultaneous live streams per camera")
     jpeg_quality: int = Field(default=80, ge=30, le=100)
     stream_max_width: int = Field(default=1280, ge=320, le=3840)
     health_interval_s: float = Field(

@@ -1255,6 +1255,185 @@
           }
         }
       }
+    },
+    "/stream/{camera_id}": {
+      "get": {
+        "tags": [
+          "live video"
+        ],
+        "summary": "Live video (MJPEG, faces blurred)",
+        "description": "Use it as an image source: ``<img src=\"/stream/cam01\">``. Frames arrive at the\ncamera's processing rate (about 3 per second); a slow client skips frames rather\nthan falling behind. Rendering runs only while somebody watches.",
+        "operationId": "stream_stream__camera_id__get",
+        "parameters": [
+          {
+            "name": "camera_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Camera Id"
+            }
+          },
+          {
+            "name": "max_frames",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "End the stream after this many frames",
+              "title": "Max Frames"
+            },
+            "description": "End the stream after this many frames"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MJPEG stream of anonymised, annotated frames",
+            "content": {
+              "multipart/x-mixed-replace; boundary=frame": {}
+            }
+          },
+          "404": {
+            "description": "Camera, table or layout not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Camera not running or live frames off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Too many viewers, or no frame yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stream/{camera_id}/snapshot.jpg": {
+      "get": {
+        "tags": [
+          "live video"
+        ],
+        "summary": "The latest frame as one JPEG (faces blurred)",
+        "description": "The newest frame if it is under 2 s old; otherwise rendering is requested and\nthe next frame returned (up to 5 s).",
+        "operationId": "snapshot_stream__camera_id__snapshot_jpg_get",
+        "parameters": [
+          {
+            "name": "camera_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Camera Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/jpeg": {}
+            }
+          },
+          "404": {
+            "description": "Camera, table or layout not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Camera not running or live frames off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Too many viewers, or no frame yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/live": {
+      "get": {
+        "tags": [
+          "live video"
+        ],
+        "summary": "Live viewer page",
+        "description": "All running cameras side by side with their table states (polled every 2 s;\nModule 3.5 replaces polling with push, 3.6 adds the dashboard).",
+        "operationId": "live_page_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

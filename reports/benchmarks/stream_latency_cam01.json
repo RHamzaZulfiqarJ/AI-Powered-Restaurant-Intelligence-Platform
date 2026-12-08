@@ -1,0 +1,56 @@
+{
+  "generated_at": "2026-12-08T15:19:37+00:00",
+  "camera": "cam01",
+  "viewers": 3,
+  "seconds": 60.0,
+  "target_fps": 3.0,
+  "processing_fps": 3.0,
+  "live_frames_during_run": {
+    "rendered": 257,
+    "skipped": 0,
+    "errors": 0,
+    "last_error": null,
+    "enabled": true,
+    "viewers": 3,
+    "sent": 285,
+    "age_p50_ms": 293.9,
+    "age_p95_ms": 338.3
+  },
+  "render_ms_p50": 232.8,
+  "per_viewer": [
+    {
+      "frames": 179,
+      "fps": 2.98,
+      "interval_ms_p50": 333.0,
+      "interval_ms_p95": 378.8,
+      "age_ms_p50": 294.1,
+      "age_ms_p95": 340.8,
+      "age_ms_max": 381.4,
+      "jpeg_kb_mean": 116.0,
+      "error": null
+    },
+    {
+      "frames": 179,
+      "fps": 2.98,
+      "interval_ms_p50": 332.8,
+      "interval_ms_p95": 379.5,
+      "age_ms_p50": 294.0,
+      "age_ms_p95": 341.8,
+      "age_ms_max": 381.7,
+      "jpeg_kb_mean": 116.0,
+      "error": null
+    },
+    {
+      "frames": 179,
+      "fps": 2.98,
+      "interval_ms_p50": 333.9,
+      "interval_ms_p95": 379.1,
+      "age_ms_p50": 293.7,
+      "age_ms_p95": 340.2,
+      "age_ms_max": 381.1,
+      "jpeg_kb_mean": 116.0,
+      "error": null
+    }
+  ],
+  "ok": true
+}

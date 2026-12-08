@@ -19,7 +19,7 @@ from restaurant_ai import __version__
 from restaurant_ai.api.config import ApiConfig, load_api_config
 from restaurant_ai.api.context import ApiContext, ServiceLike
 from restaurant_ai.api.errors import install_error_handlers
-from restaurant_ai.api.routes import cameras, history, occupancy, system
+from restaurant_ai.api.routes import cameras, history, occupancy, stream, system
 from restaurant_ai.camera.catalog import select_cameras
 from restaurant_ai.camera.config import load_cameras_config
 from restaurant_ai.pipeline.config import load_service_config
@@ -83,6 +83,20 @@ def _stop_services(services: list[CameraService]) -> None:
             logger.exception("%s: stop failed", service.camera_id)
 
 
+def end_live_streams(app: FastAPI) -> int:
+    """Close every camera's frame buffer so open MJPEG streams finish within a second.
+
+    Called when shutdown begins (Ctrl+C): the server waits for open responses before
+    the application shutdown stops the cameras, and a live stream never ends on its
+    own. Returns the number of cameras whose streams were ended."""
+    context: ApiContext | None = getattr(app.state, "context", None)
+    if context is None:
+        return 0
+    for service in context.services.values():
+        service.frames.close()
+    return len(context.services)
+
+
 def create_app(context: ApiContext | None = None, *, config: ApiConfig | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -108,7 +122,7 @@ def create_app(context: ApiContext | None = None, *, config: ApiConfig | None = 
     if context is not None:
         app.state.context = context  # also available without running the lifespan
     install_error_handlers(app)
-    for module in (system, occupancy, cameras, history):
+    for module in (system, occupancy, cameras, history, stream):
         app.include_router(module.router)
 
     @app.get("/", include_in_schema=False)
@@ -118,4 +132,4 @@ def create_app(context: ApiContext | None = None, *, config: ApiConfig | None = 
     return app
 
 
-__all__ = ["ApiContext", "ServiceLike", "build_context", "create_app"]
+__all__ = ["ApiContext", "ServiceLike", "build_context", "create_app", "end_live_streams"]

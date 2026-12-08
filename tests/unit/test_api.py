@@ -358,6 +358,9 @@ class TestErrorsAndSafety:
             "/api/occupancy/current", "/api/occupancy/tables/{table_id}",
             "/api/history/sessions", "/api/history/events", "/api/history/counts",
             "/api/history/metrics",
+            "/stream/{camera_id}",
+            "/stream/{camera_id}/snapshot.jpg",
+            "/live",
         }  # fmt: skip
         assert client.get("/", follow_redirects=False).headers["location"] == "/docs"
 

@@ -13,6 +13,7 @@ from restaurant_ai.api.errors import ApiError, not_found
 from restaurant_ai.camera.config import CameraConfig, CamerasConfig
 from restaurant_ai.database import Repository
 from restaurant_ai.database.connection import connect_readonly
+from restaurant_ai.pipeline.live import FrameBuffer
 from restaurant_ai.pipeline.service import LiveState
 from restaurant_ai.table_mapping.model import CameraLayout
 
@@ -26,6 +27,12 @@ class ServiceLike(Protocol):
     def health(self) -> dict[str, Any]: ...
 
     def live_state(self) -> LiveState | None: ...
+
+    @property
+    def frames(self) -> FrameBuffer: ...
+
+    @property
+    def max_viewers(self) -> int: ...
 
 
 @dataclass

@@ -38,7 +38,9 @@ class FileSourceConfig(_Frozen):
 
 
 class RtspSourceConfig(_Frozen):
-    """Network camera. The URL (with credentials) lives in an environment variable."""
+    """Network stream: an IP camera or a phone camera app, RTSP or HTTP (MJPEG), e.g.
+    ``rtsp://user:pass@host:554/stream`` or ``http://192.168.1.23:8080/video``. The URL
+    (with any credentials) lives in an environment variable, never in the config."""
 
     type: Literal["rtsp"] = "rtsp"
     url_env: str = Field(pattern=r"^[A-Z][A-Z0-9_]*$", description="Env var holding the RTSP URL.")

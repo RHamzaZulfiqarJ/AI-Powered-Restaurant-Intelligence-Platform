@@ -3,6 +3,9 @@
   "database": "data/db/history.sqlite",
   "resume": true,
   "live_frames": true,
+  "render_without_viewers": false,
+  "live_demand_s": 10.0,
+  "max_viewers": 8,
   "jpeg_quality": 80,
   "stream_max_width": 1280,
   "health_interval_s": 10.0,
@@ -20,5 +23,5 @@
   "memory_min_span_s": 7200.0,
   "memory_max_slope_mb_per_h": 20.0,
   "memory_limit_mb": null,
-  "notes": "Pipeline runtime service (Module 3.2). The database path is git-ignored (data/db). Retention follows plan D-07 (events 12 months). Memory-growth watch (2026-12-08): private bytes sampled every minute after a 30 min warm-up; warning when the 6 h slope exceeds 20 MB/h (needs 2 h of samples); optional absolute limit."
+  "notes": "Pipeline runtime service (Module 3.2). The database path is git-ignored (data/db). Retention follows plan D-07 (events 12 months). Memory-growth watch (2026-12-08): private bytes sampled every minute after a 30 min warm-up; warning when the 6 h slope exceeds 20 MB/h (needs 2 h of samples); optional absolute limit. Live frames (Module 3.4) are rendered only while a viewer watches or for live_demand_s after a snapshot request, unless render_without_viewers."
 }

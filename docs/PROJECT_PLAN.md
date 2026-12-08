@@ -1002,7 +1002,8 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 3.1 Database layer | **Completed** (stock footage; restart verified in the live pipeline) — [report](../reports/module_reports/3.1_database.md) |
 | 3.2 Pipeline runtime service | **Completed** (approved 2026-12-08; soak failed marginally on native memory, no Python/GPU leak; run-time memory-growth check) — [report](../reports/module_reports/3.2_runtime_service.md) |
 | 3.3 FastAPI backend | **Completed** (approved 2026-12-08; live GPU runs: stock clip and webcam; selectable camera sources) — [report](../reports/module_reports/3.3_fastapi_backend.md) |
-| 3.4 – 3.9 | Pending |
+| 3.4 Live video in browser | **Completed** (approved 2026-12-08; GPU: 3 FPS to 3 viewers, frame age 0.1–0.3 s; blur checked; stock clip, webcam and phone camera) — [report](../reports/module_reports/3.4_live_video.md) |
+| 3.5 – 3.9 | Pending |
 | Phase 4 items | Future |
 
 **Next step after approval:** Module 1.1 — Environment Setup.

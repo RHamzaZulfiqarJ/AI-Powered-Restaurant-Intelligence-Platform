@@ -156,7 +156,7 @@ def _rtsp_source(camera_id: str, config: RtspSourceConfig) -> OpenCvSource:
     return OpenCvSource(
         url,
         is_live=True,
-        description=f"{camera_id} rtsp {redact_url(url)}",
+        description=f"{camera_id} network stream {redact_url(url)}",
         api_preference=cv2.CAP_FFMPEG,
         params=params,
     )

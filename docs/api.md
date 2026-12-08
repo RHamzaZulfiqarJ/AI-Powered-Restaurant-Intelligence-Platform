@@ -24,7 +24,7 @@ Every video source is an entry in `config/cameras.json`. The shipped entries are
 |---|---|---|
 | `cam01` | Stock clip, replayed in a loop | Yes |
 | `webcam` | Local webcam, device `index` 0; `--find-webcams` lists the numbers that work | No |
-| `ipcam` | Network or phone camera app over RTSP. The URL, with any password, goes in `.env` as `RAI_CAMERA_IPCAM_URL` | No |
+| `ipcam` | Network camera, or a phone camera app on the same Wi-Fi, streaming RTSP or HTTP (MJPEG), e.g. `http://192.168.1.23:8080/video`. The URL, with any password, goes in `.env` as `RAI_CAMERA_IPCAM_URL`. The camera reconnects by itself after a drop-out | No |
 
 - Add more by copying an entry and giving it a new `camera_id`.
 - `"enabled": true` makes a camera run when no `--camera` is given.
@@ -88,6 +88,23 @@ Settings are in `config/api.json`: `host`, `port`, `start_pipeline`, `cameras`, 
 
 Live values are snapshots of the pipeline, refreshed after every processed frame (about 3 per second). Module 3.5 will push them to the browser instead of polling.
 
+### Live video (Module 3.4)
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/live` | Viewer page: every camera's live video with its table states. No external resources, so it works offline on the restaurant network |
+| GET | `/stream/{camera_id}?max_frames=` | MJPEG stream (`multipart/x-mixed-replace`), usable directly as `<img src="/stream/cam01">`. Each part has the headers `X-Frame-Sequence`, `X-Frame-Timestamp` (capture time) and `X-Frame-Age-Ms` (capture to send). `max_frames` ends the stream after that many frames |
+| GET | `/stream/{camera_id}/snapshot.jpg` | The newest frame as one JPEG. It is returned if under 2 s old; otherwise rendering is requested and the next frame is returned, waiting up to 5 s |
+
+- **Faces are always blurred.** Frames come only from the service's render path, which anonymises faces before drawing anything. If anonymisation fails, no frame is published: the stream pauses, it never shows an unblurred frame.
+- **Frames are rendered only on demand.** Rendering (face blurring costs 140–240 ms per frame on the CPU) runs only while someone watches, and for 10 s after a snapshot request. `render_without_viewers` in `config/service.json` forces it on.
+- **Viewer leases.** Each stream holds a lease, renewed at least every second. If a connection drops without clean-up, the lease expires after 10 s, so a lost viewer cannot keep rendering on.
+- **Fresh first frame.** A new viewer never gets a leftover frame older than 2 s; it waits for a fresh one instead.
+- **Slow clients skip frames** rather than falling behind, and never slow down the pipeline or other viewers.
+- **Viewer limit:** at most `max_viewers` (default 8) per camera. Beyond that the server returns 503 `too_many_viewers`.
+- **Ctrl+C** ends open streams first, so the server stops within about a second even with viewers connected.
+- **Errors:** 404 `camera_not_found`; 409 `camera_not_live` or `live_frames_disabled`; 503 `too_many_viewers` or `no_frame` (from the snapshot).
+
 ### History
 
 | Method | Path | Filters | Rows |
@@ -103,7 +120,6 @@ An `abandoned` session was still open when an earlier run of the pipeline ended.
 
 | Module | Adds |
 |---|---|
-| 3.4 | `GET /stream/{camera_id}`: live annotated video with faces blurred (MJPEG) |
 | 3.5 | Push of the live state (WebSocket or SSE) |
 | 3.7 | `GET /api/analytics/summary`, `GET /api/alerts` |
 | 3.8 | `PUT /api/config/tables`: the layout editor (validated, versioned) |

@@ -13,6 +13,8 @@ from restaurant_ai.camera.catalog import (
     describe_cameras,
     probe_webcams,
     select_cameras,
+    source_problems,
+    source_warnings,
 )
 from restaurant_ai.camera.config import (
     CameraConfig,
@@ -59,6 +61,41 @@ class TestSelect:
         assert {"cam01", "webcam", "ipcam"} <= set(cams)
         assert cams["webcam"].source.type == "webcam" and not cams["webcam"].enabled
         assert cams["ipcam"].source.type == "rtsp" and not cams["ipcam"].enabled
+
+
+def test_source_problems_are_found_before_starting(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("RAI_TEST_IPCAM_URL", raising=False)
+    cfg = config()
+    (problem,) = source_problems(cfg, ["cam01", "webcam", "ipcam"])
+    assert problem.startswith("ipcam: its stream URL is not set")
+    assert "RAI_TEST_IPCAM_URL=http://" in problem  # tells the user what to add
+    monkeypatch.setenv("RAI_TEST_IPCAM_URL", "http://192.168.1.23:8080/video")
+    assert source_problems(cfg, ["ipcam"]) == []
+    missing = cfg.cameras[0].source.model_copy(update={"path": "data/raw/nope.mp4"})
+    gone = CamerasConfig(
+        version=1, cameras=(cfg.cameras[0].model_copy(update={"source": missing}),)
+    )
+    assert "video file not found" in source_problems(gone, ["cam01"])[0]
+
+
+@pytest.mark.parametrize(
+    ("url", "warned"),
+    [
+        ("http://10.245.119.165:8080/", True),  # the app's web page (seen 2026-12-08)
+        ("http://10.245.119.165:8080", True),
+        ("http://10.245.119.165:8080/video", False),
+        ("http://192.168.1.5/videostream.cgi?user=a", False),
+        ("rtsp://admin:pw@192.168.1.50:554/", False),  # RTSP: the root is a valid stream
+    ],
+)
+def test_warns_about_an_http_address_without_a_path(
+    monkeypatch: pytest.MonkeyPatch, url: str, warned: bool
+) -> None:
+    monkeypatch.setenv("RAI_TEST_IPCAM_URL", url)
+    warnings = source_warnings(config(), ["cam01", "webcam", "ipcam"])
+    assert bool(warnings) is warned
+    if warned:
+        assert "http://10.245.119.165:8080/video" in warnings[0] and "pw" not in warnings[0]
 
 
 class TestDescribe:

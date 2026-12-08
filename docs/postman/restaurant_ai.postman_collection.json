@@ -445,6 +445,72 @@
           }
         }
       ]
+    },
+    {
+      "name": "live video",
+      "item": [
+        {
+          "name": "Live video (MJPEG, faces blurred)",
+          "request": {
+            "method": "GET",
+            "description": "Use it as an image source: ``<img src=\"/stream/cam01\">``. Frames arrive at the\ncamera's processing rate (about 3 per second); a slow client skips frames rather\nthan falling behind. Rendering runs only while somebody watches.",
+            "url": {
+              "raw": "{{baseUrl}}/stream/cam01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stream",
+                "cam01"
+              ],
+              "query": [
+                {
+                  "key": "max_frames",
+                  "value": "",
+                  "description": "End the stream after this many frames",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "The latest frame as one JPEG (faces blurred)",
+          "request": {
+            "method": "GET",
+            "description": "The newest frame if it is under 2 s old; otherwise rendering is requested and\nthe next frame returned (up to 5 s).",
+            "url": {
+              "raw": "{{baseUrl}}/stream/cam01/snapshot.jpg",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stream",
+                "cam01",
+                "snapshot.jpg"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Live viewer page",
+          "request": {
+            "method": "GET",
+            "description": "All running cameras side by side with their table states (polled every 2 s;\nModule 3.5 replaces polling with push, 3.6 adds the dashboard).",
+            "url": {
+              "raw": "{{baseUrl}}/live",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "live"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
     }
   ]
 }

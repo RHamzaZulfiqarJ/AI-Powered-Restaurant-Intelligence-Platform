@@ -45,7 +45,7 @@
     {
       "camera_id": "ipcam",
       "branch_id": "branch01",
-      "name": "Network camera or phone camera app (RTSP; URL in .env as RAI_CAMERA_IPCAM_URL)",
+      "name": "Network or phone camera over Wi-Fi (RTSP or HTTP stream; URL in .env as RAI_CAMERA_IPCAM_URL)",
       "enabled": false,
       "source": {
         "type": "rtsp",

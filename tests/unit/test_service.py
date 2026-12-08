@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import threading
 import time
 from datetime import timedelta
 from pathlib import Path
@@ -15,7 +14,7 @@ from restaurant_ai.database import Repository, check_consistency
 from restaurant_ai.occupancy.states import TableState
 from restaurant_ai.pipeline.engine import CameraEngine, FrameOutput
 from restaurant_ai.pipeline.memory import MemoryWatch
-from restaurant_ai.pipeline.service import CameraService, FrameBuffer, ServiceStatus
+from restaurant_ai.pipeline.service import CameraService, ServiceStatus
 from restaurant_ai.table_mapping import load_layout
 from restaurant_ai.table_mapping.io import layout_path
 from restaurant_ai.table_mapping.model import CameraLayout
@@ -75,17 +74,6 @@ class TestEngine:
         assert engine.finish().run_id is None
 
 
-class TestFrameBuffer:
-    def test_waits_for_newer_frames(self) -> None:
-        buf = FrameBuffer()
-        assert buf.latest(timeout=0.01) is None
-        threading.Timer(0.05, buf.publish, args=(b"jpeg1",)).start()
-        assert buf.latest(timeout=2) == (0, b"jpeg1")
-        assert buf.latest(after=0, timeout=0.01) is None
-        buf.close()
-        assert buf.latest(after=0, timeout=2) is None  # closed: no wait
-
-
 class TestService:
     def test_runs_publishes_and_stops_gracefully(
         self, tmp_path: Path, video: Path, layout: CameraLayout
@@ -94,7 +82,8 @@ class TestService:
         closed: list[bool] = []
         cam = camera(video)
         service = CameraService(
-            cam, service_config(tmp_path), layout=layout, detector=detector,
+            cam, service_config(tmp_path, render_without_viewers=True), layout=layout,
+            detector=detector,
             source=build_source(cam), privacy=PrivacyFilter(), timer_scale=0.1,
             on_close=lambda: closed.append(True),
         )  # fmt: skip
@@ -144,7 +133,8 @@ class TestService:
     ) -> None:
         cam = camera(video)
         service = CameraService(
-            cam, service_config(tmp_path), layout=layout, detector=SeatedGuest(),
+            cam, service_config(tmp_path, render_without_viewers=True), layout=layout,
+            detector=SeatedGuest(),
             source=build_source(cam), privacy=PrivacyFilter(), timer_scale=0.1,
         )  # fmt: skip
         slow_jpeg = service._jpeg

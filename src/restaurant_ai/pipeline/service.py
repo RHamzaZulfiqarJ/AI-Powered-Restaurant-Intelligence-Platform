@@ -6,9 +6,10 @@ Threads:
 * **processor**: this service: at the camera's processing rate, runs the
   ``CameraEngine`` on the newest frame, publishes the live state, and runs the
   periodic jobs (camera health, hourly metrics, consistency checks, retention);
-* **render** (live frames on): draws and anonymises the newest result into a JPEG.
-  It takes only the latest output and skips any it could not keep up with, so the
-  live stream never slows the analysis (anonymisation costs 140-240 ms on CPU);
+* **render** (live frames on): draws and anonymises the newest result into a JPEG,
+  only while someone watches (``FrameBuffer.wanted``, Module 3.4). It takes only the
+  latest output and skips any it could not keep up with, so the live stream never
+  slows the analysis (anonymisation costs 140-240 ms on CPU);
 * **writer**: the 3.1 ``DatabaseWriter`` (inside the engine): the pipeline never
   waits for the disk.
 
@@ -62,6 +63,7 @@ from restaurant_ai.pipeline.engine import (
     FrameOutput,
     TableView,
 )
+from restaurant_ai.pipeline.live import FrameBuffer, LiveFrame
 from restaurant_ai.pipeline.memory import MemoryTrend, MemoryWatch
 from restaurant_ai.pipeline.render import render_frame
 from restaurant_ai.table_mapping.model import CameraLayout
@@ -109,34 +111,6 @@ class LiveState:
             },
             "tables": [t.as_dict() for t in self.tables],
         }
-
-
-class FrameBuffer:
-    """Latest annotated JPEG; consumers wait for a newer one (MJPEG, Module 3.4)."""
-
-    def __init__(self) -> None:
-        self._cond = threading.Condition()
-        self._jpeg: bytes | None = None
-        self._sequence = -1
-        self._closed = False
-
-    def publish(self, jpeg: bytes) -> None:
-        with self._cond:
-            self._jpeg, self._sequence = jpeg, self._sequence + 1
-            self._cond.notify_all()
-
-    def latest(self, after: int = -1, timeout: float | None = None) -> tuple[int, bytes] | None:
-        """(sequence, JPEG) newer than ``after``; ``None`` on timeout or when closed."""
-        with self._cond:
-            self._cond.wait_for(lambda: self._sequence > after or self._closed, timeout)
-            if self._jpeg is None or self._sequence <= after:
-                return None
-            return self._sequence, self._jpeg
-
-    def close(self) -> None:
-        with self._cond:
-            self._closed = True
-            self._cond.notify_all()
 
 
 @dataclass(frozen=True)
@@ -206,7 +180,11 @@ class CameraService:
             db_path=config.database_path() if layout is not None else None,
             resume=config.resume,
         )
-        self.frames = FrameBuffer()
+        self.frames = FrameBuffer(
+            enabled=config.live_frames,
+            always_render=config.render_without_viewers,
+            demand_s=config.live_demand_s,
+        )
         self._on_close = on_close
         self._lock = threading.Lock()
         self._stop = threading.Event()
@@ -240,6 +218,10 @@ class CameraService:
     @property
     def camera_id(self) -> str:
         return self.camera.camera_id
+
+    @property
+    def max_viewers(self) -> int:
+        return self.config.max_viewers
 
     def start(self) -> CameraService:
         if self._thread is not None:
@@ -321,6 +303,7 @@ class CameraService:
                     "skipped": s.render_skipped,
                     "errors": s.render_errors,
                     "last_error": s.render_last_error,
+                    **self.frames.stats(),
                 },
                 "ms": {
                     "detect_p50": _pct(s.detect_ms, 50),
@@ -443,7 +426,7 @@ class CameraService:
                 self._stats.errors += 1
                 self._stats.last_error = f"{type(exc).__name__}: {exc}"
             return
-        if self.config.live_frames:
+        if self.frames.wanted:  # live frames on and someone watching (Module 3.4)
             with self._render_cond:
                 if self._render_next is not None:
                     with self._lock:
@@ -476,7 +459,11 @@ class CameraService:
             assert out is not None
             t0 = time.perf_counter()
             try:
-                self.frames.publish(self._jpeg(out))
+                self.frames.publish(
+                    self._jpeg(out),
+                    timestamp=out.frame.timestamp,
+                    captured_perf=out.frame.captured_monotonic,
+                )
             except Exception as exc:  # a broken live frame must not stop the stream
                 logger.exception("%s: live frame failed", self.camera_id)
                 with self._lock:
@@ -590,3 +577,6 @@ def _gpu_memory() -> dict[str, float]:
         "gpu_allocated": round(torch.cuda.memory_allocated() / 2**20, 1),
         "gpu_reserved": round(torch.cuda.memory_reserved() / 2**20, 1),
     }
+
+
+__all__ = ["CameraService", "FrameBuffer", "LiveFrame", "LiveState", "ServiceStatus"]

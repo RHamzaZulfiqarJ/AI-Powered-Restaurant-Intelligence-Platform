@@ -22,7 +22,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from restaurant_ai.camera.catalog import CameraSelectionError, select_cameras
+from restaurant_ai.camera.catalog import CameraSelectionError, select_cameras, source_problems
 from restaurant_ai.camera.config import load_cameras_config
 from restaurant_ai.core.bootstrap import init_process
 from restaurant_ai.pipeline.config import load_service_config
@@ -66,6 +66,9 @@ def main() -> int:
         ids = select_cameras(load_cameras_config(), args.camera)
     except CameraSelectionError as exc:
         parser.error(str(exc))
+    problems = source_problems(load_cameras_config(), ids)
+    if problems:
+        parser.error("; ".join(problems))
     stop = threading.Event()
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     if hasattr(signal, "SIGBREAK"):  # Windows Ctrl+Break / service stop
