@@ -253,6 +253,8 @@ class CameraEngine:
         )
         self.auto_state_path = auto_state_path
         self.discovery: LayoutDiscovery | None = None
+        self.base_layout = layout  # hand-drawn at start (None: automatic or no layout)
+        self.override: CameraLayout | None = None  # set by the server (Module 3.10)
         self.layout_changes = 0
         self._last_objects: datetime | None = None
         self._last_frame_at: datetime | None = None
@@ -504,6 +506,15 @@ class CameraEngine:
         change = self.view.change
         why = change.as_dict() if change is not None else {"verdict": "new resolution"}
         logger.warning("%s: camera view changed (%s)", self.camera_id, why)
+        if self.override is not None:  # the server's layout stays until the server changes it
+            logger.warning(
+                "%s: camera view changed: the layout set by the server may no longer match",
+                self.camera_id,
+            )
+            if self.discovery is not None:
+                self.discovery.reset()  # keeps learning the new view in the background
+                self._persist_discovery(at)
+            return
         if (
             self.discovery is not None
             and self.auto_config is not None
@@ -545,12 +556,62 @@ class CameraEngine:
     @property
     def view_warning(self) -> str | None:
         """For health: a hand-drawn layout whose camera view has changed."""
-        if self.view_changed_at is None or self.discovery is not None or self.layout is None:
+        if self.view_changed_at is None or self.layout is None:
+            return None
+        if self.override is not None:
+            return (
+                f"camera view changed at {self.view_changed_at:%H:%M:%S}: the layout set by "
+                "the server may no longer match"
+            )
+        if self.discovery is not None:
             return None
         return (
             f"camera view changed at {self.view_changed_at:%H:%M:%S}: the hand-drawn "
             "layout may no longer match"
         )
+
+    # ------------------------------------------------------------ commands (3.10)
+    # Called on the processor thread (``CameraService.run_in_processor``), between frames.
+
+    def set_layout_override(self, layout: CameraLayout, at: datetime) -> str:
+        """Use ``layout`` (set by the server) until it is cleared; returns its hash.
+        Automatic discovery keeps learning but no longer changes the layout."""
+        if layout.camera_id != self.camera_id:
+            raise ValueError(f"layout is for camera {layout.camera_id!r}, not {self.camera_id!r}")
+        self.override = layout
+        self._apply_layout(layout, at)
+        return layout.content_hash()
+
+    def clear_layout_override(self, at: datetime) -> str | None:
+        """Back to the hand-drawn layout of the start, or to the automatic layout (None
+        while it has no tables yet). Returns the hash of the layout now in use."""
+        if self.override is None:
+            return (
+                self.layout.content_hash()
+                if self.layout is not None and self.layout.tables
+                else None
+            )
+        self.override = None
+        target = self.base_layout
+        if target is None and self.discovery is not None:
+            target = self.discovery.published
+        if target is None and self.layout is not None:  # automatic, nothing learned yet
+            empty = self.layout.model_copy(update={"tables": (), "zones": ()})
+            target = CameraLayout.model_validate(empty.model_dump())
+        if target is not None:
+            self._apply_layout(target, at)
+        return target.content_hash() if target is not None and target.tables else None
+
+    def reset_auto_layout(self, at: datetime) -> None:
+        """Forget the learned tables and learn them again (automatic layouts only)."""
+        if self.auto_config is None:
+            raise ValueError("this camera does not discover its layout automatically")
+        if self.discovery is not None:
+            self.discovery.reset()
+            self._persist_discovery(at)
+        if self.override is None and self.layout is not None:
+            empty = self.layout.model_copy(update={"tables": (), "zones": ()})
+            self._apply_layout(CameraLayout.model_validate(empty.model_dump()), at)
 
     def _object_interval(self, ts: datetime) -> float:
         """Fast while learning (start, view change, a new table being confirmed),
@@ -581,7 +642,7 @@ class CameraEngine:
         if self.discovery is None:
             self.discovery = LayoutDiscovery(self.camera_id, self.auto_config, size)
             logger.info("%s: no layout; discovering tables automatically", self.camera_id)
-        if self.discovery.published is not None:
+        if self.discovery.published is not None and self.override is None:
             self._apply_layout(self.discovery.published, frame.timestamp)
 
     def _discover(
@@ -606,11 +667,12 @@ class CameraEngine:
             else set()
         )
         new = self.discovery.update(ts, in_use)
-        if new is not None:
+        if new is not None and self.override is None:
             self._apply_layout(new, ts)
-        elif self._last_persist is None or (ts - self._last_persist).total_seconds() >= 60:
+            return True
+        if self._last_persist is None or (ts - self._last_persist).total_seconds() >= 60:
             self._persist_discovery(ts)
-        return new is not None
+        return False
 
     def _apply_layout(self, layout: CameraLayout, at: datetime) -> None:
         """Switch to a new automatic layout. Tables that persist keep their state,

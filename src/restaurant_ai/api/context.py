@@ -49,9 +49,10 @@ class ApiContext:
     # camera -> (layout, its content hash): hashed once per layout, not per message
     _hashes: dict[str, tuple[CameraLayout, str]] = field(default_factory=dict, repr=False)
 
-    def layout_hash(self, camera_id: str) -> str | None:
-        """Content hash of the layout in use (changes when an automatic layout does)."""
-        layout = self.current_layout(camera_id)
+    def layout_hash(self, camera_id: str, layout: CameraLayout | None = None) -> str | None:
+        """Content hash of ``layout`` (default: the layout in use), computed once per
+        layout object."""
+        layout = layout if layout is not None else self.current_layout(camera_id)
         if layout is None:
             return None
         cached = self._hashes.get(camera_id)

@@ -26,6 +26,7 @@ snapshot, end of run, metrics and checks) → render → capture → models.
 from __future__ import annotations
 
 import logging
+import queue
 import threading
 import time
 from collections import deque
@@ -36,7 +37,7 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 import cv2
 import numpy as np
@@ -71,6 +72,7 @@ from restaurant_ai.pipeline.render import render_frame
 from restaurant_ai.table_mapping.model import CameraLayout
 
 logger = logging.getLogger(__name__)
+T = TypeVar("T")
 
 RATE_WINDOW_S = 60.0
 IN_USE = frozenset({TableState.OCCUPIED, TableState.AWAY})
@@ -96,6 +98,9 @@ class LiveState:
     people_smoothed: int
     capacity: dict[str, Any]
     tables: tuple[TableView, ...]
+    # the layout the tables were computed with: a layout command (3.10) can change the
+    # engine's layout between frames, and a live message must not mix the two
+    layout: CameraLayout | None = None
 
     def as_dict(self) -> dict[str, Any]:
         in_use = [t for t in self.tables if t.state in IN_USE]
@@ -198,6 +203,10 @@ class CameraService:
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        # jobs for the processor thread (commands, Module 3.10): run between frames
+        self._jobs: queue.SimpleQueue[tuple[Callable[[CameraEngine], Any], Future[Any]]] = (
+            queue.SimpleQueue()
+        )
         self._render_thread: threading.Thread | None = None
         self._render_cond = threading.Condition()
         self._render_next: FrameOutput | None = None  # newest output not yet rendered
@@ -426,6 +435,30 @@ class CameraService:
                 with self._lock:
                     self._memory_trend, self._memory_problems = trend, problems
             self._live_checks(mono)
+            self._run_jobs()
+
+    def run_in_processor(self, fn: Callable[[CameraEngine], T], timeout: float = 10.0) -> T:
+        """Run ``fn(engine)`` on the processor thread between two frames and return its
+        result (layout commands, Module 3.10: the engine belongs to that thread)."""
+        thread = self._thread
+        if thread is None or not thread.is_alive() or self._stop.is_set():
+            raise RuntimeError(f"camera {self.camera_id!r} is not running")
+        future: Future[T] = Future()
+        self._jobs.put((fn, future))
+        return future.result(timeout)
+
+    def _run_jobs(self) -> None:
+        while True:
+            try:
+                fn, future = self._jobs.get_nowait()
+            except queue.Empty:
+                return
+            if not future.set_running_or_notify_cancel():
+                continue
+            try:
+                future.set_result(fn(self.engine))
+            except Exception as exc:
+                future.set_exception(exc)
 
     def _private_mb(self) -> float:
         """Private bytes in MB. ``rss`` is the working set on Windows, which the OS trims
@@ -457,7 +490,7 @@ class CameraService:
                 self._render_cond.notify()
         live = LiveState(
             self.camera_id, out.frame.timestamp, out.frame.sequence, out.raw_count,
-            out.smoothed_count, out.readout.as_dict(), out.tables,
+            out.smoothed_count, out.readout.as_dict(), out.tables, self.engine.layout,
         )  # fmt: skip
         with self._lock:
             s = self._stats

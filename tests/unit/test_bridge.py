@@ -331,7 +331,7 @@ class TestLink:
         assert status.status == "done" and status.result is not None
         assert status.result["cameras"][0]["camera_id"] == "cam01"
         assert unknown.code == "unknown_camera"
-        assert reset.status == "refused" and reset.code == "not_available"
+        assert reset.status == "refused" and reset.code == "not_supported"  # a fake service
         assert repeated == status  # at most once per command_id
         store = server.store(PIPELINE)
         assert store.live is not None and store.live.cameras[0].camera_id == "cam01"

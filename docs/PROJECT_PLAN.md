@@ -1152,7 +1152,7 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 3.7 Pipeline contract | **Completed** (approved 2026-12-09; `docs/pipeline_contract.md`; schemas generated from the code in `contracts/v1/`; real history converted and validated) — [report](../reports/module_reports/3.7_pipeline_contract.md) |
 | 3.8 Simulator & contract kit | **Completed** (approved 2026-12-09; recording made on the CPU; simulator with 6 scenarios; 14-check checker; reference server; checker finds all 8 planted faults) — [report](../reports/module_reports/3.8_contract_kit.md) |
 | 3.9 Pipeline bridge | **Completed** (approved 2026-12-09; change log by database triggers, existing history queued; sender resumes from the confirmed position; live link; off until your server exists) — [report](../reports/module_reports/3.9_pipeline_bridge.md) |
-| 3.10 Command channel (Python) | Pending |
+| 3.10 Command channel | **Completed** (approved 2026-12-09; all contract commands on the running cameras; layout from the server reaches the live output end to end; live check optional) — [report](../reports/module_reports/3.10_command_channel.md) |
 | 3.11 – 3.15 ASP.NET Core server, dashboard, analytics, editor (user) | Pending |
 | 3.16 System integration & demo | Pending |
 | Phase 4 items | Future |

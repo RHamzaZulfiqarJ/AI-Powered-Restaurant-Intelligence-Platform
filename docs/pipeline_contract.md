@@ -201,16 +201,29 @@ The server sends `{"type": "command", "command_id", "name", "camera_id", "args",
 - **Commands are not stored:** a command sent while the link is down is lost. Send it again after reconnecting, with the same `command_id`.
 - **Timing:** answers come within 30 s; most within a second.
 
-| `name` | `camera_id` | `args` | `result` when `done` | Typical refusals |
+| `name` | `camera_id` | `args` | `result` when `done` | Refusals |
 |---|---|---|---|---|
-| `status` | optional | — | `cameras`: [{`camera_id`, `status`, `camera_status`, `layout_hash`, `processing_fps`}] | — |
-| `set_layout_override` | required | `layout`: a layout (same format as in `layout_version`) | `layout_hash` of the layout now used | `invalid_layout` (with the reason), `unknown_camera` |
-| `clear_layout_override` | required | — | `layout_hash` now used (automatic layout, or `null` while it is learned) | `unknown_camera` |
-| `reset_auto_layout` | required | — | `layout_hash`: `null` (tables are learned again) | `not_automatic`, `unknown_camera` |
-| `reference_picture` | required | `clean` (default `true`: nothing drawn) | `jpeg_base64`, `width`, `height`, `captured_at`; faces blurred | `no_frame`, `unknown_camera` |
-| `start_camera` / `stop_camera` | required | — | `camera_status` | `unknown_camera` |
+| `status` | optional | — | `cameras`: [{`camera_id`, `status` (`running` / `degraded` / `stopped` / `failed` / `not_running`), `camera_status`, `layout_hash`, `processing_fps`}] for every configured camera, or the one asked for | `unknown_camera` |
+| `set_layout_override` | required | `layout`: a layout (same format as in `layout_version`) | `layout_hash` of the layout now used; `applied`: `false` if the camera is not running (the layout is used when it starts) | `invalid_layout` (with the reason), `unknown_camera` |
+| `clear_layout_override` | required | — | `layout_hash` now used (the hand-drawn file, the automatic layout, or `null` while it is learned); `removed`: whether there was an override | `unknown_camera` |
+| `reset_auto_layout` | required | — | `layout_hash`: `null` (tables are learned again) | `not_automatic`, `camera_not_running`, `unknown_camera` |
+| `reference_picture` | required | `clean` (default `true`: nothing drawn) | `jpeg_base64`, `width`, `height` (at most 1280 px wide), `captured_at`, `faces_blurred`: `true` | `no_frame`, `camera_not_running`, `unknown_camera` |
+| `stop_camera` | required | — | `camera_status`: `stopped` (the history is written before it stops) | `unknown_camera` |
+| `start_camera` | required | — | `camera_status`; `already_running` | `unknown_camera` |
 
-The command list is fixed for version 1.0. The handling is implemented in Module 3.10; details found there are added as version 1.1 (new optional fields only).
+Any command can also be refused with `expired`, or answered `failed` (code `error`) if something unexpected went wrong on the pipeline.
+
+**How the pipeline carries them out (Module 3.10):**
+
+- **A layout override** is saved on the camera machine (`data/layout_overrides/<camera_id>.json`) and applied between two frames. It stays in use, also after a restart, until `clear_layout_override`.
+  - While it is in use, automatic discovery keeps learning but does not change the layout.
+  - If the camera is turned, the pipeline keeps the override and reports a health warning.
+- **A new layout** (set or cleared) is also sent as a `layout_version` event, and the next `live` message carries its `layout_hash` together with its tables.
+- **`reset_auto_layout`** is refused for a camera that uses a drawn layout (`not_automatic`).
+- **`start_camera`** loads the models: it takes several seconds.
+- **Order:** commands are carried out one after the other, in the order they arrive.
+
+These details are optional result fields and refusal codes, added within version 1.0: `result` is free-form, and a client ignores fields it does not know (§3).
 
 ## 9. Video
 

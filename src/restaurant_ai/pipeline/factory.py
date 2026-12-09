@@ -8,6 +8,7 @@ filter (``config/privacy.json``). Models are released when the service stops.
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 from pathlib import Path
 
 from restaurant_ai.annotation.config import load_privacy_config
@@ -21,6 +22,7 @@ from restaurant_ai.layout_discovery import AutoLayoutConfig, load_auto_layout_co
 from restaurant_ai.pipeline.config import ServiceConfig, load_service_config
 from restaurant_ai.pipeline.service import CameraService
 from restaurant_ai.table_mapping import find_layout
+from restaurant_ai.table_mapping.overrides import has_override, load_override
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +60,7 @@ def build_service(
     privacy = privacy_config.build_filter() if config.live_frames else None
     candidate_conf = privacy_config.candidate_conf if config.live_frames else None
     detector = YoloDetector(models.people, candidate_conf=candidate_conf)
-    wants_objects = layout is not None or auto_layout is not None
+    wants_objects = layout is not None or auto_layout is not None or has_override(camera_id)
     objects = YoloDetector(models.objects) if wants_objects and models.objects is not None else None
     tables = _table_detector(camera_id, auto_layout)
     try:
@@ -83,7 +85,7 @@ def build_service(
             objects.close()
         detector.close()
 
-    return CameraService(
+    service = CameraService(
         camera,
         config,
         layout=layout,
@@ -97,6 +99,11 @@ def build_service(
         auto_state_path=auto_layout_path(camera_id),
         table_detector=tables,
     )
+    override = load_override(camera_id)
+    if override is not None:  # set by the server (Module 3.10): used until it is cleared
+        logger.info("%s: using the layout set by the server", camera_id)
+        service.engine.set_layout_override(override, datetime.now(UTC))
+    return service
 
 
 def _table_detector(

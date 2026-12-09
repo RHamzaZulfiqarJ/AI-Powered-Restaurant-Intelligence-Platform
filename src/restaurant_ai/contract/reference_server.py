@@ -216,6 +216,31 @@ class ReferenceServer:
             result = self.accept(str(body.get("pipeline_id")), body["messages"])
             return result
 
+        # test helpers (not part of the contract): send a command, see what arrived
+        @app.post("/reference/{pipeline_id}/command", response_model=None)
+        async def command(pipeline_id: str, body: Command) -> Any:
+            try:
+                return await self.send_command(pipeline_id, body, timeout=60)
+            except LookupError as exc:
+                return _error(409, "no_link", str(exc))
+            except TimeoutError:
+                return _error(504, "timeout", "No answer within 60 s")
+
+        @app.get("/reference/{pipeline_id}")
+        async def summary(pipeline_id: str) -> dict[str, Any]:
+            store = self.store(pipeline_id)
+            kinds: dict[str, int] = {}
+            for m in [*store.appended.values(), *store.upserts.values()]:
+                kinds[m.type] = kinds.get(m.type, 0) + 1
+            return {
+                "linked": pipeline_id in self.links,
+                "messages": kinds,
+                "batches": store.batches,
+                "hellos": store.hellos,
+                "live_messages": store.live_count,
+                "live": None if store.live is None else store.live.model_dump(mode="json"),
+            }
+
         @app.websocket("/pipeline/v1/link")
         async def link(ws: WebSocket) -> None:
             self.loop = asyncio.get_running_loop()

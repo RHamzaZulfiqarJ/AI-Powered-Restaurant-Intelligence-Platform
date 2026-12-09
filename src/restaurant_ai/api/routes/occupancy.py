@@ -58,8 +58,9 @@ def camera_occupancy(context: ApiContext, camera_id: str) -> CameraOccupancy:
     live = service.live_state()
     if live is None:
         return CameraOccupancy(camera_id=camera_id, status="starting", camera_status=camera_status)
-    layout = context.current_layout(camera_id)
-    return live_occupancy(live, layout, context.layout_hash(camera_id), camera_status)
+    # the layout of this snapshot, so that hash and tables always belong together
+    layout = live.layout if live.layout is not None else context.current_layout(camera_id)
+    return live_occupancy(live, layout, context.layout_hash(camera_id, layout), camera_status)
 
 
 def occupancy_now(context: ApiContext, camera_id: str | None = None) -> OccupancyResponse:

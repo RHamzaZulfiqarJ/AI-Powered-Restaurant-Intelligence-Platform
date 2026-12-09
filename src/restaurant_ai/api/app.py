@@ -166,7 +166,9 @@ def create_app(
         finally:
             app.state.push.close()
             await stop_bridge(app)  # unsent events stay in the outbox
-            _stop_services(services)
+            # every camera now in the context: commands may have started others (3.10)
+            running = list(dict.fromkeys([*services, *ctx.services.values()]))
+            _stop_services([s for s in running if isinstance(s, CameraService)])
 
     app = FastAPI(
         title="Restaurant Intelligence API",

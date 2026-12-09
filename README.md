@@ -15,7 +15,7 @@ This repository is the **Python pipeline**. The public server (users, dashboard,
 - **Local API** (diagnostics, live video, live push): [docs/api.md](docs/api.md)
 - **Module test reports:** [reports/module_reports/](reports/module_reports/)
 
-> **Status:** Phases 1–2 and Modules 3.1–3.9 completed; next: 3.10 (command channel). Testing uses public stock footage only until a restaurant deployment.
+> **Status:** Phases 1–2 and Modules 3.1–3.10 completed (the Python side of Phase 3); next: the ASP.NET Core server (3.11–3.15) and integration (3.16). Testing uses public stock footage only until a restaurant deployment.
 
 ---
 

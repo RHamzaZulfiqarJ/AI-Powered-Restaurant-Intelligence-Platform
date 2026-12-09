@@ -10,8 +10,8 @@ Runs inside the API process (its event loop), next to the camera services:
   400/401/409 (refused) and a health warning.
 * **Link** — the pipeline opens ``/pipeline/v1/link``: ``hello`` → ``welcome``, the
   live state of every camera as a snapshot, on every shown change and every 5 s;
-  reconnects with backoff. Commands are answered; ``status`` is carried out, the
-  others arrive with Module 3.10 (refused as ``not_available`` until then).
+  reconnects with backoff. Commands are carried out by ``CommandHandler``
+  (Module 3.10), one after the other, at most once per ``command_id``.
 
 The pipeline never waits for the bridge: the camera services write to the local
 database as before, and the bridge only reads it.
@@ -39,6 +39,7 @@ from restaurant_ai.api.context import ApiContext
 from restaurant_ai.api.models import LiveMessage
 from restaurant_ai.api.push import change_key
 from restaurant_ai.api.routes.occupancy import occupancy_now
+from restaurant_ai.bridge.commands import CommandHandler
 from restaurant_ai.bridge.config import BridgeConfig
 from restaurant_ai.bridge.outbox import Outbox
 from restaurant_ai.contract import convert
@@ -76,6 +77,7 @@ class Bridge:
         *,
         db_path: Path | None = None,
         timezone: str | None = None,
+        commands: CommandHandler | None = None,
     ) -> None:
         if not config.server_url:
             raise ValueError("server_url is not set")
@@ -89,6 +91,7 @@ class Bridge:
         self.started_at = datetime.now(UTC)
         self._cameras_sent = False
         self._answers: dict[str, CommandResult] = {}
+        self.commands = commands or CommandHandler(context)
         self.state: dict[str, Any] = {
             "events": "starting",
             "link": "starting",
@@ -377,11 +380,11 @@ class Bridge:
             except ValueError:
                 continue
             if isinstance(data, dict) and data.get("type") == "command":
-                await ws.send(self.answer(data).model_dump_json())
+                await ws.send((await self.answer(data)).model_dump_json())
 
     # ------------------------------------------------------------------ commands
 
-    def answer(self, data: dict[str, Any]) -> CommandResult:
+    async def answer(self, data: dict[str, Any]) -> CommandResult:
         """Carry out a command at most once per ``command_id`` (contract §8)."""
         cid = str(data.get("command_id", ""))
         if cid in self._answers:
@@ -392,47 +395,7 @@ class Bridge:
             return CommandResult(
                 command_id=cid, status="refused", code="invalid_command", message=str(exc)[:200]
             )
-        result = self._carry_out(command)
+        result = await self.commands.handle(command)
         self._answers[cid] = result
         self.state["commands"] += 1
         return result
-
-    def _carry_out(self, c: Command) -> CommandResult:
-        if c.expires_at is not None and datetime.now(UTC) > c.expires_at:
-            return CommandResult(
-                command_id=c.command_id,
-                status="refused",
-                code="expired",
-                message="The command arrived after expires_at",
-            )
-        if c.name == "status":
-            cameras = []
-            for cid in sorted(self.context.services):
-                if c.camera_id not in (None, cid):
-                    continue
-                service = self.context.services[cid]
-                cameras.append(
-                    {
-                        "camera_id": cid,
-                        "status": "live" if service.live_state() else "starting",
-                        "camera_status": service.health().get("camera_status"),
-                        "layout_hash": self.context.layout_hash(cid),
-                        "processing_fps": self.context.camera(cid).processing_fps,
-                    }
-                )
-            if c.camera_id is not None and not cameras:
-                return CommandResult(
-                    command_id=c.command_id,
-                    status="refused",
-                    code="unknown_camera",
-                    message=f"No camera {c.camera_id!r}",
-                )
-            return CommandResult(
-                command_id=c.command_id, status="done", result={"cameras": cameras}
-            )
-        return CommandResult(
-            command_id=c.command_id,
-            status="refused",
-            code="not_available",
-            message=f"{c.name!r} arrives with Module 3.10",
-        )
