@@ -115,10 +115,12 @@ No original requirement is removed. Some modules are split or merged so each has
 | 3.2 Live video | 3.4 | + face blurring (I-16) |
 | — | **3.5 Automatic table layout** | **New** (decision 2026-12-08) |
 | 3.3 Live analytics | 3.6 | WebSocket/SSE push (I-13) |
-| 3.5 Dashboard | 3.7 | + floor-plan view (I-13) |
-| — | **3.8 Business analytics & alerts** | **New** (I-14, I-15) |
-| — | **3.9 Browser table editor** | **New** (I-17) |
-| 3.6 System integration | 3.10 | — |
+| — | **3.7–3.10 Pipeline contract, simulator, bridge, commands** | **New** (decision 2026-12-09, Section 4.3) |
+| — | **3.11–3.12 ASP.NET Core server** | **New** (built by the user) |
+| 3.5 Dashboard | 3.13 | + table map (I-13); in ASP.NET Core |
+| — | **3.14 Business analytics & alerts** | **New** (I-14, I-15); in ASP.NET Core |
+| — | **3.15 Layout editor** | **New** (I-17); ASP.NET Core UI + Python commands |
+| 3.6 System integration | 3.16 | Both sides |
 
 ---
 
@@ -226,7 +228,9 @@ Recommended solutions below are proposals. Items marked **(Decision)** need your
                             │ Camera health · History · Analytics · Alerts · Editor │
                             └───────────────────────────────────────────────────────┘
 
-        Future (Phase 4):  ASP.NET Core restaurant app  ◄── REST / webhooks ──  FastAPI
+        Up to Module 3.6 (MVP, single process). From 3.7 on, see 4.3: the FastAPI
+        backend becomes the pipeline's local server and ASP.NET Core takes over the
+        public side.
 ```
 
 ### 4.1 Architectural principles
@@ -238,7 +242,7 @@ Recommended solutions below are proposals. Items marked **(Decision)** need your
 | Everything keyed by `branch_id` + `camera_id` | Multi-camera and multi-branch ready from day one |
 | Time-based, not frame-based | Every observation carries a wall-clock (or replayed) timestamp |
 | Pure-logic core | Association, state machine and timers are pure Python, unit-testable without video or GPU |
-| Integration-ready | REST + JSON contracts that the ASP.NET Core app can call later; no shared database |
+| Integration-ready | A written, versioned pipeline contract (4.3) is the only thing Python and ASP.NET Core share; no shared database |
 
 ### 4.2 Runtime threads (single process, MVP)
 
@@ -248,6 +252,39 @@ Recommended solutions below are proposals. Items marked **(Decision)** need your
 | Processor | At the configured FPS: inference → tracking → posture → association → state machine → events |
 | Writer | Persist events, sessions and snapshots asynchronously (queue) so the DB never blocks inference |
 | API (uvicorn) | Serve REST, MJPEG and WebSocket/SSE |
+
+### 4.3 Target architecture: ASP.NET Core server + Python pipeline (decision 2026-12-09, "Option B")
+
+The user builds an **ASP.NET Core server from scratch**. It owns everything public and every business feature; Python becomes the **pipeline worker** that runs the cameras and the AI. Goal: new features can keep being added on the ASP.NET Core side without touching the vision code.
+
+```text
+ CCTV / phone                         ASP.NET CORE SERVER (built by the user)
+      │                               ┌────────────────────────────────────────┐
+      ▼                               │ Ingest API ◄────── events (HTTP, ids)  │
+ PYTHON PIPELINE SERVICE (GPU)        │ Pipeline link ◄─── live state (WS)     │
+  capture → detection → tracking →    │               ───► commands (WS)       │
+  posture → association → states →    │ Database: system of record             │
+  timers → automatic layout           │   (SQL Server or PostgreSQL)           │
+      │              │                │ Public REST · SignalR · users & roles  │
+      ▼              ▼                │ Dashboard · analytics · alerts · editor│
+  Local SQLite   Bridge (3.9, 3.10) ─►│ Video proxy (e.g. YARP)                │
+  (outbox,       outbox sender,       └───────────────────┬────────────────────┘
+  recovery)      pipeline link                            │ HTTPS / SignalR / MJPEG
+      │                                                   ▼
+  Local FastAPI (diagnostics, MJPEG video, /ws/live) ◄─ video ─ Browser dashboard
+```
+
+| Concern | Owner | How |
+|---|---|---|
+| Cameras, AI, table states, timers, automatic layout | Python | Unchanged (Phases 1–2, 3.1–3.6) |
+| Contract between the two | Both | `docs/pipeline_contract.md` + JSON Schemas generated from the Python models, versioned (3.7) |
+| Events: state changes, sessions, party sizes, hourly figures, camera health, layout versions | Python → ASP.NET Core | **Outbox:** Python writes them to its local SQLite first (as today), a sender forwards them over HTTP with stable ids; at-least-once, the receiver ignores duplicates; nothing is lost while ASP.NET Core is down (3.9) |
+| Live state | Python → ASP.NET Core | One WebSocket that **Python opens** to ASP.NET Core (outbound only, so a camera machine behind a router works), carrying the `/ws/live` message (3.9) |
+| Commands (layout override, reset layout, reference picture, camera start/stop) | ASP.NET Core → Python | Down the same WebSocket, each with an id and a reply (3.10) |
+| Video | Python → browser | Python keeps rendering the blurred MJPEG; ASP.NET Core passes it on behind its login (local network in the MVP) |
+| Public API, users and roles, system-of-record database, dashboard, analytics, alerts, editor UI | ASP.NET Core | Modules 3.11–3.15, built by the user against the contract |
+| Local FastAPI | Python | Stays as the pipeline's **local** server: diagnostics, health, MJPEG source, standalone mode; bound to this machine |
+| Service-to-service security | Both | A shared key per pipeline (in `.env` on both sides) in the MVP; certificates later |
 
 ---
 
@@ -366,9 +403,13 @@ PHASE 3
  3.3 ──► 3.4 Live video
  3.2 + 3.3 ──► 3.5 Automatic table layout
  3.3 ──► 3.6 Live analytics
- 3.4 + 3.6 ──► 3.7 Dashboard ──► 3.8 Analytics & alerts
- 3.5 + 3.3 ──► 3.9 Table editor
- all ──► 3.10 System integration & demo
+ 3.6 ──► 3.7 Pipeline contract ──► 3.8 Simulator & contract kit
+ 3.7 + 3.1 ──► 3.9 Pipeline bridge ──► 3.10 Command channel
+ 3.7 + 3.8 ──► 3.11 ASP.NET Core ingest & storage          (user)
+ 3.11 ──► 3.12 ASP.NET Core public API, auth, live hub, video (user)
+ 3.12 ──► 3.13 Dashboard ──► 3.14 Analytics & alerts          (user)
+ 3.10 + 3.12 ──► 3.15 Layout editor                           (user + Python commands)
+ all ──► 3.16 System integration & demo                       (both)
 ```
 
 ---
@@ -751,63 +792,143 @@ Each module ends with a **module test report** (Section 15.3) and a progress upd
 | Acceptance | Dashboard values match pipeline output |
 | Deliverables | WS route, module report |
 
-#### Module 3.7 — Dashboard
+> **Rework (decision 2026-12-09, Section 4.3).** The user builds an ASP.NET Core server from scratch, and Python becomes the pipeline worker. Modules 3.7–3.10 are built in this repository (Python); 3.11–3.15 are built by the user in ASP.NET Core against the contract, with the simulator and conformance checks of 3.8 for testing; 3.16 brings both together. The former 3.7 Dashboard, 3.8 Analytics & alerts and 3.9 Table editor are now 3.13, 3.14 and 3.15, with unchanged content requirements.
+
+#### Module 3.7 — Pipeline Contract *(new)*
+| Field | Detail |
+|---|---|
+| Objective | The one written agreement between Python and ASP.NET Core: what is sent, when, and in which format |
+| Technologies | JSON over HTTP and WebSocket; JSON Schema generated from the Pydantic models; semantic versioning |
+| Input | Existing models: live state (`/ws/live`), occupancy events, sessions, party-size changes, hourly metrics, camera health, layout versions |
+| Output | `docs/pipeline_contract.md`; `contracts/v1/*.schema.json`; example messages |
+| Dependencies | 3.1, 3.6 |
+| Implementation | Message envelope (`type`, `version`, `id`, `pipeline_id`, `camera_id`, `sent_at`); stable event ids for idempotency; UTC ISO 8601 times; ordering rules per camera; error and acknowledgement format; versioning rules (additive changes = minor version, removals = new major version); shared-key authentication |
+| Testing | Schemas regenerated from code in a test (no drift); every example message validates; round-trip of real messages from a stock-clip run |
+| Acceptance | Contract reviewed and approved by the user; schemas match the code |
+| Deliverables | Contract document, schemas, examples, module report |
+
+#### Module 3.8 — Pipeline Simulator & Contract Kit *(new)*
+| Field | Detail |
+|---|---|
+| Objective | Let the ASP.NET Core side be built and tested on any machine, without a GPU or a camera |
+| Technologies | Python (no models loaded); recorded messages |
+| Input | A recording of contract messages from a real pipeline run (stock clip); synthetic scenarios |
+| Output | `scripts/simulate_pipeline.py`: behaves like a pipeline towards a given ASP.NET Core address (sends events and live state, answers commands); `scripts/check_contract.py`: checks the ASP.NET Core endpoints (acknowledgements, duplicate handling, errors) |
+| Dependencies | 3.7 |
+| Implementation | Replay at real or faster speed; scenarios: normal service, duplicate and out-of-order sends, a long outage then catch-up, camera offline, layout change; a recording made once on the GPU by the user |
+| Testing | Simulator against a fake receiver in the tests; checker against a deliberately faulty receiver |
+| Acceptance | Simulator output validates against the schemas; checker finds the planted faults |
+| Deliverables | Simulator, checker, recordings (metadata only, no frames), module report |
+
+#### Module 3.9 — Pipeline Bridge: Outbox & Live Link *(new)*
+| Field | Detail |
+|---|---|
+| Objective | Deliver every event and the live state to ASP.NET Core reliably |
+| Technologies | Local SQLite (outbox), `httpx`, `websockets` |
+| Input | History written by 3.1; live state of 3.6 |
+| Output | Events delivered at least once, in order per camera; live state on a WebSocket that the pipeline opens |
+| Dependencies | 3.1, 3.6, 3.7 |
+| Implementation | Sent-up-to marker per stream in the local database; batches with retry and backoff; stops and resumes cleanly across restarts; live link reconnects by itself and sends a full snapshot on connecting; health shows the backlog and the link state; works unchanged with the local FastAPI when no ASP.NET Core address is configured |
+| Testing | Fake receiver: delivery, duplicates, receiver down for minutes, pipeline restart mid-batch, slow receiver; nothing lost or reordered |
+| Acceptance | After any outage the receiver's data equals the local history (automatic comparison) |
+| Deliverables | `src/restaurant_ai/bridge/`, config, module report |
+
+#### Module 3.10 — Command Channel *(new)*
+| Field | Detail |
+|---|---|
+| Objective | ASP.NET Core can act on the pipeline: needed by the editor (3.15) and operations |
+| Technologies | Commands down the live link of 3.9 |
+| Input | Commands with ids |
+| Output | Replies (done / refused with a reason); the effect visible in the next live state |
+| Dependencies | 3.9 |
+| Implementation | First commands: set or clear a layout override (validated with the 2.1 schema, versioned), reset automatic layout, take a reference picture (faces blurred), start/stop a camera, report status; each command at most once (ids remembered) |
+| Testing | Valid and invalid commands; repeated ids; commands while the camera is offline |
+| Acceptance | A layout sent as a command is used by the live pipeline without a restart |
+| Deliverables | Command handlers, contract section, module report |
+
+#### Module 3.11 — ASP.NET Core: Ingest & Storage *(user)*
+| Field | Detail |
+|---|---|
+| Objective | Receive the pipeline's events and live state and store them as the system of record |
+| Technologies | ASP.NET Core, EF Core, SQL Server or PostgreSQL (D-12) |
+| Input | Contract 3.7 |
+| Output | Ingest endpoints; database schema mirroring Section 13 (keyed by branch, camera, table) |
+| Dependencies | 3.7, 3.8 |
+| Implementation | Idempotent inserts on event id; per-pipeline keys; latest live state kept in memory per camera |
+| Testing | `check_contract.py` and the simulator's scenarios (user runs; I review the results) |
+| Acceptance | All contract checks pass; after the outage scenario the database equals the simulator's data |
+| Deliverables | User's ASP.NET Core project; module report written together |
+
+#### Module 3.12 — ASP.NET Core: Public API, Auth, Live Hub & Video *(user)*
+| Field | Detail |
+|---|---|
+| Objective | The API that browsers and other systems use |
+| Technologies | ASP.NET Core, ASP.NET Core Identity or JWT, SignalR, YARP |
+| Input | Database of 3.11; live state; the pipeline's MJPEG |
+| Output | REST routes (the FastAPI routes of 3.3 and `docs/openapi.json` are the reference), users and roles, a SignalR hub with the live state, video passed on behind the login |
+| Dependencies | 3.11 |
+| Implementation | Same error format as Section 14; authorisation per branch; live updates as in 3.6 |
+| Testing | API tests; live values equal to the simulator's; video only for logged-in users |
+| Acceptance | Values match the pipeline; no anonymous access |
+| Deliverables | User's project; module report |
+
+#### Module 3.13 — Dashboard *(user; former 3.7)*
 | Field | Detail |
 |---|---|
 | Objective | Clean, responsive monitoring UI |
-| Technologies | HTML, CSS, vanilla JavaScript (no build step); Chart.js for charts |
-| Input | REST + WS + MJPEG |
-| Output | Sections: live video, occupancy summary, **floor plan** (I-13), table cards with timers, camera health, history, performance |
-| Dependencies | 3.4, 3.6 |
+| Technologies | The user's choice within ASP.NET Core (D-13) |
+| Input | 3.12 REST + SignalR + video |
+| Output | Sections: live video, occupancy summary, **table map** (I-13; in the camera's view, no drawing needed), table cards with timers, camera health, history, performance |
+| Dependencies | 3.12 |
 | Implementation | Colour + icon + text for states (accessible): Empty, Occupied, Away, Needs Cleaning, Unknown, Needs Verification |
 | Testing | Manual checklist; desktop + tablet widths |
 | Acceptance | All required information visible and live |
-| Deliverables | `dashboard/`, module report with screenshots |
+| Deliverables | Dashboard, module report with screenshots (kept out of git: they contain video frames) |
 
-#### Module 3.8 — Business Analytics & Alerts *(new)*
+#### Module 3.14 — Business Analytics & Alerts *(user; former 3.8)*
 | Field | Detail |
 |---|---|
 | Objective | KPIs and actionable alerts (I-14, I-15) |
-| Technologies | Pandas / SQL aggregation |
-| Input | Sessions, events |
-| Output | Turnover per hour, avg dining time by party size, time & seat utilisation, cleaning delay, hourly heatmap, party-vs-table fit; alerts (long occupancy, long Needs Cleaning, camera offline) |
-| Dependencies | 3.1, 3.7 |
-| Implementation | Hourly aggregation job into `hourly_metrics`; alert rules in `settings.json` |
-| Testing | Unit tests on synthetic sessions with known answers |
+| Technologies | ASP.NET Core over its database (SQL aggregation) |
+| Input | Sessions, events, hourly metrics from the pipeline |
+| Output | Turnover per hour, avg dining time by party size, time & seat utilisation, cleaning delay, hourly heatmap, party-vs-table fit; alerts (long occupancy, long Needs Cleaning, camera offline, pipeline link lost) |
+| Dependencies | 3.11, 3.13 |
+| Implementation | Python keeps computing the per-table hourly figures it already has (3.1); business KPIs and alert rules live in ASP.NET Core |
+| Testing | Synthetic sessions with known answers (the simulator can produce them) |
 | Acceptance | KPIs match hand-calculated values |
-| Deliverables | `src/restaurant_ai/analytics/`, module report |
+| Deliverables | User's project; module report |
 
-#### Module 3.9 — Browser Table Editor *(new)*
+#### Module 3.15 — Layout Editor *(user UI + Python commands; former 3.9)*
 | Field | Detail |
 |---|---|
-| Objective | Draw/edit tables, seats and zones in the browser (I-17): correct or override the automatic layout of 3.5 where needed |
-| Technologies | HTML canvas, FastAPI config endpoints |
-| Input | Reference frame |
-| Output | Validated, versioned config files |
-| Dependencies | 2.1, 3.3, 3.5 |
-| Implementation | Edit → validate (same schema as 2.1) → save new version → pipeline reloads |
-| Testing | Invalid polygon rejection; reload without restart |
-| Acceptance | Table moved in the editor is reflected in live output |
+| Objective | Correct or override the automatic layout of 3.5 in the browser (I-17) |
+| Technologies | Canvas UI in ASP.NET Core; commands of 3.10 |
+| Input | Reference picture (command), current layout |
+| Output | Validated, versioned layout used by the pipeline without a restart |
+| Dependencies | 3.10, 3.12 |
+| Implementation | Edit → send as a command → pipeline validates (2.1 schema) and applies → new layout version arrives as an event |
+| Testing | Invalid polygon refused with a reason; change visible in the live state |
+| Acceptance | A table moved in the editor is reflected in live output |
 | Deliverables | Editor page, module report |
 
-#### Module 3.10 — System Integration & Final Demonstration
+#### Module 3.16 — System Integration & Final Demonstration *(both; former 3.10)*
 | Field | Detail |
 |---|---|
-| Objective | One integrated application, demonstrated on real/representative footage |
+| Objective | One integrated system (Python pipeline + ASP.NET Core server), demonstrated on representative footage |
 | Technologies | All above |
 | Input | Representative footage |
 | Output | End-to-end test results; demo recording; final documentation |
 | Dependencies | All |
-| Implementation | Run all scenarios in Section 15.4; disconnect and restart drills |
-| Testing | Full scenario matrix; performance benchmark |
+| Implementation | Scenario matrix of Section 15.4; drills: ASP.NET Core down (outbox catches up), pipeline down (camera offline, Unknown), network loss, restarts of either side; auto-start of both services |
+| Testing | Full scenario matrix; performance benchmark; automatic comparison of the server's data with the pipeline's local history |
 | Acceptance | All Phase 3 criteria met; known limitations documented |
 | Deliverables | `reports/phase_reports/final.md`, docs set (Section 17.3) |
 
-**Phase 3 completion criteria:** server runs; video streams; analytics live and correct; history stored; dashboard complete; disconnects and restarts handled. → **Final report.**
+**Phase 3 completion criteria:** pipeline runs as a service; video streams; analytics live and correct; history stored in the ASP.NET Core database with nothing lost across outages; dashboard complete; disconnects and restarts of either side handled. → **Final report.**
 
 ### PHASE 4 — Future (not in MVP, design-compatible only)
 
-Multi-camera fusion for shared tables (MR-13) · multi-branch deployment · ASP.NET Core integration (REST/webhooks) · PostgreSQL/SQL Server via repository interface · Docker deployment · ONNX/TensorRT optimisation · reservations link (MR-20).
+Multi-camera fusion for shared tables (MR-13) · multi-branch deployment (several pipelines feeding one ASP.NET Core server; video across sites, e.g. WebRTC or a relay) · Docker deployment · ONNX/TensorRT optimisation · reservations link (MR-20). (ASP.NET Core integration moved into Phase 3, Section 4.3.)
 
 ---
 
@@ -881,6 +1002,8 @@ SQLite (WAL mode). All timestamps stored in **UTC**; display converted with the 
 
 Errors use one format: `{"error": {"code": "...", "message": "..."}}`. Authentication is out of MVP scope (local network) but recommended before any external exposure.
 
+**From Module 3.7 on (Section 4.3):** this table is implemented by the Python FastAPI as the pipeline's **local** API, and is the reference for the public API that the ASP.NET Core server provides (3.12), with login. Analytics, alerts and the editor (3.14, 3.15) are built in ASP.NET Core; the pipeline's side of the editor is a command (3.10).
+
 ---
 
 ## 15. Testing Strategy
@@ -953,7 +1076,7 @@ Results go to `reports/benchmarks/` with hardware details and model versions.
 Single machine at the restaurant (ideally with an NVIDIA GPU). `python main.py` starts the pipeline + API; dashboard on the local network. Config in `config/`, secrets in `.env`, DB in `data/`. Logs rotated in `logs/`. Auto-start via Windows Task Scheduler/NSSM (Windows) or systemd (Linux).
 
 ### 17.2 Later
-Docker image (CUDA base) · one processing container per camera group · PostgreSQL/SQL Server via repository swap · ASP.NET Core integration over REST/webhooks · central multi-branch dashboard.
+Two services on the restaurant machine: the Python pipeline (GPU) and the ASP.NET Core server, each auto-started; the server's database (SQL Server or PostgreSQL) on the same machine or a server. Then: Docker image (CUDA base) for the pipeline · one pipeline per camera group · several branches' pipelines feeding a central ASP.NET Core server.
 
 ### 17.3 Final documentation set
 Roadmap (this file) · architecture · AI pipeline · dataset documentation · model selection report · installation & environment guide · module documentation · API docs · database schema · test reports · performance benchmarks · known limitations · future improvements.
@@ -970,7 +1093,11 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | Tracking breaks at low FPS | Medium | Medium | FPS study; seat-level dwell tolerant to ID switches |
 | Tabletop detection weak (small objects) | Medium | Medium | Reference-image difference fallback; Needs Verification |
 | Privacy/legal objections | Low–Medium | High | Blur, metadata only, retention policy, restaurant agreement |
-| Scope creep from added modules | Medium | Medium | Nice-to-have modules (3.8, 3.9, parts of 3.7) can be deferred without blocking the core |
+| Scope creep from added modules | Medium | Medium | Nice-to-have modules (3.14, 3.15, parts of 3.13) can be deferred without blocking the core |
+| Contract drift between Python and ASP.NET Core | Medium | High | Schemas generated from the Python code and checked in tests (3.7); version numbers; `check_contract.py` run on every ASP.NET Core change (3.8) |
+| Events lost while ASP.NET Core is down | Medium | High | Outbox in the local SQLite, at-least-once delivery with ids, automatic comparison after outages (3.9, 3.16) |
+| ASP.NET Core side not ready blocks end-to-end testing | Medium | Medium | Simulator lets it be built without the pipeline (3.8); the local FastAPI keeps the pipeline testable on its own |
+| Two services to deploy and keep running | Medium | Medium | Health on both sides; pipeline link state visible; auto-start for both (3.16) |
 
 ---
 
@@ -988,6 +1115,11 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | D-08 | Staff definition (positional vs uniform) | Positional in MVP |
 | D-09 | Move `YOLO26/notebook.ipynb` into `notebooks/phase1/` and initialise git | Approve |
 | D-10 | Thigh-to-torso reference video (Module 2.4) | Please share link or summary |
+| D-11 | Architecture for the server side | **Decided 2026-12-09:** Option B, ASP.NET Core server built by the user, Python pipeline worker (Section 4.3) |
+| D-12 | ASP.NET Core database | SQL Server (Express is free) if the company uses Microsoft tools, else PostgreSQL; EF Core either way |
+| D-13 | Dashboard technology | User's choice (Razor Pages + JavaScript, Blazor, or a separate React/Angular app); the requirements of 3.13 are the same |
+| D-14 | Contract format | **Decided 2026-12-09:** JSON over HTTP/WebSocket with JSON Schema; gRPC/Protobuf possible later as a new contract version |
+| D-15 | Connection direction | **Decided 2026-12-09:** the pipeline opens the connections to ASP.NET Core (works behind a router, one address to configure); video in the MVP from the pipeline on the local network |
 
 ---
 
@@ -1020,7 +1152,10 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 3.4 Live video in browser | **Completed** (approved 2026-12-08; GPU: 3 FPS to 3 viewers, frame age 0.1–0.3 s; blur checked; stock clip, webcam and phone camera) — [report](../reports/module_reports/3.4_live_video.md) |
 | 3.5 Automatic table layout | **Completed** (approved 2026-12-09; stock clips: table states 98.5 % / 100 % in agreement with the hand-drawn layouts; live phone tests, held still and by hand: layout follows small camera moves, capacity from chairs seen at once) — [report](../reports/module_reports/3.5_auto_layout.md) |
 | 3.6 Live analytics (push) | **Completed** (approved 2026-12-09; WebSocket `/ws/live`: full state on change plus a 5 s heartbeat; equal to the pipeline and REST in the integration test; phone camera: table changes pushed, state 0.2–0.5 s old when sent) — [report](../reports/module_reports/3.6_live_push.md) |
-| 3.7 – 3.10 | Pending |
+| Phase 3 rework for ASP.NET Core (Option B) | **Approved 2026-12-09** (Section 4.3; modules 3.7–3.16; D-14 JSON + schemas, D-15 pipeline opens the connections) |
+| 3.7 – 3.10 Pipeline contract, simulator, bridge, commands (Python) | Pending |
+| 3.11 – 3.15 ASP.NET Core server, dashboard, analytics, editor (user) | Pending |
+| 3.16 System integration & demo | Pending |
 | Phase 4 items | Future |
 
 **Next step after approval:** Module 1.1 — Environment Setup.
