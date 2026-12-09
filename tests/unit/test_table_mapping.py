@@ -276,7 +276,7 @@ def video(tmp_path: Path) -> Path:
     return path
 
 
-def _mapper(video: Path, out: Path) -> Any:
+def _mapper(video: Path | None, out: Path, image: Path | None = None) -> Any:
     spec_ = importlib.util.spec_from_file_location(
         "map_layout", project_root() / "scripts" / "map_layout.py"
     )
@@ -284,7 +284,9 @@ def _mapper(video: Path, out: Path) -> Any:
     module = importlib.util.module_from_spec(spec_)
     sys.modules["map_layout"] = module
     spec_.loader.exec_module(module)
-    args = argparse.Namespace(video=video, camera_id="cam9", layout=out, frame=5, author="t")
+    args = argparse.Namespace(
+        video=video, image=image, camera_id="cam9", layout=out, frame=5, author="t"
+    )
     return module.Mapper(args)
 
 
@@ -324,6 +326,23 @@ class TestMapLayoutHeadless:
         assert layout.reference.width == 640 and layout.reference.source.endswith("#frame=5")
         reopened = _mapper(video, out)
         assert reopened.draft.build().content_hash() == layout.content_hash()
+
+    def test_draws_on_a_still_picture(self, tmp_path: Path) -> None:
+        picture = tmp_path / "ipcam_reference.jpg"
+        cv2.imwrite(str(picture), np.full((720, 1280, 3), 90, np.uint8))
+        out = tmp_path / "ipcam.json"
+        tool = _mapper(None, out, image=picture)
+        assert tool.reader.frame_count == 1
+        tool.on_key(ord("f"))  # stepping in time is harmless on a picture
+        tool.on_key(ord("t"))
+        _click_polygon(tool, (200, 100), (400, 100), (400, 250), (200, 250))
+        tool.on_key(ord("s"))
+        _click_polygon(tool, (120, 100), (195, 100), (195, 250), (120, 250))
+        tool.on_key(ord("w"))
+        layout = load_layout(out)
+        assert (layout.reference.width, layout.reference.height) == (1280, 720)
+        assert layout.reference.source.endswith("ipcam_reference.jpg#frame=0")
+        assert len(layout.tables) == 1 and len(layout.tables[0].seats) == 1
 
     def test_invalid_polygon_and_undo(self, video: Path, tmp_path: Path) -> None:
         tool = _mapper(video, tmp_path / "x.json")

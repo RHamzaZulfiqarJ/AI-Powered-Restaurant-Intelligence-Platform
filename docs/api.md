@@ -1,6 +1,6 @@
 # REST API
 
-The API serves live table occupancy from the running camera pipeline and history from the database. It is read-only in this version: the table editor (Module 3.8) will add writing.
+The API serves live table occupancy from the running camera pipeline and history from the database. It is read-only in this version: the table editor (Module 3.9) will add writing. Tables are found automatically for any camera without a hand-drawn layout ([below](#automatic-table-layout)).
 
 - **Interactive documentation:** `http://<host>:<port>/docs` (Swagger UI), generated from the code.
 - **Machine-readable description:** [`openapi.json`](openapi.json).
@@ -15,6 +15,7 @@ python main.py --camera webcam     # choose cameras by id (repeatable: --camera 
 python main.py --list-cameras      # the configured cameras, their sources and layouts
 python main.py --find-webcams      # which webcam device numbers deliver frames
 python main.py --no-pipeline       # history only, no cameras or GPU
+python main.py --auto-layout       # discover tables even where a layout is drawn
 python main.py --host 0.0.0.0      # serve the local network
 ```
 
@@ -28,13 +29,45 @@ Every video source is an entry in `config/cameras.json`. The shipped entries are
 
 - Add more by copying an entry and giving it a new `camera_id`.
 - `"enabled": true` makes a camera run when no `--camera` is given.
-- A camera without a table layout (`config/layouts/<id>.json`) reports people counts only: no tables and no history.
+- A camera without a hand-drawn layout (`config/layouts/<id>.json`) discovers its tables automatically (see below).
 
 Settings are in `config/api.json`: `host`, `port`, `start_pipeline`, `cameras`, `default_limit` and `max_limit`.
 
 - **Binding:** by default the API listens on `127.0.0.1`, so only this machine can reach it.
 - **No authentication in the MVP:** serve it on this machine or a trusted local network only, never the internet.
 - **Shutdown:** Ctrl+C stops the API, then each camera service. Each service writes its final history before releasing its models.
+
+## Automatic table layout
+
+A camera without a hand-drawn layout finds its own tables (Module 3.5, `config/auto_layout.json`), and keeps the layout up to date while it runs:
+
+- **Tables** are detections that stay in place across the object checks (every 2 s; a table appears after about 10 s). Two detectors are used together:
+  - the object model's "dining table";
+  - an **open-vocabulary detector** (YOLOE) told in plain words what to look for: `table_detector.prompts` in `config/auto_layout.json` (table, desk, coffee table, counter, bar counter, workbench, ...). It finds any kind of table, and words can be added for other kinds.
+
+  A table detected twice or as two pieces is joined into one. If the open-vocabulary model cannot be loaded (e.g. no internet on its first run, when it downloads), the system continues with "dining table" only.
+- **Seats and capacity** come from evidence:
+  - chairs, couches and benches next to a table;
+  - the places where people actually sit, learned over time;
+  - the most people seen seated at a table at the same time.
+
+  Each seat is the part of the table area closest to one real seating place. Capacity starts at 2 and never drops while the table exists.
+- **Seating areas:** places where people sit with no table detected (a bar, an office desk) become seating areas, with ids starting with `S`.
+- **Changes:**
+  - New tables and higher capacities are applied at once.
+  - A moved outline is applied only after it has held for 30 s.
+  - A table is removed only when it has been unseen for 30 minutes **and** nobody is using it.
+  - Tables keep their id while they stay in place, and their state, party, timers and session carry across layout changes.
+- **The camera is turned:** every 2 s, corner points of the background (people masked out) are matched with the view the layout was learned on, and the camera's movement is measured from them. Light, screens and compression do not move the room's corners. When the camera has moved or the view is different for about 6 s:
+  - the old tables are cleared (sessions in progress are closed as *abandoned*);
+  - the layout is learned again, and the new view's tables appear after about 10 s, with new ids.
+
+  With too little detail to judge (a bare wall, a covered lens) nothing happens. Every change is logged with its evidence, and `/api/metrics/performance` shows the latest check under `view`. With a hand-drawn layout, `/api/health` raises a `camera view` warning instead.
+- **Persistence:** the learned evidence and its reference view are kept in `data/auto_layouts/<camera>.json` (git-ignored). A restart resumes with the same tables and history, or relearns them if the camera was turned while the system was off.
+
+`GET /api/cameras` reports `layout_source` (`automatic` / `hand-drawn`); `GET /api/config/tables` returns the layout in use with its `source`. `/live` draws the tables as they are found.
+
+A hand-drawn layout (`config/layouts/<camera>.json`, Module 2.1) still takes precedence. `python main.py --auto-layout` ignores hand-drawn layouts, which is useful to compare.
 
 ## Conventions
 
@@ -86,7 +119,7 @@ Settings are in `config/api.json`: `host`, `port`, `start_pipeline`, `cameras`, 
 | GET | `/api/occupancy/current?camera_id=` | For each camera: `live` / `starting` / `not_running`, people count, capacity readout, totals (tables, in use, guests, unknown), and per table: state, how long it has lasted, party size, people seated now, capacity, items, session. The overall totals add up the live cameras |
 | GET | `/api/occupancy/tables/{table_id}?camera_id=` | One table (as above) |
 
-Live values are snapshots of the pipeline, refreshed after every processed frame (about 3 per second). Module 3.5 will push them to the browser instead of polling.
+Live values are snapshots of the pipeline, refreshed after every processed frame (about 3 per second). Module 3.6 will push them to the browser instead of polling.
 
 ### Live video (Module 3.4)
 
@@ -94,7 +127,7 @@ Live values are snapshots of the pipeline, refreshed after every processed frame
 |---|---|---|
 | GET | `/live` | Viewer page: every camera's live video with its table states. No external resources, so it works offline on the restaurant network |
 | GET | `/stream/{camera_id}?max_frames=` | MJPEG stream (`multipart/x-mixed-replace`), usable directly as `<img src="/stream/cam01">`. Each part has the headers `X-Frame-Sequence`, `X-Frame-Timestamp` (capture time) and `X-Frame-Age-Ms` (capture to send). `max_frames` ends the stream after that many frames |
-| GET | `/stream/{camera_id}/snapshot.jpg` | The newest frame as one JPEG. It is returned if under 2 s old; otherwise rendering is requested and the next frame is returned, waiting up to 5 s |
+| GET | `/stream/{camera_id}/snapshot.jpg?clean=` | The newest frame as one JPEG. It is returned if under 2 s old; otherwise rendering is requested and the next frame is returned, waiting up to 5 s. `clean=true` returns the frame with faces blurred and **nothing drawn**, at full resolution: a reference picture for drawing the camera's table layout |
 
 - **Faces are always blurred.** Frames come only from the service's render path, which anonymises faces before drawing anything. If anonymisation fails, no frame is published: the stream pauses, it never shows an unblurred frame.
 - **Frames are rendered only on demand.** Rendering (face blurring costs 140–240 ms per frame on the CPU) runs only while someone watches, and for 10 s after a snapshot request. `render_without_viewers` in `config/service.json` forces it on.
@@ -120,9 +153,9 @@ An `abandoned` session was still open when an earlier run of the pipeline ended.
 
 | Module | Adds |
 |---|---|
-| 3.5 | Push of the live state (WebSocket or SSE) |
-| 3.7 | `GET /api/analytics/summary`, `GET /api/alerts` |
-| 3.8 | `PUT /api/config/tables`: the layout editor (validated, versioned) |
+| 3.6 | Push of the live state (WebSocket or SSE) |
+| 3.8 | `GET /api/analytics/summary`, `GET /api/alerts` |
+| 3.9 | `PUT /api/config/tables`: the layout editor (validated, versioned) |
 
 ## Examples (illustrative values)
 

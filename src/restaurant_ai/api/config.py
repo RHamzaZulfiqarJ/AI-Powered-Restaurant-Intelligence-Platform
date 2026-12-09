@@ -22,6 +22,10 @@ class ApiConfig(BaseModel):
     start_pipeline: bool = Field(
         default=True, description="Start the camera services with the API (False: history only)"
     )
+    auto_layout_only: bool = Field(
+        default=False,
+        description="Ignore hand-drawn layouts: every camera discovers its tables (testing)",
+    )
     cameras: tuple[str, ...] | None = Field(
         default=None, description="Cameras to run; None = all enabled in config/cameras.json"
     )

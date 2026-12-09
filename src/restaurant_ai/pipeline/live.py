@@ -9,6 +9,10 @@ service renders only while someone watches: a stream holds a *viewer lease* that
 renews on every wait, and a snapshot request asks for frames for a few seconds. A
 lease that is not renewed (a dropped connection whose clean-up never ran) expires on
 its own, so a lost viewer can never keep the renderer busy forever.
+
+**Clean frames.** On request (``request(clean=True)``, for a reference picture to draw
+a table layout on), the service also publishes the frame with faces blurred and
+nothing drawn on it, in a separate slot.
 """
 
 from __future__ import annotations
@@ -55,6 +59,8 @@ class FrameBuffer:
         self._demand_s, self._lease_s, self._clock = demand_s, lease_s, clock
         self._cond = threading.Condition()
         self._frame: LiveFrame | None = None
+        self._clean: LiveFrame | None = None
+        self._clean_until = 0.0
         self._closed = False
         self._viewers: dict[int, float] = {}  # token -> last renewal
         self._tokens = itertools.count(1)
@@ -70,20 +76,37 @@ class FrameBuffer:
         *,
         timestamp: datetime | None = None,
         captured_perf: float | None = None,
+        clean: bool = False,
     ) -> None:
+        """``clean``: the frame with faces blurred and no annotations."""
         with self._cond:
-            sequence = -1 if self._frame is None else self._frame.sequence
-            self._frame = LiveFrame(sequence + 1, jpeg, timestamp, captured_perf)
+            current = self._clean if clean else self._frame
+            sequence = -1 if current is None else current.sequence
+            frame = LiveFrame(sequence + 1, jpeg, timestamp, captured_perf)
+            if clean:
+                self._clean = frame
+            else:
+                self._frame = frame
             self._cond.notify_all()
 
     @property
-    def wanted(self) -> bool:
-        """Whether the service should render live frames now."""
+    def annotated_wanted(self) -> bool:
+        """Whether someone wants the annotated live frames now."""
         if not self.enabled:
             return False
         with self._cond:
             self._expire()
             return self.always_render or bool(self._viewers) or self._clock() < self._demand_until
+
+    @property
+    def clean_wanted(self) -> bool:
+        """Whether a clean frame (faces blurred, nothing drawn) has been requested."""
+        return self.enabled and self._clock() < self._clean_until
+
+    @property
+    def wanted(self) -> bool:
+        """Whether the service should render anything now."""
+        return self.annotated_wanted or self.clean_wanted
 
     def close(self) -> None:
         with self._cond:
@@ -97,20 +120,29 @@ class FrameBuffer:
         return self._closed
 
     def latest(
-        self, after: int = -1, timeout: float | None = None, *, viewer: int | None = None
+        self,
+        after: int = -1,
+        timeout: float | None = None,
+        *,
+        viewer: int | None = None,
+        clean: bool = False,
     ) -> LiveFrame | None:
         """The newest frame with a sequence above ``after``; ``None`` on timeout or when
-        closed. ``viewer``: renew that viewer's lease."""
+        closed. ``viewer``: renew that viewer's lease. ``clean``: the clean slot."""
+
+        def slot() -> LiveFrame | None:
+            return self._clean if clean else self._frame
+
         with self._cond:
             if viewer is not None and viewer in self._viewers:
                 self._viewers[viewer] = self._clock()
             self._cond.wait_for(
-                lambda: (self._frame is not None and self._frame.sequence > after) or self._closed,
+                lambda: ((f := slot()) is not None and f.sequence > after) or self._closed,
                 timeout,
             )
             if viewer is not None and viewer in self._viewers:
                 self._viewers[viewer] = self._clock()
-            frame = self._frame
+            frame = slot()
             return frame if frame is not None and frame.sequence > after else None
 
     def open_viewer(self, max_viewers: int) -> int | None:
@@ -127,10 +159,15 @@ class FrameBuffer:
         with self._cond:
             self._viewers.pop(token, None)
 
-    def request(self) -> None:
-        """Ask for frames for ``demand_s`` (a snapshot or a viewer about to connect)."""
+    def request(self, *, clean: bool = False) -> None:
+        """Ask for frames for ``demand_s`` (a snapshot or a viewer about to connect);
+        ``clean``: frames without annotations (a reference picture)."""
         with self._cond:
-            self._demand_until = max(self._demand_until, self._clock() + self._demand_s)
+            until = self._clock() + self._demand_s
+            if clean:
+                self._clean_until = max(self._clean_until, until)
+            else:
+                self._demand_until = max(self._demand_until, until)
 
     def record_sent(self, age_ms: float | None) -> None:
         with self._cond:

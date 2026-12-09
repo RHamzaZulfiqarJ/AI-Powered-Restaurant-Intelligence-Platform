@@ -67,6 +67,7 @@ def resolve_weights(
     root: Path | None = None,
     allow_download: bool = True,
     record_new: bool = True,
+    subdir: str | None = None,
 ) -> Path:
     """Return a verified local path for ``weights``.
 
@@ -77,12 +78,13 @@ def resolve_weights(
         allow_download: Fetch missing official weights. Disable in production.
         record_new: Record the hash of a file not yet in the manifest (trust on first use).
             Disable in production so only reviewed hashes are accepted.
+        subdir: Overrides the task's sub-directory (e.g. ``open_vocab`` for YOLOE).
     """
     if Path(weights).name != weights:
         raise ValueError(f"weights must be a bare file name, got '{weights}'")
 
     root = root or models_dir()
-    subdir = "pose" if task is ModelTask.POSE else "detection"
+    subdir = subdir or ("pose" if task is ModelTask.POSE else "detection")
     path = root / subdir / weights
     manifest_path = root / MANIFEST_NAME
 

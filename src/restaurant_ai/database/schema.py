@@ -17,7 +17,7 @@ from __future__ import annotations
 import sqlite3
 
 MIGRATIONS: tuple[str, ...] = (
-    # 1: core history (plan §13). Alerts arrive with Module 3.7 as a later migration.
+    # 1: core history (plan §13). Alerts arrive with Module 3.8 as a later migration.
     """
     CREATE TABLE branches (
         id TEXT PRIMARY KEY,

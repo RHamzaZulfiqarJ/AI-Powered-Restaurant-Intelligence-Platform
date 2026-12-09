@@ -34,6 +34,9 @@ class ServiceLike(Protocol):
     @property
     def max_viewers(self) -> int: ...
 
+    @property
+    def layout(self) -> CameraLayout | None: ...
+
 
 @dataclass
 class ApiContext:
@@ -50,11 +53,18 @@ class ApiContext:
                 return c
         raise not_found("camera_not_found", f"No camera {camera_id!r} in config/cameras.json")
 
+    def current_layout(self, camera_id: str) -> CameraLayout | None:
+        """The layout in use: the running service's (hand-drawn, or the current
+        automatic one, which changes while it runs), else the hand-drawn file."""
+        service = self.services.get(camera_id)
+        live = service.layout if service is not None else None
+        return live or self.layouts.get(camera_id)
+
     def layout(self, camera_id: str) -> CameraLayout:
         self.camera(camera_id)
-        layout = self.layouts.get(camera_id)
+        layout = self.current_layout(camera_id)
         if layout is None:
-            raise not_found("layout_not_found", f"Camera {camera_id!r} has no table layout")
+            raise not_found("layout_not_found", f"Camera {camera_id!r} has no table layout yet")
         return layout
 
     def camera_ids(self, camera_id: str | None) -> list[str]:
@@ -68,7 +78,8 @@ class ApiContext:
         owners = [
             cid
             for cid in self.camera_ids(camera_id)
-            if cid in self.layouts and any(t.id == table_id for t in self.layouts[cid].tables)
+            if (layout := self.current_layout(cid)) is not None
+            and any(t.id == table_id for t in layout.tables)
         ]
         if not owners:
             where = f" on camera {camera_id!r}" if camera_id else ""

@@ -152,12 +152,22 @@ async def stream(
     responses={200: {"content": {"image/jpeg": {}}}, **STREAM_ERRORS},
     summary="The latest frame as one JPEG (faces blurred)",
 )
-async def snapshot(context: Context, camera_id: str) -> Response:
+async def snapshot(
+    context: Context,
+    camera_id: str,
+    clean: Annotated[
+        bool,
+        Query(
+            description="Faces blurred but nothing drawn, full resolution: a reference "
+            "picture for drawing the table layout"
+        ),
+    ] = False,
+) -> Response:
     """The newest frame if it is under 2 s old; otherwise rendering is requested and
     the next frame returned (up to 5 s)."""
     frames = _service(context, camera_id).frames
-    frames.request()
-    current = frames.latest(-1, 0)
+    frames.request(clean=clean)
+    current = frames.latest(-1, 0, clean=clean)
     if current is not None and (age := _age_ms(current)) is not None:
         fresh = age <= SNAPSHOT_MAX_AGE_S * 1000
     else:
@@ -165,7 +175,9 @@ async def snapshot(context: Context, camera_id: str) -> Response:
     frame = current if fresh else None
     if frame is None:
         after = -1 if current is None else current.sequence
-        frame = await anyio.to_thread.run_sync(lambda: frames.latest(after, SNAPSHOT_WAIT_S))
+        frame = await anyio.to_thread.run_sync(
+            lambda: frames.latest(after, SNAPSHOT_WAIT_S, clean=clean)
+        )
     if frame is None:
         raise ApiError(503, "no_frame", f"Camera {camera_id!r} has not produced a frame yet")
     headers = {"Cache-Control": "no-store", "X-Frame-Sequence": str(frame.sequence)}
@@ -177,5 +189,5 @@ async def snapshot(context: Context, camera_id: str) -> Response:
 @router.get("/live", response_class=HTMLResponse, summary="Live viewer page")
 def live_page() -> HTMLResponse:
     """All running cameras side by side with their table states (polled every 2 s;
-    Module 3.5 replaces polling with push, 3.6 adds the dashboard)."""
+    Module 3.6 replaces polling with push, 3.7 adds the dashboard)."""
     return HTMLResponse(VIEWER_HTML, headers={"Cache-Control": "no-store"})

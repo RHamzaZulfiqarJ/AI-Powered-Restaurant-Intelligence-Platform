@@ -87,6 +87,21 @@ class TestFrameBuffer:
         assert buf.stats()["viewers"] == 1  # b's clean-up never ran: expired anyway
         assert buf.open_viewer(2) is not None
 
+    def test_clean_frames_have_their_own_slot_and_request(self) -> None:
+        clock = Clock()
+        buf = FrameBuffer(demand_s=10, clock=clock)
+        assert not wanted(buf)
+        buf.request(clean=True)
+        assert buf.clean_wanted and wanted(buf) and not buf.annotated_wanted
+        buf.publish(b"annotated")
+        buf.publish(b"clean", clean=True)
+        buf.publish(b"clean2", clean=True)
+        annotated, clean = buf.latest(timeout=0), buf.latest(timeout=0, clean=True)
+        assert annotated is not None and annotated.jpeg == b"annotated" and annotated.sequence == 0
+        assert clean is not None and clean.jpeg == b"clean2" and clean.sequence == 1
+        clock.now += 11
+        assert not buf.clean_wanted
+
     def test_latency_stats(self) -> None:
         buf = FrameBuffer()
         for age in (100.0, 200.0, 300.0, None):
@@ -103,6 +118,7 @@ class FakeService:
         self._id = camera_id
         self.frames = FrameBuffer(enabled=enabled)
         self.max_viewers = 2
+        self.layout = None
 
     @property
     def camera_id(self) -> str:
@@ -317,6 +333,37 @@ class TestRealService:
             time.sleep(1.0)
             live = service.health()["live_frames"]
             assert live["viewers"] == 0 and live["rendered"] == rendered
+        finally:
+            service.stop()
+
+    def test_clean_snapshot_for_a_reference_picture(self, tmp_path: Path) -> None:
+        spy = SpyPrivacy()
+        service = real_service(tmp_path, spy, layout=load_layout(layout_path("cam01")))
+        service.start()
+        try:
+            time.sleep(1.0)
+            with TestClient(create_app(context({"cam01": service}, tmp_path))) as c:
+                r = c.get("/stream/cam01/snapshot.jpg", params={"clean": "true"})
+            assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+            decoded = cv2.imdecode(np.frombuffer(r.content, np.uint8), cv2.IMREAD_COLOR)
+            assert decoded is not None
+            image = np.asarray(decoded, dtype=np.uint8)
+            h, w = image.shape[:2]
+            assert (w, h) == (1280, 720)  # full resolution
+            person = Detection(0, "person", 0.9,
+                               BoundingBox(0.67 * w, 0.21 * h, 0.73 * w, 0.41 * h))  # fmt: skip
+            head = face_region(person, w, h)
+            assert head is not None
+            b, g, r_ = (int(v) for v in image[int((head.y1 + head.y2) / 2),
+                                              int((head.x1 + head.x2) / 2)])  # fmt: skip
+            assert r_ > 200 and b > 200 and g < 60  # the face is blurred
+            # nothing drawn: no header bar, no capacity badge, no table outlines
+            body = image[:, :, 0].astype(int)
+            mask = np.ones_like(body, bool)
+            mask[int(head.y1) : int(head.y2) + 1, int(head.x1) : int(head.x2) + 1] = False
+            assert body[mask].std() < 3  # a uniform grey frame, apart from the blurred face
+            live = service.health()["live_frames"]
+            assert live["rendered"] == 0 and live["rendered_clean"] >= 1  # clean frames only
         finally:
             service.stop()
 

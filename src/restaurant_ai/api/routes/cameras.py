@@ -1,22 +1,30 @@
-"""Cameras, tables and the table layout (read-only; editing comes in Module 3.8)."""
+"""Cameras, tables and the table layout (read-only; editing comes in Module 3.9)."""
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query
 
 from restaurant_ai.api.deps import Context
 from restaurant_ai.api.models import ERRORS, CameraOut, SeatOut, TableOut
 from restaurant_ai.camera.config import CameraConfig
+from restaurant_ai.layout_discovery import AUTO_SOURCE
+from restaurant_ai.table_mapping.model import CameraLayout
 
 router = APIRouter(prefix="/api", tags=["configuration"], responses=ERRORS)
+
+
+def layout_source(layout: CameraLayout) -> Literal["hand-drawn", "automatic"]:
+    """``automatic`` (discovered, Module 3.5) or ``hand-drawn`` (Module 2.1)."""
+    return "automatic" if layout.reference.source == AUTO_SOURCE else "hand-drawn"
+
 
 CameraQuery = Annotated[str | None, Query(description="Limit to one camera")]
 
 
 def _camera_out(context: Context, camera: CameraConfig) -> CameraOut:
-    layout = context.layouts.get(camera.camera_id)
+    layout = context.current_layout(camera.camera_id)
     service = context.services.get(camera.camera_id)
     h = service.health() if service is not None else {}
     return CameraOut(
@@ -27,6 +35,7 @@ def _camera_out(context: Context, camera: CameraConfig) -> CameraOut:
         source_type=camera.source.type,  # never the URL or credentials
         processing_fps=camera.processing_fps,
         has_layout=layout is not None,
+        layout_source=None if layout is None else layout_source(layout),
         tables=len(layout.tables) if layout is not None else 0,
         running=service is not None,
         status=h.get("status"),
@@ -52,7 +61,7 @@ def tables(context: Context, camera_id: CameraQuery = None) -> list[TableOut]:
     the layout's value or, if unset, the number of seats: nothing is assumed."""
     out = []
     for cid in context.camera_ids(camera_id):
-        layout = context.layouts.get(cid)
+        layout = context.current_layout(cid)
         for t in layout.tables if layout is not None else ():
             out.append(
                 TableOut(
@@ -67,12 +76,17 @@ def tables(context: Context, camera_id: CameraQuery = None) -> list[TableOut]:
     return out
 
 
-@router.get("/config/tables", summary="The camera's table layout (as drawn in Module 2.1)")
+@router.get("/config/tables", summary="The camera's table layout (hand-drawn or automatic)")
 def layout(
     context: Context, camera_id: Annotated[str, Query(description="Camera id")]
 ) -> dict[str, Any]:
-    """The full layout: tables, seats, tabletops and zones as normalised polygons, the
-    reference frame and the content hash. Read-only; the browser editor (3.8) adds
-    writing."""
+    """The layout in use: tables, seats, tabletops and zones as normalised polygons,
+    the reference frame and the content hash. ``source`` is ``automatic`` when the
+    tables were discovered by the system (it changes as the system learns) or
+    ``hand-drawn``. Read-only; the browser editor (3.9) adds writing."""
     layout = context.layout(camera_id)
-    return {"hash": layout.content_hash(), "layout": layout.model_dump(mode="json")}
+    return {
+        "hash": layout.content_hash(),
+        "source": layout_source(layout),
+        "layout": layout.model_dump(mode="json"),
+    }

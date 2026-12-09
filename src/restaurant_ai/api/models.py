@@ -71,6 +71,9 @@ class CameraOut(BaseModel):
     source_type: Literal["file", "rtsp", "webcam"]
     processing_fps: float
     has_layout: bool
+    layout_source: Literal["hand-drawn", "automatic"] | None = Field(
+        default=None, description="Where the table layout comes from (None: no tables yet)"
+    )
     tables: int
     running: bool
     status: str | None = None

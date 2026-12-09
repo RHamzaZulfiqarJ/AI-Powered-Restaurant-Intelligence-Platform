@@ -63,3 +63,11 @@ reports/**/*.log
 .idea/
 .DS_Store
 Thumbs.db
+
+# Learned automatic table layouts (Module 3.5): per camera, from the live view
+data/auto_layouts/*
+!data/auto_layouts/.gitkeep
+
+# Text encoder Ultralytics downloads for open-vocabulary prompts (YOLOE, Module 3.5)
+mobileclip*.ts
+*.ts.zip

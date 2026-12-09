@@ -15,12 +15,14 @@ owner does, in a fixed shutdown order); ``finish`` closes the history database.
 
 from __future__ import annotations
 
+import json
 import logging
 import statistics
 import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -35,9 +37,12 @@ from restaurant_ai.core.venue import VenueSettings, load_venue_settings
 from restaurant_ai.database import DatabaseWriter, check_consistency, refresh_hourly_metrics
 from restaurant_ai.detection.dedup import DedupConfig, load_dedup_config, remove_duplicates
 from restaurant_ai.detection.types import Detection, DetectionResult
+from restaurant_ai.layout_discovery import AutoLayoutConfig, LayoutDiscovery
+from restaurant_ai.layout_discovery.view import ViewMonitor
 from restaurant_ai.occupancy.association import (
     AssociationConfig,
     AssociationResult,
+    SeatCandidate,
     load_association_config,
 )
 from restaurant_ai.occupancy.counting import CountingConfig, count_people, load_counting_config
@@ -71,6 +76,14 @@ from restaurant_ai.timers import (
 from restaurant_ai.tracking import TrackingConfig, load_tracking_config
 
 logger = logging.getLogger(__name__)
+
+VIEW_CHECK_S = 1.0  # how often the camera's view is compared with its reference (~10 ms)
+
+
+def _abandon(repo: Any, camera: str, at: datetime, keep: list[tuple[str, datetime]]) -> int:
+    """Close open sessions in the history except ``keep`` (tables that left)."""
+    return int(repo.abandon_open_sessions(camera, at, keep=keep))
+
 
 SNAPSHOT_SECONDS = 30.0  # plan (2.10)
 MIN_SESSION_SECONDS = 120.0  # plan (2.10)
@@ -201,9 +214,17 @@ class CameraEngine:
         db_path: Path | None = None,
         resume: bool = False,
         event_log: EventStore | None = None,
+        auto_layout: AutoLayoutConfig | None = None,
+        auto_state_path: Path | None = None,
+        table_detector: Detector | None = None,
     ) -> None:
+        """``auto_layout``: discover the layout automatically when ``layout`` is None
+        (Module 3.5); ``auto_state_path``: where the learned evidence is kept;
+        ``table_detector``: open-vocabulary detector for any kind of table, run with
+        the discovery's object checks."""
         self.camera_id, self.fps, self.layout = camera_id, fps, layout
         self.detector, self.object_detector = detector, object_detector
+        self.table_detector = table_detector
         self.cfg = configs or EngineConfigs.load()
         self.timer_scale = timer_scale
         self.db_path, self.resume, self.event_log = db_path, resume, event_log
@@ -221,9 +242,24 @@ class CameraEngine:
         )
         self.snapshot_interval = SNAPSHOT_SECONDS * timer_scale
         self.sessions = SessionTracker(min_session_seconds=MIN_SESSION_SECONDS * timer_scale)
+        self._capacity_override = capacity_override
         self.capacity, self.capacity_source = resolve_capacity(
             camera_id, self.cfg.venue.capacity, layout, override=capacity_override
         )
+        self.auto_config = (
+            auto_layout.scaled(timer_scale)
+            if auto_layout is not None and auto_layout.enabled and layout is None
+            else None
+        )
+        self.auto_state_path = auto_state_path
+        self.discovery: LayoutDiscovery | None = None
+        self.layout_changes = 0
+        self._last_objects: datetime | None = None
+        self._last_frame_at: datetime | None = None
+        self._last_persist: datetime | None = None
+        self.view = ViewMonitor()
+        self.view_changed_at: datetime | None = None
+        self._last_view: datetime | None = None
         self.smoother = self.cfg.counting.smoother()
         self.pipeline: PersonPipeline | None = None  # needs the image size
         self.monitor: TableMonitor | None = None
@@ -253,27 +289,57 @@ class CameraEngine:
         people = deduped.kept
         if self.pipeline is None:
             self.pipeline = self._make_pipeline(frame)
+        if self.auto_config is not None and self.discovery is None:
+            self._start_discovery(frame)
         frame_result = self.pipeline.update(frame.timestamp, people, image=frame.image)
         association = frame_result.association
+        if self._last_view is None or (frame.timestamp - self._last_view).total_seconds() >= (
+            VIEW_CHECK_S
+        ):
+            self._last_view = frame.timestamp
+            if self.view.observe(frame.image, people):
+                self._view_changed(frame.timestamp)
+                association = frame_result.association if self.layout is not None else None
         transitions: list[Transition] = []
         changes: list[CountChange] = []
         completed: list[Session] = []
         tabletop_ms: float | None = None
+        ts = frame.timestamp
+        tabletop_due = self.layout is not None and (
+            self._last_tabletop is None
+            or (ts - self._last_tabletop).total_seconds() >= self.tabletop_interval
+        )
+        discovery_due = self.discovery is not None and (
+            self._last_objects is None
+            or (ts - self._last_objects).total_seconds() >= self._object_interval(ts)
+        )
+        objects: tuple[Detection, ...] | None = None
+        if self.object_detector is not None and (tabletop_due or discovery_due):
+            t_obj = time.perf_counter()
+            objects = self.object_detector.predict(frame.image).detections
+            tabletop_ms = (time.perf_counter() - t_obj) * 1000
+        evidence = objects if discovery_due else None
+        if discovery_due and self.table_detector is not None:
+            t_tab = time.perf_counter()
+            tables = self.table_detector.predict(frame.image).detections
+            evidence = (evidence or ()) + tables  # any kind of table, for discovery only
+            tabletop_ms = (tabletop_ms or 0.0) + (time.perf_counter() - t_tab) * 1000
+        if self.discovery is not None and self._discover(frame, frame_result.seated, evidence):
+            assert self.pipeline.seats is not None  # the new layout's seats
+            association = self.pipeline.seats.assign(list(frame_result.seated))
         if self.layout is not None:
             if self.monitor is None:
-                self._start_tables(self.layout, frame.timestamp)
+                self._start_tables(self.layout, ts)
             assert self.monitor is not None
-            transitions = self.monitor.update(frame.timestamp, association)
+            transitions = self.monitor.update(ts, association)
             changes = list(self.monitor.count_changes)
-            due = self._last_tabletop is None or (
-                (frame.timestamp - self._last_tabletop).total_seconds() >= self.tabletop_interval
-            )
-            if self.object_detector is not None and due:
-                t_obj = time.perf_counter()
-                transitions += self._check_tabletops(self.layout, frame, people)
-                tabletop_ms = (time.perf_counter() - t_obj) * 1000
-            completed = self._record(transitions, changes, frame.timestamp)
-            self.last_at = frame.timestamp
+            if objects is not None and tabletop_due:
+                t_tab = time.perf_counter()
+                transitions += self._check_tabletops(self.layout, frame, people, objects)
+                tabletop_ms = (tabletop_ms or 0.0) + (time.perf_counter() - t_tab) * 1000
+            completed = self._record(transitions, changes, ts)
+            self.last_at = ts
+        self._last_frame_at = ts
         raw = count_people(
             [p.box.as_tuple() for p in people],
             [p.confidence for p in people],
@@ -369,6 +435,7 @@ class CameraEngine:
                 report.job_ms_p50 = round(statistics.median(db.job_ms), 3)
                 report.job_ms_max = round(max(db.job_ms), 3)
             db.close()
+        self._persist_discovery()
         self._finished = report
         return report
 
@@ -425,12 +492,199 @@ class CameraEngine:
         )
         db.run_id, db.config_version_id = run_id, version
 
+    # ------------------------------------------------------------ auto layout
+
+    def _view_changed(self, at: datetime) -> None:
+        """The camera now shows another view. After a small move (the view still
+        matches) an automatic layout follows the picture: tables keep their ids, state
+        and capacity. Another view is cleared and learned again (tables still in
+        progress are closed as abandoned). A hand-drawn layout cannot be redrawn here,
+        so health reports a warning."""
+        self.view_changed_at = at
+        change = self.view.change
+        why = change.as_dict() if change is not None else {"verdict": "new resolution"}
+        logger.warning("%s: camera view changed (%s)", self.camera_id, why)
+        if (
+            self.discovery is not None
+            and self.auto_config is not None
+            and self.auto_config.follow_moves
+            and change is not None
+            and change.verdict == "moved"
+            and change.matrix is not None
+            and change.inliers >= self.auto_config.follow_min_inliers
+        ):
+            logger.warning("%s: the layout follows the camera's move", self.camera_id)
+            self.discovery.follow(change.apply, at)
+            in_use = (
+                {t for t, m in self.monitor.machines.items() if m.state is not TableState.EMPTY}
+                if self.monitor is not None
+                else set()
+            )
+            new = self.discovery.update(at, in_use)
+            if new is not None:
+                self._apply_layout(new, at)
+            elif self.layout is not None:
+                empty = self.layout.model_copy(update={"tables": (), "zones": ()})
+                self._apply_layout(CameraLayout.model_validate(empty.model_dump()), at)
+            self._persist_discovery(at)
+            return
+        if self.discovery is None:
+            if self.layout is not None:
+                logger.warning(
+                    "%s: camera view changed: the hand-drawn layout may no longer match",
+                    self.camera_id,
+                )
+            return
+        logger.warning("%s: learning the tables of the new view", self.camera_id)
+        self.discovery.reset()
+        if self.layout is not None:
+            empty = self.layout.model_copy(update={"tables": (), "zones": ()})
+            self._apply_layout(CameraLayout.model_validate(empty.model_dump()), at)
+        self._persist_discovery(at)
+
+    @property
+    def view_warning(self) -> str | None:
+        """For health: a hand-drawn layout whose camera view has changed."""
+        if self.view_changed_at is None or self.discovery is not None or self.layout is None:
+            return None
+        return (
+            f"camera view changed at {self.view_changed_at:%H:%M:%S}: the hand-drawn "
+            "layout may no longer match"
+        )
+
+    def _object_interval(self, ts: datetime) -> float:
+        """Fast while learning (start, view change, a new table being confirmed),
+        then the normal pace."""
+        assert self.auto_config is not None and self.discovery is not None
+        if self.discovery.learning(ts):
+            return self.auto_config.burst_interval_s
+        return self.auto_config.object_interval_s
+
+    def _start_discovery(self, frame: Frame) -> None:
+        """Resume the learned evidence for this camera, or start learning."""
+        assert self.auto_config is not None
+        size = (frame.width, frame.height)
+        path = self.auto_state_path
+        if path is not None and path.is_file():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                if data.get("camera_id") == self.camera_id and tuple(data["image_size"]) == size:
+                    self.discovery = LayoutDiscovery.restore(data, self.auto_config)
+                    self.view.restore(data.get("view"))  # a camera turned while off is caught
+                    logger.info("%s: automatic layout resumed from %s", self.camera_id, path)
+                else:
+                    logger.warning(
+                        "%s: %s is for another view; learning anew", self.camera_id, path
+                    )
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                logger.warning("%s: cannot read %s (%s); learning anew", self.camera_id, path, exc)
+        if self.discovery is None:
+            self.discovery = LayoutDiscovery(self.camera_id, self.auto_config, size)
+            logger.info("%s: no layout; discovering tables automatically", self.camera_id)
+        if self.discovery.published is not None:
+            self._apply_layout(self.discovery.published, frame.timestamp)
+
+    def _discover(
+        self, frame: Frame, seated: tuple[SeatCandidate, ...], objects: tuple[Detection, ...] | None
+    ) -> bool:
+        """Feed the evidence of one frame; apply a new layout if there is one. Returns
+        whether the layout changed."""
+        assert self.discovery is not None
+        ts = frame.timestamp
+        dt = (
+            1.0 / self.fps
+            if self._last_frame_at is None
+            else (ts - self._last_frame_at).total_seconds()
+        )
+        self.discovery.observe_seated(ts, seated, min(max(dt, 0.0), 1.0))
+        if objects is not None:
+            self.discovery.observe_objects(ts, objects)
+            self._last_objects = ts
+        in_use = (
+            {t for t, m in self.monitor.machines.items() if m.state is not TableState.EMPTY}
+            if self.monitor is not None
+            else set()
+        )
+        new = self.discovery.update(ts, in_use)
+        if new is not None:
+            self._apply_layout(new, ts)
+        elif self._last_persist is None or (ts - self._last_persist).total_seconds() >= 60:
+            self._persist_discovery(ts)
+        return new is not None
+
+    def _apply_layout(self, layout: CameraLayout, at: datetime) -> None:
+        """Switch to a new automatic layout. Tables that persist keep their state,
+        party size, timers, session and learned table setting; new tables start Empty;
+        the database records the new layout version."""
+        old_ids = set(self.monitor.machines) if self.monitor is not None else set()
+        self.layout = layout
+        self.layout_changes += 1
+        if self.pipeline is not None:
+            self.pipeline.set_layout(layout)
+        self.capacity, self.capacity_source = resolve_capacity(
+            self.camera_id, self.cfg.venue.capacity, layout, override=self._capacity_override
+        )
+        new_ids = {t.id for t in layout.tables}
+        logger.info(
+            "%s: layout %d: %d tables (%s), capacity %s",
+            self.camera_id, self.layout_changes, len(new_ids),
+            ", ".join(f"{t.id}:{t.effective_capacity}" for t in layout.tables), layout.capacity,
+        )  # fmt: skip
+        if self.monitor is not None:
+            old = self.monitor
+            monitor = TableMonitor(layout, self.state_timers, start=at, counts=self.count_config)
+            monitor.restore({k: v for k, v in old.snapshot().items() if k in new_ids})
+            for tid in old_ids - new_ids:
+                if self.sessions.drop(tid) is not None and self.db is not None:
+                    camera = self.camera_id
+                    keep = [(t, s.start) for t, s in self.sessions.open_sessions().items()]
+                    self.db.defer(partial(_abandon, camera=camera, at=at, keep=keep))
+                if old.machines[tid].state is not TableState.EMPTY:
+                    logger.warning("%s: table %s left the layout while %s", self.camera_id,
+                                   tid, old.machines[tid].state.value)  # fmt: skip
+            self.monitor = monitor
+            self.timelines = {
+                tid: self.timelines[tid]
+                if tid in self.timelines
+                else TableTimeline(tid, at, initial=monitor.machines[tid].state)
+                for tid in monitor.machines
+            }
+            self.table_items = {k: v for k, v in self.table_items.items() if k in new_ids}
+            if self.tabletop is not None:
+                kept = self.tabletop.baselines()
+                self._restored_baselines = {k: v for k, v in kept.items() if k in new_ids}
+                self.tabletop = None  # rebuilt for the new layout at the next check
+            if self.db is not None:
+                camera = self.camera_id
+                version = self.db.call(lambda r: r.register_layout(layout, at, camera_id=camera))
+                self.db.config_version_id = version
+                self._save_state(self.db, layout, at)
+                self._last_snapshot = at
+        self._persist_discovery(at)
+
+    def _persist_discovery(self, at: datetime | None = None) -> None:
+        if self.discovery is None or self.auto_state_path is None:
+            return
+        path = self.auto_state_path
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp")
+            data = self.discovery.snapshot() | {"view": self.view.snapshot()}
+            tmp.write_text(json.dumps(data), encoding="utf-8")
+            tmp.replace(path)
+            self._last_persist = at
+        except OSError as exc:
+            logger.warning("%s: cannot save the automatic layout (%s)", self.camera_id, exc)
+
     def _check_tabletops(
-        self, layout: CameraLayout, frame: Frame, people: tuple[Detection, ...]
+        self,
+        layout: CameraLayout,
+        frame: Frame,
+        people: tuple[Detection, ...],
+        objects: tuple[Detection, ...],
     ) -> list[Transition]:
-        assert self.object_detector is not None and self.monitor is not None
+        assert self.monitor is not None
         self._last_tabletop = frame.timestamp
-        objects = self.object_detector.predict(frame.image).detections
         if self.tabletop is None:
             self.tabletop = TabletopAnalyzer(
                 layout, self.tabletop_config, (frame.width, frame.height)

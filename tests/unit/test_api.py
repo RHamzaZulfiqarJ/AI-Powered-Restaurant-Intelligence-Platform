@@ -67,6 +67,10 @@ class FakeService:
     def camera_id(self) -> str:
         return self._id
 
+    layout = None  # the API falls back to the hand-drawn layout in the context
+    frames = None
+    max_viewers = 8
+
     def health(self) -> dict[str, Any]:
         return self._health
 

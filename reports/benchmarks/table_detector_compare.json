@@ -1,0 +1,159 @@
+{
+  "generated_at": "2026-12-08T17:22:55+00:00",
+  "coco": "yolo26s@960",
+  "open_vocab": "yoloe-26s-seg@960[9 prompts]",
+  "prompts": [
+    "table",
+    "dining table",
+    "desk",
+    "office desk",
+    "coffee table",
+    "counter",
+    "bar counter",
+    "workbench",
+    "picnic table"
+  ],
+  "open_vocab_conf": 0.15,
+  "gpu_peak_mb": {
+    "coco_only": 122.3,
+    "coco_and_open_vocab": 214.7
+  },
+  "match_iou": 0.5,
+  "sources": [
+    {
+      "source": "stock 4385 (restaurant, raised)",
+      "frames": 30,
+      "size": [
+        1920,
+        1080
+      ],
+      "ms_p50": {
+        "coco": 17.1,
+        "open_vocab": 23.7
+      },
+      "raw_tables_per_frame": {
+        "coco": 7.8,
+        "open_vocab": 6.07
+      },
+      "result": {
+        "coco": {
+          "tables": 4,
+          "hand_tables": 5,
+          "matched": 3,
+          "extra": 1,
+          "iou": [
+            0.93,
+            0.79,
+            0.22,
+            0.56,
+            0.0
+          ]
+        },
+        "open_vocab": {
+          "tables": 3,
+          "hand_tables": 5,
+          "matched": 1,
+          "extra": 2,
+          "iou": [
+            0.69,
+            0.08,
+            0.15,
+            0.41,
+            0.22
+          ]
+        },
+        "both": {
+          "tables": 3,
+          "hand_tables": 5,
+          "matched": 1,
+          "extra": 2,
+          "iou": [
+            0.94,
+            0.08,
+            0.16,
+            0.4,
+            0.22
+          ]
+        }
+      },
+      "overlay": "data\\processed\\table_detectors\\cam01.jpg"
+    },
+    {
+      "source": "stock 12933 (close-up)",
+      "frames": 30,
+      "size": [
+        1280,
+        720
+      ],
+      "ms_p50": {
+        "coco": 17.3,
+        "open_vocab": 22.9
+      },
+      "raw_tables_per_frame": {
+        "coco": 2.8,
+        "open_vocab": 1.5
+      },
+      "result": {
+        "coco": {
+          "tables": 1,
+          "hand_tables": 1,
+          "matched": 1,
+          "extra": 0,
+          "iou": [
+            0.94
+          ]
+        },
+        "open_vocab": {
+          "tables": 1,
+          "hand_tables": 1,
+          "matched": 1,
+          "extra": 0,
+          "iou": [
+            0.66
+          ]
+        },
+        "both": {
+          "tables": 1,
+          "hand_tables": 1,
+          "matched": 1,
+          "extra": 0,
+          "iou": [
+            0.69
+          ]
+        }
+      },
+      "overlay": "data\\processed\\table_detectors\\stock_12933.jpg"
+    },
+    {
+      "source": "camera ipcam",
+      "frames": 30,
+      "size": [
+        1920,
+        1080
+      ],
+      "ms_p50": {
+        "coco": 15.9,
+        "open_vocab": 20.9
+      },
+      "raw_tables_per_frame": {
+        "coco": 0.0,
+        "open_vocab": 0.0
+      },
+      "result": {
+        "coco": {
+          "tables": 0,
+          "boxes": []
+        },
+        "open_vocab": {
+          "tables": 0,
+          "boxes": []
+        },
+        "both": {
+          "tables": 0,
+          "boxes": []
+        }
+      },
+      "overlay": "data\\processed\\table_detectors\\ipcam.jpg"
+    }
+  ]
+}

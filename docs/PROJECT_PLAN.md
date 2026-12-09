@@ -113,11 +113,12 @@ No original requirement is removed. Some modules are split or merged so each has
 | — | **3.2 Pipeline runtime service** | **New** — separates CV from API |
 | 3.1 FastAPI | 3.3 | — |
 | 3.2 Live video | 3.4 | + face blurring (I-16) |
-| 3.3 Live analytics | 3.5 | WebSocket/SSE push (I-13) |
-| 3.5 Dashboard | 3.6 | + floor-plan view (I-13) |
-| — | **3.7 Business analytics & alerts** | **New** (I-14, I-15) |
-| — | **3.8 Browser table editor** | **New** (I-17) |
-| 3.6 System integration | 3.9 | — |
+| — | **3.5 Automatic table layout** | **New** (decision 2026-12-08) |
+| 3.3 Live analytics | 3.6 | WebSocket/SSE push (I-13) |
+| 3.5 Dashboard | 3.7 | + floor-plan view (I-13) |
+| — | **3.8 Business analytics & alerts** | **New** (I-14, I-15) |
+| — | **3.9 Browser table editor** | **New** (I-17) |
+| 3.6 System integration | 3.10 | — |
 
 ---
 
@@ -139,11 +140,11 @@ All 17 recommendations are included in this plan.
 | I-10 | **Latest-frame capture thread** + reconnect with exponential backoff | No growing lag on RTSP; robust to disconnects | 1.3 | High |
 | I-11 | **Evaluation harness in Phase 1**: replay mode, labelling script, automatic scoring | Repeatable, honest accuracy numbers | 1.3, 1.7 | Must |
 | I-12 | **Event log + state snapshots**; *Unobserved* time never counted as empty | Restart recovery; correct timers | 2.10, 3.1 | Must |
-| I-13 | **Floor-plan view**; analytics pushed via WebSocket/SSE, video via MJPEG | Faster for managers; efficient updates | 3.5, 3.6 | Nice |
-| I-14 | **Business metrics**: turnover, dining time by party size, seat utilisation, cleaning delay, heatmaps, party-vs-table fit | Real business value | 3.7 | Nice |
-| I-15 | **Alerts**: long occupancy, long Needs Cleaning, camera offline | Actionable output | 3.7 | Nice |
+| I-13 | **Floor-plan view**; analytics pushed via WebSocket/SSE, video via MJPEG | Faster for managers; efficient updates | 3.6, 3.7 | Nice |
+| I-14 | **Business metrics**: turnover, dining time by party size, seat utilisation, cleaning delay, heatmaps, party-vs-table fit | Real business value | 3.8 | Nice |
+| I-15 | **Alerts**: long occupancy, long Needs Cleaning, camera offline | Actionable output | 3.8 | Nice |
 | I-16 | **Privacy by design**: face blur, metadata-only storage, secrets in `.env` | Legal/ethical compliance | 1.1, 3.4 | High |
-| I-17 | **Browser table/seat editor** | Staff can reconfigure without editing JSON | 3.8 | Nice |
+| I-17 | **Browser table/seat editor** | Staff can reconfigure without editing JSON | 3.9 | Nice |
 
 ---
 
@@ -363,10 +364,11 @@ PHASE 2
 PHASE 3
  2.10 ──► 3.1 Database ──► 3.2 Pipeline runtime ──► 3.3 FastAPI
  3.3 ──► 3.4 Live video
- 3.3 ──► 3.5 Live analytics
- 3.4 + 3.5 ──► 3.6 Dashboard ──► 3.7 Analytics & alerts
- 2.1 + 3.3 ──► 3.8 Table editor
- all ──► 3.9 System integration & demo
+ 3.2 + 3.3 ──► 3.5 Automatic table layout
+ 3.3 ──► 3.6 Live analytics
+ 3.4 + 3.6 ──► 3.7 Dashboard ──► 3.8 Analytics & alerts
+ 3.5 + 3.3 ──► 3.9 Table editor
+ all ──► 3.10 System integration & demo
 ```
 
 ---
@@ -723,7 +725,20 @@ Each module ends with a **module test report** (Section 15.3) and a progress upd
 | Acceptance | Stream visible in browser with overlays; faces blurred |
 | Deliverables | Stream route, module report |
 
-#### Module 3.5 — Live Analytics
+#### Module 3.5 — Automatic Table Layout *(new, decision 2026-12-08)*
+| Field | Detail |
+|---|---|
+| Objective | Every camera finds its own tables, seats and capacity, with no drawing and no labelling, and keeps them up to date while it runs (fully automatic, keeps adapting) |
+| Technologies | Object model (dining table, chair, couch, bench), the seated-person signal of 2.4–2.6, shapely (Voronoi seats) |
+| Input | Object detections every 2 s; seated people every frame |
+| Output | A `CameraLayout` (same model as 2.1) used by the whole pipeline; persisted per camera; each version recorded in the database |
+| Dependencies | 2.1 model, 2.6, 3.1, 3.2 |
+| Implementation | Persistent table tracks (duplicates suppressed, touching pieces joined); places from seated people (outranking furniture) and chairs; capacity = max(places, peak seated at once, 2), never dropping; seats = Voronoi cells around the places; neighbours cut between what each owns (raised-camera bias for stacked tables); seating areas without a table; removal only when unseen and not in use; structural changes at once, moved outlines after holding; engine switches layouts keeping each table's state, party, timers and session |
+| Testing | Discovery rules on synthetic detections; engine relayout and restart; API; replay of the stock clips with automatic vs hand-drawn layouts (`scripts/evaluate_auto_layout.py`, no labelling) |
+| Acceptance | Tables of the stock clips found; occupancy with the automatic layout agrees with the hand-drawn layout; live run on the user's camera |
+| Deliverables | `src/restaurant_ai/layout_discovery/`, `config/auto_layout.json`, evaluation script, module report |
+
+#### Module 3.6 — Live Analytics
 | Field | Detail |
 |---|---|
 | Objective | Push live state to the browser |
@@ -736,46 +751,46 @@ Each module ends with a **module test report** (Section 15.3) and a progress upd
 | Acceptance | Dashboard values match pipeline output |
 | Deliverables | WS route, module report |
 
-#### Module 3.6 — Dashboard
+#### Module 3.7 — Dashboard
 | Field | Detail |
 |---|---|
 | Objective | Clean, responsive monitoring UI |
 | Technologies | HTML, CSS, vanilla JavaScript (no build step); Chart.js for charts |
 | Input | REST + WS + MJPEG |
 | Output | Sections: live video, occupancy summary, **floor plan** (I-13), table cards with timers, camera health, history, performance |
-| Dependencies | 3.4, 3.5 |
+| Dependencies | 3.4, 3.6 |
 | Implementation | Colour + icon + text for states (accessible): Empty, Occupied, Away, Needs Cleaning, Unknown, Needs Verification |
 | Testing | Manual checklist; desktop + tablet widths |
 | Acceptance | All required information visible and live |
 | Deliverables | `dashboard/`, module report with screenshots |
 
-#### Module 3.7 — Business Analytics & Alerts *(new)*
+#### Module 3.8 — Business Analytics & Alerts *(new)*
 | Field | Detail |
 |---|---|
 | Objective | KPIs and actionable alerts (I-14, I-15) |
 | Technologies | Pandas / SQL aggregation |
 | Input | Sessions, events |
 | Output | Turnover per hour, avg dining time by party size, time & seat utilisation, cleaning delay, hourly heatmap, party-vs-table fit; alerts (long occupancy, long Needs Cleaning, camera offline) |
-| Dependencies | 3.1, 3.6 |
+| Dependencies | 3.1, 3.7 |
 | Implementation | Hourly aggregation job into `hourly_metrics`; alert rules in `settings.json` |
 | Testing | Unit tests on synthetic sessions with known answers |
 | Acceptance | KPIs match hand-calculated values |
 | Deliverables | `src/restaurant_ai/analytics/`, module report |
 
-#### Module 3.8 — Browser Table Editor *(new)*
+#### Module 3.9 — Browser Table Editor *(new)*
 | Field | Detail |
 |---|---|
-| Objective | Draw/edit tables, seats and zones in the browser (I-17) |
+| Objective | Draw/edit tables, seats and zones in the browser (I-17): correct or override the automatic layout of 3.5 where needed |
 | Technologies | HTML canvas, FastAPI config endpoints |
 | Input | Reference frame |
 | Output | Validated, versioned config files |
-| Dependencies | 2.1, 3.3 |
+| Dependencies | 2.1, 3.3, 3.5 |
 | Implementation | Edit → validate (same schema as 2.1) → save new version → pipeline reloads |
 | Testing | Invalid polygon rejection; reload without restart |
 | Acceptance | Table moved in the editor is reflected in live output |
 | Deliverables | Editor page, module report |
 
-#### Module 3.9 — System Integration & Final Demonstration
+#### Module 3.10 — System Integration & Final Demonstration
 | Field | Detail |
 |---|---|
 | Objective | One integrated application, demonstrated on real/representative footage |
@@ -955,7 +970,7 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | Tracking breaks at low FPS | Medium | Medium | FPS study; seat-level dwell tolerant to ID switches |
 | Tabletop detection weak (small objects) | Medium | Medium | Reference-image difference fallback; Needs Verification |
 | Privacy/legal objections | Low–Medium | High | Blur, metadata only, retention policy, restaurant agreement |
-| Scope creep from added modules | Medium | Medium | Nice-to-have modules (3.7, 3.8, parts of 3.6) can be deferred without blocking the core |
+| Scope creep from added modules | Medium | Medium | Nice-to-have modules (3.8, 3.9, parts of 3.7) can be deferred without blocking the core |
 
 ---
 
@@ -1003,7 +1018,8 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 3.2 Pipeline runtime service | **Completed** (approved 2026-12-08; soak failed marginally on native memory, no Python/GPU leak; run-time memory-growth check) — [report](../reports/module_reports/3.2_runtime_service.md) |
 | 3.3 FastAPI backend | **Completed** (approved 2026-12-08; live GPU runs: stock clip and webcam; selectable camera sources) — [report](../reports/module_reports/3.3_fastapi_backend.md) |
 | 3.4 Live video in browser | **Completed** (approved 2026-12-08; GPU: 3 FPS to 3 viewers, frame age 0.1–0.3 s; blur checked; stock clip, webcam and phone camera) — [report](../reports/module_reports/3.4_live_video.md) |
-| 3.5 – 3.9 | Pending |
+| 3.5 Automatic table layout | **Completed** (approved 2026-12-09; stock clips: table states 98.5 % / 100 % in agreement with the hand-drawn layouts; live phone tests, held still and by hand: layout follows small camera moves, capacity from chairs seen at once) — [report](../reports/module_reports/3.5_auto_layout.md) |
+| 3.6 – 3.10 | Pending |
 | Phase 4 items | Future |
 
 **Next step after approval:** Module 1.1 — Environment Setup.

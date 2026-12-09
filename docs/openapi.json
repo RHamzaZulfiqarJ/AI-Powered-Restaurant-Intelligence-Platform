@@ -521,8 +521,8 @@
         "tags": [
           "configuration"
         ],
-        "summary": "The camera's table layout (as drawn in Module 2.1)",
-        "description": "The full layout: tables, seats, tabletops and zones as normalised polygons, the\nreference frame and the content hash. Read-only; the browser editor (3.8) adds\nwriting.",
+        "summary": "The camera's table layout (hand-drawn or automatic)",
+        "description": "The layout in use: tables, seats, tabletops and zones as normalised polygons,\nthe reference frame and the content hash. ``source`` is ``automatic`` when the\ntables were discovered by the system (it changes as the system learns) or\n``hand-drawn``. Read-only; the browser editor (3.9) adds writing.",
         "operationId": "layout_api_config_tables_get",
         "parameters": [
           {
@@ -1361,6 +1361,18 @@
               "type": "string",
               "title": "Camera Id"
             }
+          },
+          {
+            "name": "clean",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Faces blurred but nothing drawn, full resolution: a reference picture for drawing the table layout",
+              "default": false,
+              "title": "Clean"
+            },
+            "description": "Faces blurred but nothing drawn, full resolution: a reference picture for drawing the table layout"
           }
         ],
         "responses": {
@@ -1419,7 +1431,7 @@
           "live video"
         ],
         "summary": "Live viewer page",
-        "description": "All running cameras side by side with their table states (polled every 2 s;\nModule 3.5 replaces polling with push, 3.6 adds the dashboard).",
+        "description": "All running cameras side by side with their table states (polled every 2 s;\nModule 3.6 replaces polling with push, 3.7 adds the dashboard).",
         "operationId": "live_page_live_get",
         "responses": {
           "200": {
@@ -1630,6 +1642,22 @@
           "has_layout": {
             "type": "boolean",
             "title": "Has Layout"
+          },
+          "layout_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "hand-drawn",
+                  "automatic"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layout Source",
+            "description": "Where the table layout comes from (None: no tables yet)"
           },
           "tables": {
             "type": "integer",

@@ -62,6 +62,7 @@ class PersonState:
 class FrameResult:
     people: list[PersonState]
     association: AssociationResult | None  # None without a layout or association config
+    seated: tuple[SeatCandidate, ...] = ()  # seated people, with or without a layout
 
 
 class PersonPipeline:
@@ -137,7 +138,18 @@ class PersonPipeline:
                 )
             )
         self._forget(timestamp)
-        return FrameResult(states, association)
+        return FrameResult(states, association, tuple(seated.values()))
+
+    def set_layout(self, layout: CameraLayout | None) -> None:
+        """Use a new layout from the next frame (automatic layout, Module 3.5): zones
+        for the staff filter and seats for the association. Tracks and postures are
+        kept."""
+        self.staff.layout = layout
+        self.seats = (
+            SeatAssigner(self.association, layout, self.width / self.height)
+            if self.association is not None and layout is not None
+            else None
+        )
 
     def _is_seated(self, track: Track, decision: CandidateDecision) -> bool:
         if self.association is None or not decision.eligible:

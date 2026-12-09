@@ -1,6 +1,6 @@
 """The ``/live`` viewer page (Module 3.4): every running camera's stream with its
 table states. Plain HTML and JavaScript, no external resources (works offline on
-the restaurant network). The full dashboard is Module 3.6."""
+the restaurant network). The full dashboard is Module 3.7."""
 
 VIEWER_HTML = """<!doctype html>
 <html lang="en">
@@ -105,7 +105,7 @@ async function refresh() {
     totals.textContent = cam.tables.length
       ? `${people} people · ${cam.totals.in_use} of ${cam.totals.tables} tables in use`
         + ` · ${cam.totals.guests} guests`
-      : `${people} people (no table layout: counts only)`;
+      : `${people} people · no tables found yet (they are discovered automatically)`;
     for (const t of cam.tables) {
       const chip = document.createElement("span");
       chip.className = "chip " + t.state;

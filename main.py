@@ -5,6 +5,7 @@
     python main.py --list-cameras        # what is configured
     python main.py --find-webcams        # which webcam device numbers work
     python main.py --port 8080 --no-pipeline
+    python main.py --auto-layout         # discover tables even where a layout is drawn
 
 Open http://127.0.0.1:8000/live to watch the cameras (faces blurred) and
 http://127.0.0.1:8000/docs for the interactive API documentation. Ctrl+C stops
@@ -62,6 +63,11 @@ def main() -> int:
     parser.add_argument(
         "--no-pipeline", action="store_true", help="Serve existing history only (no cameras)"
     )
+    parser.add_argument(
+        "--auto-layout",
+        action="store_true",
+        help="Ignore hand-drawn layouts: discover every camera's tables automatically",
+    )
     args = parser.parse_args()
     if args.list_cameras:
         print(describe_cameras(load_cameras_config()))
@@ -88,6 +94,8 @@ def main() -> int:
         update["cameras"] = tuple(args.camera)
     if args.no_pipeline:
         update["start_pipeline"] = False
+    if args.auto_layout:
+        update["auto_layout_only"] = True
     config = config.model_copy(update=update)
     if config.start_pipeline:
         cameras = load_cameras_config()

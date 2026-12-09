@@ -90,6 +90,12 @@ class SessionTracker:
         self._open: dict[str, _Open] = {}
         self.completed: list[Session] = []
 
+    def drop(self, table_id: str) -> Session | None:
+        """Forget a table's session in progress (the table left the layout, e.g. the
+        camera was turned); the history records it as abandoned, not completed."""
+        current = self._open.pop(table_id, None)
+        return None if current is None else current.session
+
     def open_sessions(self, now: datetime | None = None) -> dict[str, Session]:
         """Sessions in progress; with ``now``, peak and average guests up to ``now``."""
         if now is None:

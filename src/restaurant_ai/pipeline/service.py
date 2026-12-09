@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import StrEnum
 from functools import partial
+from pathlib import Path
 from typing import Any
 
 import cv2
@@ -53,6 +54,7 @@ from restaurant_ai.database import (
     check_consistency,
     refresh_hourly_metrics,
 )
+from restaurant_ai.layout_discovery import AutoLayoutConfig
 from restaurant_ai.occupancy.states import TableState
 from restaurant_ai.pipeline.config import ServiceConfig
 from restaurant_ai.pipeline.engine import (
@@ -131,7 +133,8 @@ class _Stats:
     ticks: int = 0
     errors: int = 0
     last_error: str | None = None
-    rendered: int = 0
+    rendered: int = 0  # annotated live frames
+    rendered_clean: int = 0  # clean frames for reference pictures
     render_skipped: int = 0  # outputs replaced before the render thread took them
     render_errors: int = 0
     render_last_error: str | None = None
@@ -161,12 +164,15 @@ class CameraService:
         engine_configs: EngineConfigs | None = None,
         timer_scale: float = 1.0,
         on_close: Callable[[], None] | None = None,
+        auto_layout: AutoLayoutConfig | None = None,
+        auto_state_path: Path | None = None,
+        table_detector: Detector | None = None,
     ) -> None:
         """``privacy`` must be a filter for any frame leaving the process; ``None`` only
         with ``config.live_frames`` off. ``on_close`` releases the models (called last)."""
         if config.live_frames and privacy is None:
             raise ValueError("live frames require face anonymisation (privacy filter)")
-        self.camera, self.config, self.layout = camera, config, layout
+        self.camera, self.config = camera, config
         self.privacy = privacy
         self.reader = CameraReader(camera, source)
         self.engine = CameraEngine(
@@ -177,8 +183,11 @@ class CameraService:
             object_detector,
             configs=engine_configs,
             timer_scale=timer_scale,
-            db_path=config.database_path() if layout is not None else None,
+            db_path=config.database_path() if layout is not None or auto_layout else None,
             resume=config.resume,
+            auto_layout=auto_layout,
+            auto_state_path=auto_state_path,
+            table_detector=table_detector,
         )
         self.frames = FrameBuffer(
             enabled=config.live_frames,
@@ -218,6 +227,11 @@ class CameraService:
     @property
     def camera_id(self) -> str:
         return self.camera.camera_id
+
+    @property
+    def layout(self) -> CameraLayout | None:
+        """The layout in use: hand-drawn, or the current automatic one (Module 3.5)."""
+        return self.engine.layout
 
     @property
     def max_viewers(self) -> int:
@@ -300,6 +314,7 @@ class CameraService:
                 "last_error": s.last_error,
                 "live_frames": {
                     "rendered": s.rendered,
+                    "rendered_clean": s.rendered_clean,
                     "skipped": s.render_skipped,
                     "errors": s.render_errors,
                     "last_error": s.render_last_error,
@@ -329,6 +344,13 @@ class CameraService:
             "private": round(getattr(mem, "private", mem.rss) / 2**20, 1),
         }
         out["memory_mb"].update(_gpu_memory())
+        last_view = self.engine.view.last
+        out["view"] = {
+            "last_check": last_view.as_dict() if last_view is not None else None,
+            "changed_at": None
+            if self.engine.view_changed_at is None
+            else self.engine.view_changed_at.isoformat(),
+        }
         return out
 
     # ---------------------------------------------------------------- internal
@@ -459,11 +481,14 @@ class CameraService:
             assert out is not None
             t0 = time.perf_counter()
             try:
-                self.frames.publish(
-                    self._jpeg(out),
-                    timestamp=out.frame.timestamp,
-                    captured_perf=out.frame.captured_monotonic,
-                )
+                ts, perf = out.frame.timestamp, out.frame.captured_monotonic
+                annotated = self.frames.annotated_wanted
+                if annotated:
+                    self.frames.publish(self._jpeg(out), timestamp=ts, captured_perf=perf)
+                clean = self.frames.clean_wanted  # a reference picture was requested
+                if clean:
+                    jpeg = self._clean_jpeg(out)
+                    self.frames.publish(jpeg, timestamp=ts, captured_perf=perf, clean=True)
             except Exception as exc:  # a broken live frame must not stop the stream
                 logger.exception("%s: live frame failed", self.camera_id)
                 with self._lock:
@@ -471,8 +496,22 @@ class CameraService:
                     self._stats.render_last_error = f"{type(exc).__name__}: {exc}"
                 continue
             with self._lock:
-                self._stats.rendered += 1
-                self._stats.render_ms.append((time.perf_counter() - t0) * 1000)
+                self._stats.rendered += annotated
+                self._stats.rendered_clean += clean
+                if annotated:
+                    self._stats.render_ms.append((time.perf_counter() - t0) * 1000)
+
+    def _clean_jpeg(self, out: FrameOutput) -> bytes:
+        """Faces blurred, nothing drawn, full resolution: a reference picture for drawing
+        the table layout (``scripts/capture_reference.py``)."""
+        if self.privacy is None:  # pragma: no cover - refused at construction
+            raise RuntimeError("clean frames require the privacy filter")
+        image = out.frame.image.copy()
+        self.privacy.apply(image, out.detection.people_to_anonymise)
+        ok, buf = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 95])
+        if not ok:
+            raise RuntimeError("JPEG encoding failed")
+        return bytes(buf)
 
     def _jpeg(self, out: FrameOutput) -> bytes:
         header = f"{self.camera_id} | people {out.smoothed_count} | {out.frame.timestamp:%H:%M:%S}"
@@ -523,6 +562,8 @@ class CameraService:
                 ))  # fmt: skip
         if errors:
             checks.append(Check("processing", "warning", f"{errors} failed frames ({last_error})"))
+        if (view := self.engine.view_warning) is not None:
+            checks.append(Check("camera view", "warning", view))
         db = self.engine.db
         if db is not None:
             if db.failures:

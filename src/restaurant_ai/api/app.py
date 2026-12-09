@@ -64,7 +64,7 @@ def _start_services(context: ApiContext) -> list[CameraService]:
     started: list[CameraService] = []
     try:
         for camera_id in ids:
-            service = build_service(camera_id)
+            service = build_service(camera_id, auto_layout_only=context.config.auto_layout_only)
             service.start()
             started.append(service)
             context.services[camera_id] = service

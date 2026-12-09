@@ -2,6 +2,8 @@
 
 Usage:
     python scripts/map_layout.py --video V --camera-id cam01 [--frame 168]
+    python scripts/map_layout.py --image I --camera-id ipcam    # a still picture, e.g.
+                                       # from scripts/capture_reference.py
     python scripts/map_layout.py --video V --camera-id cam01 --layout config/layouts/cam01.json
 
 Keys:   T = draw table    S = draw seat for the selected table    O = draw tabletop
@@ -40,10 +42,33 @@ HIGHLIGHT = (0, 255, 255)
 Item = TableDraft | SeatDraft | ZoneDraft
 
 
+class ImageReader:
+    """A still picture as a one-frame "video" (``--image``)."""
+
+    fps = 1.0
+    frame_count = 1
+
+    def __init__(self, path: Path) -> None:
+        image = cv2.imread(str(path), cv2.IMREAD_COLOR)
+        if image is None:
+            raise FileNotFoundError(f"Cannot read image {path}")
+        self.image: Image = np.ascontiguousarray(image, dtype=np.uint8)
+
+    def read(self, index: int) -> Image:
+        return self.image
+
+    def close(self) -> None:
+        pass
+
+
 class Mapper:
     def __init__(self, args: argparse.Namespace) -> None:
         self.args = args
-        self.reader = FrameReader(args.video)
+        image_path: Path | None = getattr(args, "image", None)
+        self.source: Path = image_path or args.video
+        self.reader: FrameReader | ImageReader = (
+            ImageReader(image_path) if image_path else FrameReader(args.video)
+        )
         self.frame_index = min(args.frame, self.reader.frame_count - 1)
         self.out: Path = args.layout or layout_path(args.camera_id)
         image = self.reader.read(self.frame_index)
@@ -71,7 +96,7 @@ class Mapper:
         return ReferenceFrame(
             width=image.shape[1],
             height=image.shape[0],
-            source=f"{self.args.video.as_posix()}#frame={self.frame_index}",
+            source=f"{self.source.as_posix()}#frame={self.frame_index}",
         )
 
     # ------------------------------------------------------------------ helpers
@@ -262,7 +287,7 @@ class Mapper:
                 view, text, (10, 22 * (i + 1)), cv2.FONT_HERSHEY_SIMPLEX, 0.55,
                 (255, 255, 255), 1, cv2.LINE_AA,
             )  # fmt: skip
-        return view
+        return np.asarray(view, dtype=np.uint8)
 
     def run(self) -> None:
         cv2.namedWindow(WINDOW, cv2.WINDOW_AUTOSIZE)
@@ -284,7 +309,11 @@ class Mapper:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Table/seat/zone mapping (Module 2.1)")
-    parser.add_argument("--video", type=Path, required=True, help="Recording of the camera view")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--video", type=Path, help="Recording of the camera view")
+    source.add_argument(
+        "--image", type=Path, help="A still picture of the camera view (capture_reference.py)"
+    )
     parser.add_argument("--camera-id", required=True)
     parser.add_argument(
         "--layout", type=Path, help="Layout file (default config/layouts/<id>.json)"
@@ -292,8 +321,9 @@ def main() -> int:
     parser.add_argument("--frame", type=int, default=0, help="Reference frame index")
     parser.add_argument("--author", default="", help="Recorded in the layout")
     args = parser.parse_args()
-    if not args.video.is_file():
-        parser.error(f"video not found: {args.video}")
+    path = args.image or args.video
+    if not path.is_file():
+        parser.error(f"file not found: {path}")
     Mapper(args).run()
     return 0
 

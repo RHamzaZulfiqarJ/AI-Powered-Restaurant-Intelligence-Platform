@@ -202,10 +202,10 @@
           }
         },
         {
-          "name": "The camera's table layout (as drawn in Module 2.1)",
+          "name": "The camera's table layout (hand-drawn or automatic)",
           "request": {
             "method": "GET",
-            "description": "The full layout: tables, seats, tabletops and zones as normalised polygons, the\nreference frame and the content hash. Read-only; the browser editor (3.8) adds\nwriting.",
+            "description": "The layout in use: tables, seats, tabletops and zones as normalised polygons,\nthe reference frame and the content hash. ``source`` is ``automatic`` when the\ntables were discovered by the system (it changes as the system learns) or\n``hand-drawn``. Read-only; the browser editor (3.9) adds writing.",
             "url": {
               "raw": "{{baseUrl}}/api/config/tables",
               "host": [
@@ -489,7 +489,14 @@
                 "cam01",
                 "snapshot.jpg"
               ],
-              "query": []
+              "query": [
+                {
+                  "key": "clean",
+                  "value": "",
+                  "description": "Faces blurred but nothing drawn, full resolution: a reference picture for drawing the table layout",
+                  "disabled": true
+                }
+              ]
             }
           }
         },
@@ -497,7 +504,7 @@
           "name": "Live viewer page",
           "request": {
             "method": "GET",
-            "description": "All running cameras side by side with their table states (polled every 2 s;\nModule 3.5 replaces polling with push, 3.6 adds the dashboard).",
+            "description": "All running cameras side by side with their table states (polled every 2 s;\nModule 3.6 replaces polling with push, 3.7 adds the dashboard).",
             "url": {
               "raw": "{{baseUrl}}/live",
               "host": [
