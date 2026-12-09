@@ -416,61 +416,57 @@ PHASE 3
 
 ## 9. Project Directory Structure
 
-The project root is the current folder `AI-Powered Restaurant Intelligence Platform/`. The existing `YOLO26/notebook.ipynb` (empty) will move to `notebooks/phase1/` once approved.
+The actual layout (reorganised 2026-12-09). The ASP.NET Core server (plan §4.3) is a separate project and repository.
 
 ```text
 AI-Powered Restaurant Intelligence Platform/
-├── config/
-│   ├── settings.json            # FPS, thresholds, timers, capacity, hours, time zone
-│   ├── cameras.json             # camera_id, branch_id, source reference (no secrets)
-│   ├── tables.json              # table polygons, seats, capacity, camera_id, groups
-│   ├── tabletops.json           # tabletop polygons + empty reference image path
-│   ├── zones.json               # staff-only / exclusion zones
-│   └── schemas/                 # JSON Schemas used to validate the above
-├── .env.example                 # RTSP_URL_CAM01=... (real .env is git-ignored)
-├── data/
-│   ├── raw/                     # original footage (git-ignored)
-│   ├── processed/               # extracted frames, crops
-│   ├── ground_truth/            # labelled CSVs per clip
-│   └── test/                    # short clips for automated tests
-├── models/
-│   ├── detection/
-│   ├── pose/
-│   └── posture_classifier/      # only if I-06 is triggered
-├── notebooks/
-│   ├── phase1/  phase2/  phase3/
+├── config/                      # JSON configuration (no secrets)
+│   ├── cameras.json  models.json  settings.json  service.json  api.json
+│   ├── auto_layout.json  tracking.json  posture.json  staff_filter.json  ...
+│   ├── layouts/                 # optional hand-drawn layouts per camera
+│   └── schemas/                 # JSON Schema of the layout files
+├── contracts/v1/                # pipeline contract: JSON Schemas + examples (generated, 3.7)
+├── .env.example                 # camera URLs and keys (the real .env is git-ignored)
+├── data/                        # mostly git-ignored
+│   ├── raw/                     # footage (public stock clips until production)
+│   ├── processed/               # cached detection and object logs used by the evaluations
+│   ├── ground_truth/            # existing labels (committed; no new labelling)
+│   ├── auto_layouts/            # learned layouts per camera
+│   └── db/                      # local history database (outbox for the server)
+├── models/                      # weights (git-ignored) + manifest.json (SHA-256)
+│   ├── detection/  pose/  open_vocab/  privacy/
+├── notebooks/phase1/  phase2/   # evidence notebooks
 ├── src/restaurant_ai/
-│   ├── core/                    # dataclasses (Detection, Track, TableState…), config loader, logging, clock
-│   ├── camera/                  # sources (file, RTSP, webcam), capture thread, replay clock
-│   ├── detection/               # YOLO wrapper, duplicate filter
-│   ├── tracking/                # tracker wrapper, dwell & velocity
-│   ├── posture/                 # rule-based classifier, optional ML classifier
-│   ├── table_mapping/           # polygon tool, config validation, geometry helpers
-│   ├── occupancy/               # staff filter, seat association, tabletop analysis
+│   ├── core/                    # config loading, paths, logging, secrets, environment
+│   ├── camera/                  # sources (file, RTSP/HTTP, webcam), reader, replay clock
+│   ├── detection/               # YOLO wrappers, duplicate filter, open-vocabulary tables
+│   ├── tracking/                # tracker, dwell
+│   ├── posture/                 # sitting / standing
+│   ├── occupancy/               # staff filter, seat association, counting, tabletop
 │   ├── state/                   # table state machine, locked count
-│   ├── timers/                  # sessions, durations, unobserved time
-│   ├── pipeline/                # orchestrates one camera end to end
+│   ├── timers/                  # sessions, durations, events
+│   ├── table_mapping/           # layout model, geometry, validation
+│   ├── layout_discovery/        # automatic tables (3.5), view monitor
+│   ├── analytics/               # capacity, hourly figures
 │   ├── annotation/              # drawing, face blur
-│   ├── database/                # SQLite schema, migrations, repositories
-│   ├── analytics/               # aggregations, KPIs, alerts
-│   ├── evaluation/              # labelling tool, scorers, benchmark runner
-│   └── api/                     # FastAPI app, routers, websocket, mjpeg
-├── dashboard/                   # static HTML/CSS/JS served by FastAPI
-├── tests/
-│   ├── unit/  integration/  performance/
-│   └── fixtures/
-├── reports/
-│   ├── module_reports/          # one test report per module
-│   ├── phase_reports/
-│   └── benchmarks/
-├── docs/
-│   ├── PROJECT_PLAN.md          # this document
-│   ├── architecture.md  api.md  database.md  installation.md
-├── environment.yml
-├── requirements.txt
-├── pyproject.toml               # package + pytest config
+│   ├── database/                # SQLite schema, repository, writer, consistency checks
+│   ├── pipeline/                # engine, camera service, live frames
+│   ├── api/                     # local FastAPI: REST, MJPEG, /ws/live, viewer page
+│   ├── contract/                # pipeline contract models and converters (3.7)
+│   └── evaluation/              # ground-truth stores, scorers, runner
+├── scripts/
+│   ├── evaluate/                # replays and scorers per module
+│   ├── measure/                 # stream, push and soak measurements
+│   ├── run/                     # detection logs, service on a clip
+│   ├── layout/                  # optional hand-drawn layout tools
+│   ├── export/                  # API docs, config schemas, contract files
+│   └── verify_env.py
+├── tests/unit/  integration/
+├── reports/module_reports/  phase_reports/  benchmarks/
+├── docs/                        # this plan, pipeline_contract.md, api.md, database.md, openapi.json
+├── environment.yml  requirements.txt  requirements-dev.txt  pyproject.toml
 ├── README.md
-└── main.py                      # starts pipeline + API
+└── main.py                      # starts the camera services + local API
 ```
 
 ---
@@ -775,7 +771,7 @@ Each module ends with a **module test report** (Section 15.3) and a progress upd
 | Output | A `CameraLayout` (same model as 2.1) used by the whole pipeline; persisted per camera; each version recorded in the database |
 | Dependencies | 2.1 model, 2.6, 3.1, 3.2 |
 | Implementation | Persistent table tracks (duplicates suppressed, touching pieces joined); places from seated people (outranking furniture) and chairs; capacity = max(places, peak seated at once, 2), never dropping; seats = Voronoi cells around the places; neighbours cut between what each owns (raised-camera bias for stacked tables); seating areas without a table; removal only when unseen and not in use; structural changes at once, moved outlines after holding; engine switches layouts keeping each table's state, party, timers and session |
-| Testing | Discovery rules on synthetic detections; engine relayout and restart; API; replay of the stock clips with automatic vs hand-drawn layouts (`scripts/evaluate_auto_layout.py`, no labelling) |
+| Testing | Discovery rules on synthetic detections; engine relayout and restart; API; replay of the stock clips with automatic vs hand-drawn layouts (`scripts/evaluate/evaluate_auto_layout.py`, no labelling) |
 | Acceptance | Tables of the stock clips found; occupancy with the automatic layout agrees with the hand-drawn layout; live run on the user's camera |
 | Deliverables | `src/restaurant_ai/layout_discovery/`, `config/auto_layout.json`, evaluation script, module report |
 
@@ -813,7 +809,7 @@ Each module ends with a **module test report** (Section 15.3) and a progress upd
 | Objective | Let the ASP.NET Core side be built and tested on any machine, without a GPU or a camera |
 | Technologies | Python (no models loaded); recorded messages |
 | Input | A recording of contract messages from a real pipeline run (stock clip); synthetic scenarios |
-| Output | `scripts/simulate_pipeline.py`: behaves like a pipeline towards a given ASP.NET Core address (sends events and live state, answers commands); `scripts/check_contract.py`: checks the ASP.NET Core endpoints (acknowledgements, duplicate handling, errors) |
+| Output | `scripts/contract/simulate_pipeline.py`: behaves like a pipeline towards a given ASP.NET Core address (sends events and live state, answers commands); `scripts/contract/check_contract.py`: checks the ASP.NET Core endpoints (acknowledgements, duplicate handling, errors) |
 | Dependencies | 3.7 |
 | Implementation | Replay at real or faster speed; scenarios: normal service, duplicate and out-of-order sends, a long outage then catch-up, camera offline, layout change; a recording made once on the GPU by the user |
 | Testing | Simulator against a fake receiver in the tests; checker against a deliberately faulty receiver |
@@ -1153,7 +1149,8 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 3.5 Automatic table layout | **Completed** (approved 2026-12-09; stock clips: table states 98.5 % / 100 % in agreement with the hand-drawn layouts; live phone tests, held still and by hand: layout follows small camera moves, capacity from chairs seen at once) — [report](../reports/module_reports/3.5_auto_layout.md) |
 | 3.6 Live analytics (push) | **Completed** (approved 2026-12-09; WebSocket `/ws/live`: full state on change plus a 5 s heartbeat; equal to the pipeline and REST in the integration test; phone camera: table changes pushed, state 0.2–0.5 s old when sent) — [report](../reports/module_reports/3.6_live_push.md) |
 | Phase 3 rework for ASP.NET Core (Option B) | **Approved 2026-12-09** (Section 4.3; modules 3.7–3.16; D-14 JSON + schemas, D-15 pipeline opens the connections) |
-| 3.7 – 3.10 Pipeline contract, simulator, bridge, commands (Python) | Pending |
+| 3.7 Pipeline contract | **Completed** (approved 2026-12-09; `docs/pipeline_contract.md`; schemas generated from the code in `contracts/v1/`; real history converted and validated) — [report](../reports/module_reports/3.7_pipeline_contract.md) |
+| 3.8 – 3.10 Simulator, bridge, commands (Python) | Pending |
 | 3.11 – 3.15 ASP.NET Core server, dashboard, analytics, editor (user) | Pending |
 | 3.16 System integration & demo | Pending |
 | Phase 4 items | Future |

@@ -25,7 +25,7 @@ Sweeps (one setting at a time, others as configured): anchor policy, seated dwel
 seat tolerance.
 
 Usage:
-    python scripts/evaluate_association.py [--labels <table states CSV>]
+    python scripts/evaluate/evaluate_association.py [--labels <table states CSV>]
 """
 
 from __future__ import annotations

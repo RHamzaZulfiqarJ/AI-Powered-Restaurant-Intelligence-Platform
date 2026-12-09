@@ -1,6 +1,6 @@
 """Module 1.7 — evaluation runner: score system outputs against ground truth.
 
-CPU only. Reads detection logs written by ``scripts/run_detection.py`` (the model is
+CPU only. Reads detection logs written by ``scripts/run/run_detection.py`` (the model is
 not run) and whichever ground-truth files are given:
 
     --counts  CSV   people counts      -> count accuracy / MAE, raw and smoothed (1.5)
@@ -11,9 +11,9 @@ Every result records the SHA-256 of the ground-truth files and logs it was compu
 from, so a number in a report can always be traced to the exact data behind it.
 
 Usage:
-    python scripts/run_evaluation.py --name public_mixkit
+    python scripts/evaluate/run_evaluation.py --name public_mixkit
         --counts data/ground_truth/public_mixkit_counts.csv
-    python scripts/run_evaluation.py --name lab1 --boxes data/ground_truth/lab1_boxes.json
+    python scripts/evaluate/run_evaluation.py --name lab1 --boxes data/ground_truth/lab1_boxes.json
 """
 
 from __future__ import annotations

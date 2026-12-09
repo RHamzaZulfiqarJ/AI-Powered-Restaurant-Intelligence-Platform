@@ -185,7 +185,7 @@ class TestLayoutFiles:
 
     def test_committed_schema_is_current(self) -> None:
         committed = json.loads((config_dir() / "schemas" / "layout.schema.json").read_text("utf-8"))
-        assert committed == layout_json_schema(), "run scripts/export_schemas.py"
+        assert committed == layout_json_schema(), "run scripts/export/export_schemas.py"
 
     @pytest.mark.parametrize("path", sorted(layouts_dir().glob("*.json")), ids=lambda p: p.name)
     def test_repository_layouts(self, path: Path) -> None:
@@ -278,7 +278,7 @@ def video(tmp_path: Path) -> Path:
 
 def _mapper(video: Path | None, out: Path, image: Path | None = None) -> Any:
     spec_ = importlib.util.spec_from_file_location(
-        "map_layout", project_root() / "scripts" / "map_layout.py"
+        "map_layout", project_root() / "scripts" / "layout" / "map_layout.py"
     )
     assert spec_ is not None and spec_.loader is not None
     module = importlib.util.module_from_spec(spec_)

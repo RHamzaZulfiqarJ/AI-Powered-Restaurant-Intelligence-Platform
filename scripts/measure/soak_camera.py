@@ -2,7 +2,7 @@
 processing lag and memory do not grow.
 
 Usage:
-    python scripts/soak_camera.py --camera cam01 --minutes 30 --processing-fps 5 \
+    python scripts/measure/soak_camera.py --camera cam01 --minutes 30 --processing-fps 5 \
         --out reports/benchmarks/soak_camera
 
 Lag = time from frame capture (reader thread) until inference on that frame finished.

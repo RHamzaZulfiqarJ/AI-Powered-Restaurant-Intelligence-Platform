@@ -8,7 +8,7 @@ Measures, per model variant:
   * keypoint usability for pose models (shoulders / hips / knees visible).
 
 Usage:
-    python scripts/evaluate_models.py --labels data/ground_truth/public_mixkit_counts.csv \
+    python scripts/evaluate/evaluate_models.py --labels data/ground_truth/public_mixkit_counts.csv \
         --video-dir data/raw/public_mixkit --extra-clip mixkit_4043-1080 \
         --out reports/benchmarks/model_accuracy
 """

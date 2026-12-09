@@ -4,7 +4,7 @@ collection (``docs/postman/restaurant_ai.postman_collection.json``).
 Both are generated from the application itself, so they cannot drift from the code.
 Re-run after changing a route:
 
-    python scripts/export_api_docs.py
+    python scripts/export/export_api_docs.py
 """
 
 from __future__ import annotations
@@ -61,7 +61,8 @@ def postman(openapi: dict[str, Any]) -> dict[str, Any]:
     return {
         "info": {
             "name": openapi["info"]["title"],
-            "description": "Generated from the OpenAPI document by scripts/export_api_docs.py",
+            "description": "Generated from the OpenAPI document by "
+            "scripts/export/export_api_docs.py",
             "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
         },
         "variable": [{"key": "baseUrl", "value": "http://127.0.0.1:8000"}],

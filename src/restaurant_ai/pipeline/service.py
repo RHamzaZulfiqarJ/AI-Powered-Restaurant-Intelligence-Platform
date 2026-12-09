@@ -503,7 +503,7 @@ class CameraService:
 
     def _clean_jpeg(self, out: FrameOutput) -> bytes:
         """Faces blurred, nothing drawn, full resolution: a reference picture for drawing
-        the table layout (``scripts/capture_reference.py``)."""
+        the table layout (``scripts/layout/capture_reference.py``)."""
         if self.privacy is None:  # pragma: no cover - refused at construction
             raise RuntimeError("clean frames require the privacy filter")
         image = out.frame.image.copy()

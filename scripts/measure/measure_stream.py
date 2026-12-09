@@ -2,7 +2,7 @@
 
 Start the system first (``python main.py``), then:
 
-    python scripts/measure_stream.py --camera cam01 --viewers 3 --seconds 60
+    python scripts/measure/measure_stream.py --camera cam01 --viewers 3 --seconds 60
 
 Opens ``--viewers`` concurrent MJPEG streams and reports, per viewer, frames
 received, frame interval and frame age (capture to send, from the ``X-Frame-Age-Ms``

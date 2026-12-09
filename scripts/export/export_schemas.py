@@ -5,7 +5,7 @@ tools (the future browser editor, I-17; editors with JSON Schema support) can va
 configuration without Python. A unit test fails if a committed schema is out of date.
 
 Usage:
-    python scripts/export_schemas.py
+    python scripts/export/export_schemas.py
 """
 
 from __future__ import annotations

@@ -10,7 +10,7 @@ CPU only. Needs detection logs **with keypoints** (schema v2, written by
   skeletons drawn), for visual confirmation that removed boxes really are duplicates
 
 Usage:
-    python scripts/evaluate_dedup.py
+    python scripts/evaluate/evaluate_dedup.py
 """
 
 from __future__ import annotations

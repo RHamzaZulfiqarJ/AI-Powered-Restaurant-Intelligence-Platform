@@ -2,15 +2,11 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from types import ModuleType
 from typing import Any
 
-import cv2
 import numpy as np
 import pytest
 from pydantic import ValidationError
@@ -18,7 +14,7 @@ from pydantic import ValidationError
 from restaurant_ai.detection.types import NUM_KEYPOINTS, BoundingBox, Detection, Keypoints
 from restaurant_ai.detection.types import CocoKeypoint as K
 from restaurant_ai.evaluation.ground_truth import RoleLabel, RoleLabels, load_role_labels
-from restaurant_ai.evaluation.labelling import FrameReader, RoleStore
+from restaurant_ai.evaluation.labelling import RoleStore
 from restaurant_ai.occupancy.anchor import AnchorSource, anchor_point
 from restaurant_ai.occupancy.pipeline import PersonPipeline
 from restaurant_ai.occupancy.staff_filter import (
@@ -202,36 +198,3 @@ def test_role_store_roundtrip_and_validation(tmp_path: Path) -> None:
         RoleLabels(crops=(label, label))
     with pytest.raises(ValidationError):
         RoleLabel(clip="c", frame_index=0, box=(0, 0, 1, 1), role="chef", labeler="x")  # type: ignore[arg-type]
-
-
-def load_script(name: str) -> ModuleType:
-    path = Path(__file__).resolve().parents[2] / "scripts" / f"{name}.py"
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-def test_role_labelling_tool_headless(tmp_path: Path) -> None:
-    lp = load_script("label_posture")
-    video = tmp_path / "clip.avi"
-    writer = cv2.VideoWriter(str(video), cv2.VideoWriter.fourcc(*"MJPG"), 10, (320, 240))
-    for i in range(5):
-        writer.write(np.full((240, 320, 3), i * 10, np.uint8))
-    writer.release()
-    items = [lp.Item(0, (10.0, 10.0, 60.0, 200.0)), lp.Item(0, (100.0, 20.0, 160.0, 220.0))]
-    store = RoleStore(tmp_path / "r.json", "clip", "tester")
-    tool = lp.RoleLabeller(FrameReader(video), items, store)
-    try:
-        tool.on_key(ord("s"))  # posture key: ignored in role mode
-        assert store.get(0, items[0].box) is None
-        tool.on_key(ord("w"))
-        tool.on_key(ord("c"))
-        assert tool.render().ndim == 3 and tool.describe(items[0]) == "staff"
-    finally:
-        tool.reader.close()
-    first, second = (store.get(i.frame_index, i.box) for i in items)
-    assert first is not None and first.role == "staff"
-    assert second is not None and second.role == "customer"

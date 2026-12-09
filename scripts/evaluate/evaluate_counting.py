@@ -1,6 +1,6 @@
 """Module 1.5 — evaluate the people-count rule and smoothing window on detection logs.
 
-CPU only: replays ``detections.jsonl`` files written by ``scripts/run_detection.py``
+CPU only: replays ``detections.jsonl`` files written by ``scripts/run/run_detection.py``
 (no model is run). For each clip, confidence threshold and smoothing window it reports:
 
 * labelled frames within the ground-truth band and count MAE
@@ -9,8 +9,8 @@ CPU only: replays ``detections.jsonl`` files written by ``scripts/run_detection.
 * duplicate merges performed by the count rule
 
 Usage:
-    python scripts/evaluate_counting.py
-    python scripts/evaluate_counting.py --logs data/processed/detections/*/detections.jsonl
+    python scripts/evaluate/evaluate_counting.py
+    python scripts/evaluate/evaluate_counting.py --logs data/processed/detections/*/detections.jsonl
 """
 
 from __future__ import annotations
@@ -78,7 +78,7 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=reports_dir() / "benchmarks" / "counting_eval")
     args = parser.parse_args()
     if not args.logs:
-        parser.error("no detection logs found; run scripts/run_detection.py first")
+        parser.error("no detection logs found; run scripts/run/run_detection.py first")
 
     config = load_counting_config()
     all_labels = load_count_labels(args.labels)

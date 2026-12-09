@@ -15,7 +15,7 @@ and records everything through the background ``DatabaseWriter``, then checks:
    the consistency checks over the result.
 
 Usage:
-    python scripts/evaluate_database.py
+    python scripts/evaluate/evaluate_database.py
 """
 
 from __future__ import annotations

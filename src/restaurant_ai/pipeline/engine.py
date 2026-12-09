@@ -1,6 +1,6 @@
 """Per-camera processing engine: one frame in, everything Phase 2 knows out (3.2).
 
-Extracted from ``scripts/run_detection.py`` so the CLI and the long-running service
+Extracted from ``scripts/run/run_detection.py`` so the CLI and the long-running service
 run exactly the same logic:
 
 detections → duplicate removal (2.2) → tracking, posture, staff filter, seats

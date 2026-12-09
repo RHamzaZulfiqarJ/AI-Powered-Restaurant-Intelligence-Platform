@@ -15,7 +15,7 @@ measured cleaning delay (Needs Cleaning to the moment the tabletop became clear,
 Empty transition's ``since``) against the true one (grace expiry to cleared).
 
 Usage:
-    python scripts/evaluate_tabletop.py
+    python scripts/evaluate/evaluate_tabletop.py
 """
 
 from __future__ import annotations

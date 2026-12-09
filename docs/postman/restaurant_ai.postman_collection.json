@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Restaurant Intelligence API",
-    "description": "Generated from the OpenAPI document by scripts/export_api_docs.py",
+    "description": "Generated from the OpenAPI document by scripts/export/export_api_docs.py",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [

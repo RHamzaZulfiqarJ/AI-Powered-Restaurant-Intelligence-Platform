@@ -17,7 +17,7 @@ Part 2, **stock clips** (timers x ``--scale``): locked count per table at every 
 with derived human truth (Module 2.6), after warm-up.
 
 Usage:
-    python scripts/evaluate_locked_count.py
+    python scripts/evaluate/evaluate_locked_count.py
 """
 
 from __future__ import annotations

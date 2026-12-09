@@ -10,8 +10,8 @@ detection log (JSON Lines) and a summary.
 Faces are anonymised in the output video by default.
 
 Usage:
-    python scripts/run_detection.py --video data/raw/public_mixkit/mixkit_4385-1080.mp4
-    python scripts/run_detection.py --camera cam01 --seconds 60     # live/configured camera
+    python scripts/run/run_detection.py --video data/raw/public_mixkit/mixkit_4385-1080.mp4
+    python scripts/run/run_detection.py --camera cam01 --seconds 60     # live/configured camera
 Options:
     --stride N        process every N-th frame (default 1 = every frame)
     --no-video        only write the detection log and summary

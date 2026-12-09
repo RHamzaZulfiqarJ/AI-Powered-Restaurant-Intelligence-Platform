@@ -11,7 +11,7 @@ The restarted run must keep the same sessions (ids, start times) and account the
 as **unobserved** time, never as empty time.
 
 Usage:
-    python scripts/evaluate_timers.py
+    python scripts/evaluate/evaluate_timers.py
 """
 
 from __future__ import annotations

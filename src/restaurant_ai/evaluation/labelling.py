@@ -1,4 +1,8 @@
-"""Labelling session logic (no GUI) used by ``scripts/label_clip.py``.
+"""Ground-truth label stores and a frame reader (Module 1.7).
+
+The interactive labelling tools that wrote these files were retired on 2026-12-09 (no
+more manual labelling); the stores still read the existing labels for the evaluations,
+and the frame reader serves the evaluation and layout scripts.
 
 Each store owns one ground-truth file, edits only the rows of its clip (other clips
 in the same file are preserved) and saves atomically, so a session can be stopped

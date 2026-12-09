@@ -412,6 +412,61 @@ def test_weights_in_their_own_folder(tmp_path: Path) -> None:
     assert "open_vocab/yoloe-26s-seg.pt" in (tmp_path / "manifest.json").read_text()
 
 
+class FakeYoloe:
+    """Counts the text-encoder calls (the encoder is the 254 MB mobileclip file)."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def get_text_pe(self, prompts: list[str]) -> Any:
+        import torch
+
+        self.calls += 1
+        return torch.arange(len(prompts) * 4, dtype=torch.float32).reshape(1, len(prompts), 4)
+
+
+class TestPromptEmbeddings:
+    """The text encoder runs once; later starts read the cached embeddings."""
+
+    def test_cached_after_the_first_start(self, tmp_path: Path) -> None:
+        import torch
+
+        from restaurant_ai.detection.open_vocab import embeddings_path, prompt_embeddings
+
+        weights, prompts = tmp_path / "yoloe-26s-seg.pt", ["table", "desk"]
+        first, second = FakeYoloe(), FakeYoloe()
+        a = prompt_embeddings(first, prompts, weights)
+        b = prompt_embeddings(second, prompts, weights)
+        assert first.calls == 1 and second.calls == 0  # no encoder on the second start
+        assert torch.equal(a, b) and embeddings_path(weights, prompts).exists()
+
+    def test_new_prompts_or_weights_get_their_own_cache(self, tmp_path: Path) -> None:
+        from restaurant_ai.detection.open_vocab import embeddings_path
+
+        w = tmp_path / "yoloe-26s-seg.pt"
+        base = embeddings_path(w, ["table", "desk"])
+        assert embeddings_path(w, ["table", "counter"]) != base
+        assert embeddings_path(tmp_path / "yoloe-26m-seg.pt", ["table", "desk"]) != base
+        assert base.parent == tmp_path and base.name.startswith("yoloe-26s-seg.prompts-")
+
+    def test_a_damaged_or_wrong_cache_is_rebuilt(self, tmp_path: Path) -> None:
+        import torch
+
+        from restaurant_ai.detection.open_vocab import embeddings_path, prompt_embeddings
+
+        weights, prompts = tmp_path / "yoloe-26s-seg.pt", ["table", "desk"]
+        path = embeddings_path(weights, prompts)
+        path.write_bytes(b"not a tensor")
+        model = FakeYoloe()
+        assert prompt_embeddings(model, prompts, weights).shape == (1, 2, 4)
+        assert model.calls == 1
+        torch.save(torch.zeros(1, 5, 4), path)  # wrong number of prompts
+        model = FakeYoloe()
+        prompt_embeddings(model, prompts, weights)
+        assert model.calls == 1
+        assert torch.load(path, weights_only=True).shape == (1, 2, 4)  # repaired
+
+
 # ------------------------------------------------------------------ the camera is turned
 
 

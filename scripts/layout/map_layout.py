@@ -1,10 +1,11 @@
 """Module 2.1 — click-to-draw table / seat / zone mapping for one camera.
 
 Usage:
-    python scripts/map_layout.py --video V --camera-id cam01 [--frame 168]
-    python scripts/map_layout.py --image I --camera-id ipcam    # a still picture, e.g.
-                                       # from scripts/capture_reference.py
-    python scripts/map_layout.py --video V --camera-id cam01 --layout config/layouts/cam01.json
+    python scripts/layout/map_layout.py --video V --camera-id cam01 [--frame 168]
+    python scripts/layout/map_layout.py --image I --camera-id ipcam    # a still picture, e.g.
+                                       # from scripts/layout/capture_reference.py
+    python scripts/layout/map_layout.py --video V --camera-id cam01
+        --layout config/layouts/cam01.json
 
 Keys:   T = draw table    S = draw seat for the selected table    O = draw tabletop
         Z = draw zone     Y = cycle seat type    K = cycle zone kind

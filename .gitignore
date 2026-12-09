@@ -23,7 +23,6 @@ htmlcov/
 # --- Data, footage & model weights (large / private) ---------------------
 data/raw/*
 data/processed/*
-data/test/*
 !data/**/.gitkeep
 models/**/*.pt
 models/**/*.onnx

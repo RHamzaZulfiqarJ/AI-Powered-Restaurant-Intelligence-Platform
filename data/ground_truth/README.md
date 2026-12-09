@@ -32,7 +32,7 @@ Source clips (not committed): Mixkit IDs 4385, 4043, 12933, 4195, 29050 — `htt
 | `<name>_posture.json` | Per detected person: `clip`, `frame_index`, `box` (as in the detection log), `posture` ∈ `sitting, standing, unknown`, optional `view` (`front, side, back`) and `leaning` | Posture (2.4): sitting/standing accuracy, Unknown rate, decided precision, contradictions | `label_posture.py` |
 | `<name>_roles.json` | Per detected person (same keys as posture): `role` ∈ `customer, staff, other, unknown` | Staff filtering (2.5): staff-near-table false-occupied rate, customers excluded | `label_posture.py --task role` |
 
-All files are validated on load (unknown states, negative counts, inverted boxes and duplicate rows are errors) and written atomically. Scoring: `scripts/run_evaluation.py` (reports in `reports/benchmarks/evaluation/`, with SHA-256 of every input).
+All files are validated on load (unknown states, negative counts, inverted boxes and duplicate rows are errors) and written atomically. Scoring: `scripts/evaluate/run_evaluation.py` (reports in `reports/benchmarks/evaluation/`, with SHA-256 of every input).
 
 ### Labelling guidelines
 

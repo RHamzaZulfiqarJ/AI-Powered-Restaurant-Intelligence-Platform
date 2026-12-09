@@ -14,7 +14,7 @@ Clips are short, so they are looped (``--loops``) with timers scaled like the ot
 stock-clip evaluations (``--scale 0.1``), and the object check runs on every
 processed frame (the recorded objects exist only for those frames).
 
-    python scripts/evaluate_auto_layout.py
+    python scripts/evaluate/evaluate_auto_layout.py
 """
 
 from __future__ import annotations

@@ -16,7 +16,7 @@ configurations use YuNet for blurring too, so their check is not independent —
 sample sheets are saved for visual inspection.
 
 Usage:
-    python scripts/check_face_blur.py --clips data/raw/public_mixkit/*.mp4 --frames 30
+    python scripts/evaluate/check_face_blur.py --clips data/raw/public_mixkit/*.mp4 --frames 30
 """
 
 from __future__ import annotations

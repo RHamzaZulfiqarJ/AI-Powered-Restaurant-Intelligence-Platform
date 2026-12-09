@@ -5,7 +5,7 @@ model's low confidence (``config/models.json`` → ``objects``), so tabletop ana
 can be tuned offline on CPU. A summary of detections per class is printed and saved.
 
 Usage (GPU):
-    python scripts/run_objects.py --video data/raw/public_mixkit/mixkit_4385-1080.mp4 --stride 8
+    python scripts/run/run_objects.py --video data/raw/public_mixkit/mixkit_4385-1080.mp4 --stride 8
 """
 
 from __future__ import annotations

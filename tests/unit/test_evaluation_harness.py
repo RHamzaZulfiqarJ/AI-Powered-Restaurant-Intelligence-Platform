@@ -1,4 +1,7 @@
-"""Evaluation harness (Module 1.7): ground-truth formats, scorers, labelling logic, runner."""
+"""Evaluation harness (Module 1.7): ground-truth formats, scorers, label stores, runner.
+
+The interactive labelling tools were retired on 2026-12-09 (no more manual labelling);
+the label stores they wrote remain, because the evaluations read their files."""
 
 from __future__ import annotations
 
@@ -326,7 +329,8 @@ def test_runner_end_to_end(tmp_path: Path) -> None:
     out = tmp_path / "out"
     env = {**os.environ, "PYTHONNOUSERSITE": "1"}
     subprocess.run(
-        [sys.executable, str(project_root() / "scripts" / "run_evaluation.py"), "--name", "t",
+        [sys.executable, str(project_root() / "scripts" / "evaluate" / "run_evaluation.py"),
+         "--name", "t",
          "--counts", str(counts), "--boxes", str(boxes), "--detections-root", str(root),
          "--out-dir", str(out)],
         check=True, capture_output=True, env=env,
@@ -340,120 +344,3 @@ def test_runner_end_to_end(tmp_path: Path) -> None:
     assert (total["tp"], total["fp"], total["fn"]) == (3, 1, 0)  # b in frame 12 is ignored
     assert "clipA" in report["logs"]
     assert (out / "t.md").read_text(encoding="utf-8").startswith("# Evaluation")
-
-
-# ------------------------------------------------------- labelling tool (headless)
-
-
-def _load_label_clip() -> object:
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location(
-        "label_clip", project_root() / "scripts" / "label_clip.py"
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["label_clip"] = module  # @dataclass in the script looks its module up
-    spec.loader.exec_module(module)
-    return module
-
-
-def _labeller(mode: str, video: Path, out: Path, **extra: object) -> object:
-    import argparse
-
-    module: object = _load_label_clip()
-    options: dict[str, object] = {
-        "mode": mode, "video": video, "out": out, "labeler": "t", "every": 1.0,
-        "tables": None, "prefill": None, "prefill_conf": 0.25,
-    }  # fmt: skip
-    options.update(extra)
-    return module.Labeller(argparse.Namespace(**options))  # type: ignore[attr-defined]
-
-
-def _keys(labeller: object, text: str) -> None:
-    for ch in text:
-        assert labeller.on_key(ord(ch))  # type: ignore[attr-defined]
-
-
-class TestLabelClipHeadless:
-    """Drives the GUI tool's key/mouse handlers and renderer without opening a window."""
-
-    def test_counts_mode(self, tiny_video: Path, tmp_path: Path) -> None:
-        out = tmp_path / "counts.csv"
-        tool = _labeller("counts", tiny_video, out)
-        _keys(tool, "2u")  # uncertain before certain: refused
-        assert not out.exists()
-        _keys(tool, "3c1u2s")  # certain 3, uncertain 1, seated 2
-        _keys(tool, "a")  # accept -> next position
-        assert tool.frame_index == 10  # type: ignore[attr-defined]
-        _keys(tool, "a")  # nothing set here: refused, stays
-        assert tool.frame_index == 10  # type: ignore[attr-defined]
-        assert tool.render().shape[2] == 3  # type: ignore[attr-defined]
-        row = CountStore(out, "clip", "t").get(0)
-        assert row is not None
-        assert (row["people_certain"], row["people_uncertain"], row["seated_certain"]) == (
-            "3", "1", "2",
-        )  # fmt: skip
-
-    def test_boxes_mode_mouse(self, tiny_video: Path, tmp_path: Path) -> None:
-        out = tmp_path / "boxes.json"
-        tool: object = _labeller("boxes", tiny_video, out)
-        mouse = tool.on_mouse  # type: ignore[attr-defined]
-        mouse(cv2.EVENT_LBUTTONDOWN, 5, 5, 0, None)
-        mouse(cv2.EVENT_LBUTTONUP, 30, 40, 0, None)  # person
-        mouse(cv2.EVENT_LBUTTONDOWN, 40, 5, cv2.EVENT_FLAG_CTRLKEY, None)
-        mouse(cv2.EVENT_LBUTTONUP, 60, 30, cv2.EVENT_FLAG_CTRLKEY, None)  # ignore region
-        mouse(cv2.EVENT_LBUTTONDOWN, 1, 1, 0, None)
-        mouse(cv2.EVENT_LBUTTONUP, 2, 2, 0, None)  # accidental click: no box
-        tool.render()  # type: ignore[attr-defined]
-        _keys(tool, "pa")  # stay at position 0, accept
-        saved = load_box_labels(out).for_clip("clip")[0]
-        assert saved.people == ((5, 5, 30, 40),)
-        assert saved.ignore == ((40, 5, 60, 30),)
-        assert not saved.prefilled
-
-    def test_boxes_prefill_and_delete(self, tiny_video: Path, tmp_path: Path) -> None:
-        log = tmp_path / "detections.jsonl"
-        with DetectionLogWriter(log) as writer:
-            writer.write(_record(0, [(2, 2, 20, 30), (30, 2, 60, 40)]))
-        tool: object = _labeller("boxes", tiny_video, tmp_path / "b.json", prefill=log)
-        assert "prefilled" in tool.mode_line()  # type: ignore[attr-defined]
-        tool.on_mouse(cv2.EVENT_RBUTTONDOWN, 10, 10, 0, None)  # type: ignore[attr-defined]
-        _keys(tool, "a")
-        saved = load_box_labels(tmp_path / "b.json").for_clip("clip")[0]
-        assert saved.people == ((30, 2, 60, 40),) and saved.prefilled
-
-    def test_tables_mode(self, tiny_video: Path, tmp_path: Path) -> None:
-        out = tmp_path / "t.csv"
-        tool: object = _labeller("tables", tiny_video, out, tables="T1,T2")
-        _keys(tool, "o2s")  # T1 occupied, 2 seated
-        _keys(tool, "a")  # T2 missing: refused
-        assert not out.exists()
-        _keys(tool, "]e")  # T2 empty
-        _keys(tool, "a")
-        assert tool.frame_index == 10  # type: ignore[attr-defined]
-        assert "T1=occupied/2" in tool.mode_line()  # type: ignore[attr-defined]  # draft carried over
-        _keys(tool, "[w0sa")  # T1 away, 0 seated, accept
-        labels = {(x.time_s, x.table_id): x for x in load_table_state_labels(out)}
-        assert labels[(0.0, "T1")].state is S.OCCUPIED and labels[(0.0, "T1")].seated_count == 2
-        assert labels[(1.0, "T1")].state is S.AWAY
-        assert labels[(1.0, "T2")].state is S.EMPTY
-
-    def test_quit_key(self, tiny_video: Path, tmp_path: Path) -> None:
-        tool: object = _labeller("counts", tiny_video, tmp_path / "c.csv")
-        assert not tool.on_key(ord("q"))  # type: ignore[attr-defined]
-
-
-def test_unaccepted_box_edits_survive_navigation(tiny_video: Path, tmp_path: Path) -> None:
-    out = tmp_path / "b.json"
-    tool: object = _labeller("boxes", tiny_video, out)
-    tool.on_mouse(cv2.EVENT_LBUTTONDOWN, 5, 5, 0, None)  # type: ignore[attr-defined]
-    tool.on_mouse(cv2.EVENT_LBUTTONUP, 30, 40, 0, None)  # type: ignore[attr-defined]
-    assert "UNSAVED" in tool.mode_line()  # type: ignore[attr-defined]
-    _keys(tool, "np")  # away and back without accepting
-    assert tool.box_draft.people == [(5, 5, 30, 40)]  # type: ignore[attr-defined]
-    assert tool.unsaved_positions() == [0]  # type: ignore[attr-defined]
-    assert not out.exists()  # nothing saved until accepted
-    _keys(tool, "pa")  # P at first position must not discard the draft
-    assert load_box_labels(out).for_clip("clip")[0].people == ((5, 5, 30, 40),)
-    assert tool.unsaved_positions() == []  # type: ignore[attr-defined]

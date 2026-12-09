@@ -17,7 +17,8 @@ and other non-customers *at a table* that remain eligible. Customers excluded as
 Motion is used only on clips with a stable camera (as in Module 2.4).
 
 Usage:
-    python scripts/evaluate_staff_filter.py [--labels data/ground_truth/public_mixkit_roles.json]
+    python scripts/evaluate/evaluate_staff_filter.py
+        [--labels data/ground_truth/public_mixkit_roles.json]
 """
 
 from __future__ import annotations
@@ -225,7 +226,7 @@ def main() -> int:
     )
     args = parser.parse_args()
     if not args.labels.is_file():
-        sys.exit(f"No role labels at {args.labels}. Label with label_posture.py --task role.")
+        sys.exit(f"No role labels at {args.labels} (data/ground_truth/).")
     base = load_staff_filter_config()
     review = data_dir() / "processed" / "staff_review"
     review.mkdir(parents=True, exist_ok=True)

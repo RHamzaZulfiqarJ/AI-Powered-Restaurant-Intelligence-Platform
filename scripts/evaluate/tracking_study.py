@@ -16,7 +16,7 @@ rates and reports identity stability, fragmentation and stationarity:
 Review sheets with track ids (faces pixelated) go to ``data/processed/tracking_review/``.
 
 Usage:
-    python scripts/tracking_study.py
+    python scripts/evaluate/tracking_study.py
 """
 
 from __future__ import annotations

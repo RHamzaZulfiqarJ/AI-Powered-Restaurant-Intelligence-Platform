@@ -9,7 +9,7 @@ Faces in the reference frame are anonymised with the configured privacy filter
 (pose-free head regions from the logged boxes + YuNet), as for any exported image.
 
 Usage:
-    python scripts/render_layout.py --layout config/layouts/cam01.json \\
+    python scripts/layout/render_layout.py --layout config/layouts/cam01.json \\
         --video data/raw/public_mixkit/mixkit_4385-1080.mp4 --frame 168 \\
         --detections data/processed/detections/mixkit_4385-1080/detections.jsonl
 """

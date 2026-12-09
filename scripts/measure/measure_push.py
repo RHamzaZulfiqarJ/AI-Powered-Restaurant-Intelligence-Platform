@@ -2,7 +2,7 @@
 
 Start the system first (``python main.py``), then:
 
-    python scripts/measure_push.py --clients 3 --seconds 60
+    python scripts/measure/measure_push.py --clients 3 --seconds 60
 
 Opens ``--clients`` WebSocket connections to ``/ws/live`` and reports per client:
 messages by type, the gap between messages, and two delays:

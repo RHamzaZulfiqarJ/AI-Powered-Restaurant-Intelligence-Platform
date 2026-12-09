@@ -1,13 +1,21 @@
 # AI-Powered Restaurant Intelligence Platform
 
-Computer-vision system that turns restaurant CCTV footage into table-level occupancy
-intelligence: people counts, seated customers per table, occupied/empty durations,
-and historical analytics, served through a FastAPI backend and a browser dashboard.
+Computer-vision pipeline that turns restaurant cameras into table-level occupancy:
+- people counts and seated guests per table;
+- table states (empty, occupied, away, needs cleaning);
+- durations and dining sessions;
+- history.
 
-- **Architecture & roadmap:** [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+Tables are found automatically, so no drawing is needed for a new restaurant.
+
+This repository is the **Python pipeline**. The public server (users, dashboard, analytics, alerts) is a separate **ASP.NET Core** application that receives the pipeline's data through the [pipeline contract](docs/pipeline_contract.md) (plan §4.3).
+
+- **Plan, architecture and status:** [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) (status tracker in §20)
+- **Pipeline contract** (for the ASP.NET Core side): [docs/pipeline_contract.md](docs/pipeline_contract.md), schemas in [contracts/v1/](contracts/v1/)
+- **Local API** (diagnostics, live video, live push): [docs/api.md](docs/api.md)
 - **Module test reports:** [reports/module_reports/](reports/module_reports/)
 
-> **Status:** Phase 1 in progress. See the status tracker in the project plan.
+> **Status:** Phases 1–2 and Modules 3.1–3.7 completed; next: 3.8 (pipeline simulator and contract checker). Testing uses public stock footage only until a restaurant deployment.
 
 ---
 
@@ -22,7 +30,7 @@ and historical analytics, served through a FastAPI backend and a browser dashboa
 
 ## Installation
 
-All development and notebook execution uses the Miniconda environment **`yolo26`**.
+All development uses the Miniconda environment **`yolo26`**.
 
 ```bash
 # 1. Create the environment
@@ -52,6 +60,16 @@ rai-verify-env --require-gpu                  # omit --require-gpu on CPU-only m
 **CPU-only machines:** replace the `--extra-index-url .../cu130` line in `requirements.txt`
 with `https://download.pytorch.org/whl/cpu` and drop the `+cu130` suffixes.
 
+## Running
+
+```bash
+python main.py                     # the cameras enabled in config/cameras.json + the local API
+python main.py --camera ipcam      # choose cameras (repeatable); --list-cameras shows them
+python main.py --no-pipeline       # history only, no cameras or GPU
+```
+
+Then open `http://127.0.0.1:8000/live` (live video and table states) or `/docs` (API). Cameras, ports and other settings are described in [docs/api.md](docs/api.md#starting-it).
+
 ## Development workflow
 
 ```bash
@@ -65,19 +83,30 @@ ruff check . && ruff format --check . && mypy
 ## Project layout
 
 ```text
-config/      JSON configuration (tables, zones, thresholds) + JSON schemas
-data/        footage, frames and ground-truth labels (git-ignored, private)
-docs/        project plan and technical documentation
-models/      model weights (git-ignored)
-notebooks/   exploration and evidence notebooks, per phase
-reports/     module test reports, phase reports, benchmarks
-scripts/     operational helper scripts
-src/restaurant_ai/   the application package
-tests/       unit / integration / performance tests
+config/            JSON configuration (cameras, models, thresholds, layouts) + schemas
+contracts/v1/      pipeline contract: JSON Schemas and example messages (generated)
+data/              footage, cached detections, history database, labels (mostly git-ignored)
+docs/              plan, pipeline contract, local API, database
+models/            model weights (git-ignored; SHA-256 in models/manifest.json)
+notebooks/         Phase 1–2 evidence notebooks
+reports/           module reports, phase reports, benchmarks
+scripts/
+  evaluate/        replays and scorers per module (mostly CPU, on cached detections)
+  measure/         stream, push and soak measurements of a running system
+  run/             produce detection logs and run the service on a clip (GPU)
+  layout/          optional hand-drawn layouts: reference picture, editor, render
+  export/          regenerate the API docs, config schemas and contract files
+  verify_env.py    check the installation
+src/restaurant_ai/ the pipeline package (camera, detection, tracking, posture,
+                   occupancy, layout discovery, timers, database, pipeline, api,
+                   contract, ...)
+tests/             unit and integration tests
+main.py            starts the camera services and the local API
 ```
 
 ## Security & privacy
 
 - Camera credentials live only in `.env` (git-ignored). Never put RTSP URLs in JSON config.
-- CCTV footage, frames and model weights are never committed (`.gitignore` + pre-commit size check).
+- CCTV footage, frames, model weights and databases are never committed (`.gitignore` + pre-commit size check).
+- Faces are blurred in every picture that leaves the pipeline (video stream, snapshots); messages to the server carry no pictures or camera addresses.
 - Notebooks must not embed frames showing real customers; write such outputs to git-ignored folders.

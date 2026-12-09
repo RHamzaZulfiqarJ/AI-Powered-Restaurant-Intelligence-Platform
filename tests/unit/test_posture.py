@@ -2,13 +2,9 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from types import ModuleType
 
-import cv2
 import numpy as np
 import pytest
 from pydantic import ValidationError
@@ -20,7 +16,7 @@ from restaurant_ai.evaluation.ground_truth import (
     PostureLabels,
     load_posture_labels,
 )
-from restaurant_ai.evaluation.labelling import FrameReader, PostureStore
+from restaurant_ai.evaluation.labelling import PostureStore
 from restaurant_ai.evaluation.posture_scoring import PostureConfusion
 from restaurant_ai.posture import (
     Evidence,
@@ -252,50 +248,3 @@ class TestPostureLabels:
         with pytest.raises(ValidationError):
             PostureLabel(clip="c", frame_index=0, box=(0, 0, 1, 1), posture="lying",  # type: ignore[arg-type]
                          labeler="x")  # fmt: skip
-
-
-# ------------------------------------------------------------------ labelling tool
-
-
-def load_script(name: str) -> ModuleType:
-    path = Path(__file__).resolve().parents[2] / "scripts" / f"{name}.py"
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-def test_label_posture_tool_headless(tmp_path: Path) -> None:
-    lp = load_script("label_posture")
-    video = tmp_path / "clip.avi"
-    writer = cv2.VideoWriter(str(video), cv2.VideoWriter.fourcc(*"MJPG"), 10, (320, 240))
-    for i in range(20):
-        writer.write(np.full((240, 320, 3), i * 10, np.uint8))
-    writer.release()
-    items = [lp.Item(0, (10.0, 10.0, 60.0, 200.0)), lp.Item(0, (100.0, 20.0, 160.0, 220.0)),
-             lp.Item(10, (10.0, 10.0, 60.0, 200.0))]  # fmt: skip
-    store = PostureStore(tmp_path / "p.json", "clip", "tester")
-    tool = lp.PostureLabeller(FrameReader(video), items, store)
-    try:
-        assert tool.render().ndim == 3
-        tool.on_key(ord("2"))  # pending tag: side
-        tool.on_key(ord("s"))  # sitting -> saved, next
-        tool.on_key(ord("t"))
-        assert tool.index == 2
-        tool.on_key(ord("p"))
-        tool.on_key(ord("l"))  # tag an existing label right away
-        tool.on_key(ord("j"))  # next unlabelled
-        assert tool.index == 2
-        tool.on_key(ord("u"))
-        assert tool.render().ndim == 3 and tool.message == "All people labelled"
-        assert not tool.on_key(ord("q"))
-    finally:
-        tool.reader.close()
-    first, second, third = (store.get(i.frame_index, i.box) for i in items)
-    assert first is not None and first.posture == "sitting" and first.view == "side"
-    assert second is not None and second.posture == "standing" and second.leaning
-    assert third is not None and third.posture == "unknown"
-    with pytest.raises(ValueError):
-        lp.PostureLabeller(FrameReader(video), [], store)

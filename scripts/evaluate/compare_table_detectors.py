@@ -7,9 +7,9 @@ alone, open-vocabulary alone, both. Where a hand-drawn layout exists (the stock
 clips) the found tables are scored against it (tabletop IoU >= 0.5). Speed and GPU
 memory of each detector are reported.
 
-    python scripts/compare_table_detectors.py                       # the stock clips
-    python scripts/compare_table_detectors.py --video data/raw/office.mp4
-    python scripts/compare_table_detectors.py --camera ipcam --save-overlay
+    python scripts/evaluate/compare_table_detectors.py                       # the stock clips
+    python scripts/evaluate/compare_table_detectors.py --video data/raw/office.mp4
+    python scripts/evaluate/compare_table_detectors.py --camera ipcam --save-overlay
 
 ``--camera`` reads a configured camera directly (stop main.py first if it uses the
 same webcam). ``--save-overlay`` writes one picture per source with the tables each

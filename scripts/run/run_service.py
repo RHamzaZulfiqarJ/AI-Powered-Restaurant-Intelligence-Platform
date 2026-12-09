@@ -7,8 +7,8 @@ checks are written before the models are released. A later start resumes from th
 database (``config/service.json``).
 
 Usage:
-    python scripts/run_service.py                      # all enabled cameras
-    python scripts/run_service.py --camera cam01 --seconds 600
+    python scripts/run/run_service.py                      # all enabled cameras
+    python scripts/run/run_service.py --camera cam01 --seconds 600
 """
 
 from __future__ import annotations

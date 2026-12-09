@@ -1,7 +1,7 @@
 """Module 1.2 — speed/resource benchmark across YOLO26 model variants.
 
 Usage:
-    python scripts/benchmark_models.py --clips data/raw/public_mixkit/a.mp4 b.mp4 \
+    python scripts/evaluate/benchmark_models.py --clips data/raw/public_mixkit/a.mp4 b.mp4 \
         --frames-per-clip 25 --out reports/benchmarks/model_speed
 
 Writes ``<out>.json`` (full data) and ``<out>.md`` (summary table).

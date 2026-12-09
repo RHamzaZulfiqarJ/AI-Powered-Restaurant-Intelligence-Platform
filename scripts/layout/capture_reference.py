@@ -5,8 +5,8 @@ Takes ``--frames`` clean snapshots one second apart (faces blurred, nothing draw
 full resolution) and keeps, for every pixel, the median: people walking through the view
 disappear, furniture stays. Best taken with nobody sitting at the tables.
 
-    python scripts/capture_reference.py --camera ipcam
-    python scripts/map_layout.py --image <printed path> --camera-id ipcam
+    python scripts/layout/capture_reference.py --camera ipcam
+    python scripts/layout/map_layout.py --image <printed path> --camera-id ipcam
 
 The picture is saved under ``data/raw/references/`` (git-ignored). If the camera
 moves, capture again and redraw: the layout is tied to the camera's view.
@@ -74,7 +74,7 @@ def main() -> int:
     h, w = reference.shape[:2]
     print(f"\nSaved {out} ({w}x{h}, median of {len(images)} frames)")
     print("Next, draw the tables and seats on it:")
-    print(f'  python scripts/map_layout.py --image "{out}" --camera-id {args.camera}')
+    print(f'  python scripts/layout/map_layout.py --image "{out}" --camera-id {args.camera}')
     return 0
 
 

@@ -14,7 +14,7 @@ compared (a transition matches if same table and target state within the scaled
 30 s plus the pipeline's seated dwell, which the derived truth does not have).
 
 Usage:
-    python scripts/evaluate_table_states.py
+    python scripts/evaluate/evaluate_table_states.py
 """
 
 from __future__ import annotations

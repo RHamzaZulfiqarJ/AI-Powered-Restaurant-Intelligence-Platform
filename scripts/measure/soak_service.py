@@ -24,8 +24,8 @@ per production hour of frames. ``--tracemalloc`` adds Python allocation snapshot
 A fresh database (``data/db/soak.sqlite``) keeps the soak apart from other runs.
 
 Usage:
-    python scripts/soak_service.py --minutes 60
-    python scripts/soak_service.py --fast --minutes 20 --tracemalloc
+    python scripts/measure/soak_service.py --minutes 60
+    python scripts/measure/soak_service.py --fast --minutes 20 --tracemalloc
 """
 
 from __future__ import annotations

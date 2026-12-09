@@ -1,4 +1,4 @@
-"""Editable layout draft used by ``scripts/map_layout.py`` (no GUI here).
+"""Editable layout draft used by ``scripts/layout/map_layout.py`` (no GUI here).
 
 The draft is plain mutable data; :meth:`LayoutDraft.build` turns it into a validated
 :class:`CameraLayout`, so the editor can hold half-finished work and a save only

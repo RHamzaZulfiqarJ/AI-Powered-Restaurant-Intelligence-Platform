@@ -7,15 +7,22 @@ words: it is prompted once, at start-up, with the table words of
 reported as class ``table`` for the automatic layout.
 
 Weights live in ``models/open_vocab/`` with their SHA-256 in ``models/manifest.json``
-(the same integrity check as the other models). The text encoder that turns the
-prompts into embeddings is downloaded by Ultralytics on first use.
+(the same integrity check as the other models).
+
+**Prompt embeddings are cached** next to the weights
+(``<weights>.prompts-<hash>.pt``, a few kB). Computing them needs a 254 MB text
+encoder (``mobileclip2_b.ts``) that Ultralytics downloads into the working folder;
+with the cache, the encoder is needed only when the prompts or the weights change.
 """
 
 from __future__ import annotations
 
 import gc
+import hashlib
+import json
 import logging
 import threading
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -53,6 +60,38 @@ class TableDetectorConfig(BaseModel):
         return f"{self.weights.rsplit('.', 1)[0]}@{self.imgsz}[{len(self.prompts)} prompts]"
 
 
+def embeddings_path(weights: Path, prompts: list[str]) -> Path:
+    """Cache file for these prompts and these weights (changing either makes a new one)."""
+    key = json.dumps({"weights": weights.name, "prompts": prompts}, sort_keys=True)
+    digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
+    return weights.with_name(f"{weights.stem}.prompts-{digest}.pt")
+
+
+def prompt_embeddings(model: Any, prompts: list[str], weights: Path) -> Any:
+    """The text embeddings of ``prompts``: from the cache, else computed with the text
+    encoder (``model.get_text_pe``) and saved for the next start."""
+    import torch
+
+    path = embeddings_path(weights, prompts)
+    if path.exists():
+        try:
+            cached = torch.load(path, map_location="cpu", weights_only=True)
+            if isinstance(cached, torch.Tensor) and cached.shape[-2] == len(prompts):
+                return cached
+            logger.warning("Ignoring %s: it does not match the prompts", path.name)
+        except Exception as exc:  # a damaged file is rebuilt, never fatal
+            logger.warning("Ignoring %s (%s)", path.name, exc)
+    embeddings = model.get_text_pe(prompts)
+    try:
+        tmp = path.with_suffix(".tmp")
+        torch.save(embeddings.detach().cpu(), tmp)
+        tmp.replace(path)
+        logger.info("Saved the prompt embeddings to %s", path.name)
+    except OSError as exc:
+        logger.warning("Cannot save the prompt embeddings (%s)", exc)
+    return embeddings
+
+
 class OpenVocabDetector:
     """YOLOE prompted with table words; ``predict`` returns ``table`` detections."""
 
@@ -67,7 +106,7 @@ class OpenVocabDetector:
         )
         model: Any = YOLOE(str(self.weights_path))
         prompts = list(config.prompts)
-        model.set_classes(prompts, model.get_text_pe(prompts))
+        model.set_classes(prompts, prompt_embeddings(model, prompts, self.weights_path))
         self._model: Any = model
         self._lock = threading.Lock()
         logger.info("Loaded %s on %s: %s", config.name, self.device, ", ".join(prompts))

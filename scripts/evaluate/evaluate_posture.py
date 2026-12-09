@@ -28,7 +28,8 @@ clip, view, leaning. Contradictions (sitting <-> standing) of the pipeline outpu
 written as review sheets (faces pixelated) to ``data/processed/posture_review/``.
 
 Usage:
-    python scripts/evaluate_posture.py [--labels data/ground_truth/public_mixkit_posture.json]
+    python scripts/evaluate/evaluate_posture.py
+        [--labels data/ground_truth/public_mixkit_posture.json]
 """
 
 from __future__ import annotations
@@ -205,7 +206,7 @@ def main() -> int:
     parser.add_argument("--fps", type=float, help="Processing rate (default: cameras.json)")
     args = parser.parse_args()
     if not args.labels.is_file():
-        sys.exit(f"No posture labels at {args.labels}. Label with scripts/label_posture.py first.")
+        sys.exit(f"No posture labels at {args.labels} (data/ground_truth/).")
     labels = load_posture_labels(args.labels)
     config = load_posture_config()
     processing_fps = args.fps or load_cameras_config().cameras[0].processing_fps
