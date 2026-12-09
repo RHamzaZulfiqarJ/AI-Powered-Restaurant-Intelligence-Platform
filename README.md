@@ -15,7 +15,7 @@ This repository is the **Python pipeline**. The public server (users, dashboard,
 - **Local API** (diagnostics, live video, live push): [docs/api.md](docs/api.md)
 - **Module test reports:** [reports/module_reports/](reports/module_reports/)
 
-> **Status:** Phases 1–2 and Modules 3.1–3.7 completed; next: 3.8 (pipeline simulator and contract checker). Testing uses public stock footage only until a restaurant deployment.
+> **Status:** Phases 1–2 and Modules 3.1–3.8 completed; next: 3.9 (pipeline bridge: event sender and live link). Testing uses public stock footage only until a restaurant deployment.
 
 ---
 

@@ -22,8 +22,32 @@ from restaurant_ai.api.models import (
     Totals,
 )
 from restaurant_ai.api.routes.cameras import layout_source
+from restaurant_ai.pipeline.service import LiveState
+from restaurant_ai.table_mapping.model import CameraLayout
 
 router = APIRouter(prefix="/api/occupancy", tags=["occupancy"], responses=ERRORS)
+
+
+def live_occupancy(
+    live: LiveState,
+    layout: CameraLayout | None,
+    layout_hash: str | None,
+    camera_status: str | None,
+) -> CameraOccupancy:
+    """One live camera's state (also used to build recordings for the contract kit)."""
+    d = live.as_dict()
+    return CameraOccupancy(
+        camera_id=live.camera_id,
+        status="live",
+        camera_status=camera_status,
+        layout_source=None if layout is None else layout_source(layout),
+        layout_hash=layout_hash,
+        timestamp=live.timestamp,
+        people=d["people"],
+        capacity=d["capacity"],
+        totals=Totals(**d["totals"]),
+        tables=[TableLive(camera_id=live.camera_id, **t) for t in d["tables"]],
+    )
 
 
 def camera_occupancy(context: ApiContext, camera_id: str) -> CameraOccupancy:
@@ -35,19 +59,7 @@ def camera_occupancy(context: ApiContext, camera_id: str) -> CameraOccupancy:
     if live is None:
         return CameraOccupancy(camera_id=camera_id, status="starting", camera_status=camera_status)
     layout = context.current_layout(camera_id)
-    d = live.as_dict()
-    return CameraOccupancy(
-        camera_id=camera_id,
-        status="live",
-        camera_status=camera_status,
-        layout_source=None if layout is None else layout_source(layout),
-        layout_hash=context.layout_hash(camera_id),
-        timestamp=live.timestamp,
-        people=d["people"],
-        capacity=d["capacity"],
-        totals=Totals(**d["totals"]),
-        tables=[TableLive(camera_id=camera_id, **t) for t in d["tables"]],
-    )
+    return live_occupancy(live, layout, context.layout_hash(camera_id), camera_status)
 
 
 def occupancy_now(context: ApiContext, camera_id: str | None = None) -> OccupancyResponse:

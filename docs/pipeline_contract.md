@@ -22,6 +22,7 @@ This document describes everything the Python pipeline and the ASP.NET Core serv
 10. [C# types from the schemas](#10-c-types-from-the-schemas)
 11. [Versions and compatibility](#11-versions-and-compatibility)
 12. [Typical sequences](#12-typical-sequences)
+13. [Testing your server](#13-testing-your-server)
 
 ---
 
@@ -111,7 +112,7 @@ Every message not in `rejected` counts as delivered. Answer only after the messa
 
 | Status | Meaning | Pipeline |
 |---|---|---|
-| 400 | The batch is not valid JSON or does not match the schema | Stops sending this batch, raises a health warning (a bug on one side) |
+| 400 | The body is not JSON, or not an `EventBatch` at all (no `messages` list). A single invalid message is **not** a reason for 400: reject it in `rejected` and store the rest. | Stops sending this batch, raises a health warning (a bug on one side) |
 | 401 | Wrong or unknown key | Stops, raises a health warning, tries again every 60 s |
 | 409 | Unsupported `contract` major version | Stops, raises a health warning |
 | 413 | Batch too large | Sends smaller batches |
@@ -154,7 +155,7 @@ Each kind of message is either **append-only** (stored once per `id`) or an **up
 - **Upsert ids are not unique keys:** each revision has its own `id`, so use the key fields to find the record.
 - **Concurrent batches:** two batches never arrive at the same time from one pipeline, because it waits for each answer. Still, let the unique index decide rather than a prior check (insert, and treat a unique-key violation as a duplicate).
 
-**Checking:** `scripts/contract/check_contract.py` (Module 3.8) sends duplicates, out-of-date revisions and resends to your endpoint, and checks the answers and the stored result.
+**Checking:** `scripts/contract/check_contract.py` sends duplicates, older revisions and resends to your endpoint and checks the answers ([§13](#13-testing-your-server)).
 
 ## 7. Link: `WebSocket /pipeline/v1/link`
 
@@ -280,3 +281,63 @@ The pipeline reports its contract version in every batch (`contract`) and in `he
 1. **Server → pipeline:** `command` `set_layout_override`.
 2. **Pipeline → server:** a `command_result` with the new `layout_hash`.
 3. **Then:** a `live` message with that `layout_hash`, and a `layout_version` event with `source` `hand-drawn`.
+
+## 13. Testing your server
+
+Module 3.8 provides four tools, so you can build and test the server without a camera, a GPU or the pipeline:
+
+| Tool | What it does |
+|---|---|
+| `contracts/recordings/stock_4385.jsonl` | A recording of what a pipeline sends during 3 minutes of a public stock clip. Every event type is in it, including an automatic layout growing from 4 to 6 tables, state changes, sessions and hourly figures, plus 218 live states. It is metadata only, with no pictures. It was made on the CPU by `scripts/contract/record_replay.py`. |
+| `scripts/contract/simulate_pipeline.py` | Plays the recording against your server like a real pipeline: batches, retries with backoff, the link with hello, live updates and heartbeats, reconnecting, and answers to your commands. It ends with a report and PASS / FAIL. |
+| `scripts/contract/check_contract.py` | 14 checks of your endpoints (below), each reported as PASS or FAIL with the reason |
+| `scripts/contract/serve_reference.py` | An in-memory Python server that follows every server rule of this document. Use it to try the tools, or read `src/restaurant_ai/contract/reference_server.py` as an example of the rules in code (about 300 lines). |
+
+**Running them** (the key comes from `RAI_SERVER_KEY`, never from the command line):
+
+```powershell
+$env:RAI_SERVER_KEY = "<the key your server gave pipeline restaurant-01>"
+& $py scripts/contract/check_contract.py --server https://localhost:5001 --pipeline-id restaurant-01
+& $py scripts/contract/simulate_pipeline.py --server https://localhost:5001 --pipeline-id restaurant-01 --speed 10
+& $py scripts/contract/simulate_pipeline.py ... --scenario outage     # or duplicates, reverse, offline, invalid
+& $py scripts/contract/simulate_pipeline.py ... --linger 120          # keep the link open to try your commands
+```
+
+**Checks** (`check_contract.py`; each run uses a new camera id `check-…`, so it can be repeated):
+
+| Id | Check | Expected answer |
+|---|---|---|
+| E01 | Wrong key | 401 |
+| E02 | `pipeline_id` not belonging to the key | 401 |
+| E03 | A new batch, then the same batch again | All stored, then all duplicates |
+| E04 | A session in revision order 0, +10, +5 minutes | +10 replaces, +5 is a duplicate |
+| E05 | One unknown message type in a batch | That message rejected (`unknown_type`), the other stored |
+| E06 | A message with an invalid value | That message rejected (400 for the batch is tolerated) |
+| E07 | `contract` 2.0 | 409 |
+| E08 | A body that is not JSON | 400 |
+| E09 | 501 messages | 413 |
+| L01 | Link with a wrong key | Close 4401 (or the handshake refused with 401/403) |
+| L02 | `hello`, then live messages | `welcome` with contract 1.x within 5 s; the link stays open |
+| L03 | `hello` with contract 2.0 | Close 4409 |
+| L04 | A second link for the same pipeline | The first closed with 4410 |
+| L05 | (optional, `--wait-command N`) a command from your server | Received and answered |
+
+**Simulator scenarios:**
+
+| Scenario | What happens | The server passes if |
+|---|---|---|
+| `normal` | The recording as it happened | Everything stored, nothing rejected |
+| `duplicates` | Every batch is sent twice | Every second copy is all duplicates |
+| `reverse` | At the end, everything again, newest first | All duplicates, and the newest revisions are kept |
+| `outage` | No connection from 30 % to 50 % of the recording | The backlog arrives afterwards; the link reconnects |
+| `offline` | The camera reconnects from 30 % to 50 % | Live `camera_status` and `camera_health` show `reconnecting` |
+| `invalid` | One message of an unknown type in the first batch | Only that message rejected |
+
+**Checking what your server stored:** after a `normal` run, your database should hold:
+
+| Messages | What should be stored |
+|---|---|
+| Append-only (110) | One row per message `id` |
+| Upserts | 13 records: 1 camera, 1 run (2 messages, newest kept), 5 sessions, 6 hourly records |
+
+The `reverse` and `duplicates` scenarios must leave exactly the same data.
