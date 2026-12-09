@@ -100,7 +100,7 @@ A hand-drawn layout (`config/layouts/<camera>.json`, Module 2.1) still takes pre
 | Method | Path | Returns |
 |---|---|---|
 | GET | `/api/health` | `ok` / `degraded` / `down`, plus each camera's status, processing FPS and checks. Returns **HTTP 503** when `down` (no camera running, or one stopped or failed), so a monitoring tool can poll it |
-| GET | `/api/metrics/performance` | Each running camera's full health report: FPS against the target, stage latencies, live-frame rendering, memory (private, RSS, GPU) with the memory-growth trend, database queue and failures |
+| GET | `/api/metrics/performance` | Each running camera's full health report: FPS against the target, stage latencies, live-frame rendering, memory (private, RSS, GPU) with the memory-growth trend, database queue and failures. Also `push` (the `/ws/live` connections) and `bridge` (sending to the ASP.NET Core server: link, backlog, position, errors) |
 | GET | `/api/checks?verify=` | The automatic checks: each camera's live checks (camera, processing rate, failed frames, database, memory growth) and its latest periodic history check. `verify=true` also checks the whole history database now. `ok` is false if any check is raised |
 
 ### Configuration

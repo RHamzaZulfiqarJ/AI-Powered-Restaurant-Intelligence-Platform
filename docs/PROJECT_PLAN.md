@@ -1151,7 +1151,8 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | Phase 3 rework for ASP.NET Core (Option B) | **Approved 2026-12-09** (Section 4.3; modules 3.7–3.16; D-14 JSON + schemas, D-15 pipeline opens the connections) |
 | 3.7 Pipeline contract | **Completed** (approved 2026-12-09; `docs/pipeline_contract.md`; schemas generated from the code in `contracts/v1/`; real history converted and validated) — [report](../reports/module_reports/3.7_pipeline_contract.md) |
 | 3.8 Simulator & contract kit | **Completed** (approved 2026-12-09; recording made on the CPU; simulator with 6 scenarios; 14-check checker; reference server; checker finds all 8 planted faults) — [report](../reports/module_reports/3.8_contract_kit.md) |
-| 3.9 – 3.10 Bridge, commands (Python) | Pending |
+| 3.9 Pipeline bridge | **Completed** (approved 2026-12-09; change log by database triggers, existing history queued; sender resumes from the confirmed position; live link; off until your server exists) — [report](../reports/module_reports/3.9_pipeline_bridge.md) |
+| 3.10 Command channel (Python) | Pending |
 | 3.11 – 3.15 ASP.NET Core server, dashboard, analytics, editor (user) | Pending |
 | 3.16 System integration & demo | Pending |
 | Phase 4 items | Future |

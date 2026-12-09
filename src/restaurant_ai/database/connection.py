@@ -11,7 +11,7 @@ from restaurant_ai.database.schema import migrate
 MEMORY = ":memory:"
 
 
-def connect(path: Path | str) -> sqlite3.Connection:
+def connect(path: Path | str, *, check_same_thread: bool = True) -> sqlite3.Connection:
     """Open (and create or migrate) the database.
 
     WAL journal: readers (the API) never block the writer, and a crash loses at most
@@ -20,7 +20,9 @@ def connect(path: Path | str) -> sqlite3.Connection:
     """
     if str(path) != MEMORY:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(path), timeout=10.0, isolation_level=None)
+    conn = sqlite3.connect(
+        str(path), timeout=10.0, isolation_level=None, check_same_thread=check_same_thread
+    )
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 10000")

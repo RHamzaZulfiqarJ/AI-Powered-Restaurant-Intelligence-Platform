@@ -54,11 +54,12 @@ This document describes everything the Python pipeline and the ASP.NET Core serv
 
 | Setting | Where | Example |
 |---|---|---|
-| Server address | Pipeline: `config/bridge.json` (Module 3.9) | `https://restaurant-server:5001` |
-| Pipeline id | Pipeline: `config/bridge.json` | `restaurant-01` |
+| Server address | Pipeline: `config/bridge.json` (`server_url`, and `enabled: true`) | `https://restaurant-server:5001` |
+| Pipeline id | Pipeline: `config/bridge.json` (`pipeline_id`) | `restaurant-01` |
 | Pipeline key | Pipeline: `.env` as `RAI_SERVER_KEY`; server: its own secret store, one key per pipeline id | a long random string |
 
 - Every HTTP request and the WebSocket handshake carry `Authorization: Bearer <pipeline key>`.
+- The pipeline's side runs inside `main.py` (Module 3.9). Its state is in `GET /api/metrics/performance` under `bridge`: link, backlog, position, errors. A missing key is reported there and never stops the cameras.
 - The server finds the pipeline from the key. It **rejects a request whose `pipeline_id` does not belong to the key**: HTTP 401, or WebSocket close code 4401.
 - Use HTTPS/WSS whenever the two are on different machines.
 

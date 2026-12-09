@@ -15,7 +15,7 @@ This repository is the **Python pipeline**. The public server (users, dashboard,
 - **Local API** (diagnostics, live video, live push): [docs/api.md](docs/api.md)
 - **Module test reports:** [reports/module_reports/](reports/module_reports/)
 
-> **Status:** Phases 1–2 and Modules 3.1–3.8 completed; next: 3.9 (pipeline bridge: event sender and live link). Testing uses public stock footage only until a restaurant deployment.
+> **Status:** Phases 1–2 and Modules 3.1–3.9 completed; next: 3.10 (command channel). Testing uses public stock footage only until a restaurant deployment.
 
 ---
 
@@ -69,6 +69,13 @@ python main.py --no-pipeline       # history only, no cameras or GPU
 ```
 
 Then open `http://127.0.0.1:8000/live` (live video and table states) or `/docs` (API). Cameras, ports and other settings are described in [docs/api.md](docs/api.md#starting-it).
+
+**Sending to the ASP.NET Core server:**
+1. In `config/bridge.json`, set `"enabled": true` and `"server_url"` to the server's address.
+2. Put the pipeline's key in `.env` as `RAI_SERVER_KEY`.
+3. Run `main.py` as usual.
+
+While the server is unreachable, events wait in the local database and are sent when it returns. `/api/metrics/performance` shows the bridge under `bridge`: link state, backlog, errors. See [docs/pipeline_contract.md](docs/pipeline_contract.md).
 
 ## Development workflow
 

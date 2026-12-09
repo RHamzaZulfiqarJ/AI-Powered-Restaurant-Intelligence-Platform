@@ -17,7 +17,7 @@ from __future__ import annotations
 import sqlite3
 
 MIGRATIONS: tuple[str, ...] = (
-    # 1: core history (plan §13). Alerts arrive with Module 3.8 as a later migration.
+    # 1: core history (plan §13).
     """
     CREATE TABLE branches (
         id TEXT PRIMARY KEY,
@@ -146,6 +146,104 @@ MIGRATIONS: tuple[str, ...] = (
         seat_utilisation REAL,
         PRIMARY KEY (camera_id, table_id, hour)
     );
+    """,
+    # 2: outbox for the ASP.NET Core server (Module 3.9, plan §4.3). Triggers record every
+    # row the server must receive (inserted or updated) in ``outbox_changes``, in commit
+    # order; the bridge sends them in ``seq`` order and keeps its position in
+    # ``outbox_state``. Existing history is queued once, so a server sees all of it.
+    """
+    CREATE TABLE outbox_changes (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        table_name TEXT NOT NULL,
+        row_id INTEGER NOT NULL,
+        changed_at TEXT NOT NULL
+    );
+    CREATE TABLE outbox_state (
+        stream TEXT PRIMARY KEY,
+        sent_seq INTEGER NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+    CREATE TRIGGER outbox_config_versions_insert AFTER INSERT ON config_versions
+    BEGIN
+        INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        VALUES ('config_versions', NEW.rowid,
+                strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00');
+    END;
+    CREATE TRIGGER outbox_runs_insert AFTER INSERT ON runs
+    BEGIN
+        INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        VALUES ('runs', NEW.rowid,
+                strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00');
+    END;
+    CREATE TRIGGER outbox_runs_update AFTER UPDATE ON runs
+    BEGIN
+        INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        VALUES ('runs', NEW.rowid,
+                strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00');
+    END;
+    CREATE TRIGGER outbox_occupancy_events_insert AFTER INSERT ON occupancy_events
+    BEGIN
+        INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        VALUES ('occupancy_events', NEW.rowid,
+                strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00');
+    END;
+    CREATE TRIGGER outbox_count_events_insert AFTER INSERT ON count_events
+    BEGIN
+        INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        VALUES ('count_events', NEW.rowid,
+                strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00');
+    END;
+    CREATE TRIGGER outbox_occupancy_sessions_insert AFTER INSERT ON occupancy_sessions
+    BEGIN
+        INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        VALUES ('occupancy_sessions', NEW.rowid,
+                strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00');
+    END;
+    CREATE TRIGGER outbox_occupancy_sessions_update AFTER UPDATE ON occupancy_sessions
+    BEGIN
+        INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        VALUES ('occupancy_sessions', NEW.rowid,
+                strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00');
+    END;
+    CREATE TRIGGER outbox_hourly_metrics_insert AFTER INSERT ON hourly_metrics
+    BEGIN
+        INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        VALUES ('hourly_metrics', NEW.rowid,
+                strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00');
+    END;
+    CREATE TRIGGER outbox_hourly_metrics_update AFTER UPDATE ON hourly_metrics
+    BEGIN
+        INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        VALUES ('hourly_metrics', NEW.rowid,
+                strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00');
+    END;
+    CREATE TRIGGER outbox_camera_health_insert AFTER INSERT ON camera_health
+    BEGIN
+        INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        VALUES ('camera_health', NEW.rowid,
+                strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00');
+    END;
+    INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        SELECT 'config_versions', rowid, strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00'
+        FROM config_versions ORDER BY rowid;
+    INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        SELECT 'runs', rowid, strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00'
+        FROM runs ORDER BY rowid;
+    INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        SELECT 'occupancy_events', rowid, strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00'
+        FROM occupancy_events ORDER BY rowid;
+    INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        SELECT 'count_events', rowid, strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00'
+        FROM count_events ORDER BY rowid;
+    INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        SELECT 'occupancy_sessions', rowid, strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00'
+        FROM occupancy_sessions ORDER BY rowid;
+    INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        SELECT 'hourly_metrics', rowid, strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00'
+        FROM hourly_metrics ORDER BY rowid;
+    INSERT INTO outbox_changes (table_name, row_id, changed_at)
+        SELECT 'camera_health', rowid, strftime('%Y-%m-%dT%H:%M:%f', 'now') || '+00:00'
+        FROM camera_health ORDER BY rowid;
     """,
 )
 

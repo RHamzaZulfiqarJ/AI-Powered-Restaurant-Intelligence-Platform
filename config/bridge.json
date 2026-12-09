@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "enabled": false,
+  "server_url": null,
+  "pipeline_id": "restaurant-01",
+  "batch_size": 100,
+  "poll_interval_s": 1.0,
+  "max_backoff_s": 60.0,
+  "refused_retry_s": 60.0,
+  "live_interval_s": 0.2,
+  "heartbeat_s": 5.0,
+  "link_max_backoff_s": 30.0,
+  "prune_every": 20,
+  "notes": "Bridge to the ASP.NET Core server (Module 3.9, docs/pipeline_contract.md). Set enabled true and server_url to the server's address; the pipeline key goes in .env as RAI_SERVER_KEY. Events wait in the local database (outbox) while the server is unreachable and are sent when it returns."
+}

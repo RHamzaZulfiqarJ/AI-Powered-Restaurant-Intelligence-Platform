@@ -84,12 +84,16 @@ def performance(context: Context, request: Request) -> dict[str, Any]:
     """The full health report of every running camera service (Module 3.2): frames
     per second against the target, stage latencies, live-frame rendering, process,
     private and GPU memory with the memory-growth trend, database queue and failures.
-    ``push``: the ``/ws/live`` connections and messages sent (Module 3.6)."""
+    ``push``: the ``/ws/live`` connections and messages sent (Module 3.6).
+    ``bridge``: sending to the ASP.NET Core server: link, backlog, errors (Module 3.9)."""
     hub = getattr(request.app.state, "push", None)
+    bridge = getattr(request.app.state, "bridge", None)
+    error = getattr(request.app.state, "bridge_error", None)
     return {
         "time": datetime.now(UTC).isoformat(),
         "cameras": {cid: s.health() for cid, s in context.services.items()},
         "push": None if hub is None else hub.stats(),
+        "bridge": bridge.stats() if bridge is not None else {"enabled": False, "error": error},
     }
 
 
