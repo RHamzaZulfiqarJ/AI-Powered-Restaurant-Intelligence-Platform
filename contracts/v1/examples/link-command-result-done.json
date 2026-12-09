@@ -1,0 +1,10 @@
+{
+  "type": "command_result",
+  "command_id": "c-0001",
+  "status": "done",
+  "code": null,
+  "message": null,
+  "result": {
+    "layout_hash": null
+  }
+}

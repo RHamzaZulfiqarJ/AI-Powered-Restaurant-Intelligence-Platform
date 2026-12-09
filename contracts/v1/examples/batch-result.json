@@ -1,0 +1,11 @@
+{
+  "stored": 7,
+  "duplicates": 0,
+  "rejected": [
+    {
+      "id": "e27b2e28-6e19-5b56-a6af-a354fc68d2e1",
+      "code": "unknown_camera",
+      "message": "cam01 is not registered"
+    }
+  ]
+}

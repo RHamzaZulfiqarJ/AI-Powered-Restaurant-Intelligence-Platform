@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BatchResult",
+  "description": "Answer to a batch (HTTP 200). Every message not listed in ``rejected`` counts as\nstored (new or duplicate). Rejected messages are not sent again.",
+  "$defs": {
+    "Rejected": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "code": {
+          "examples": [
+            "unknown_type",
+            "invalid",
+            "unknown_camera"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "message"
+      ],
+      "title": "Rejected",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "stored": {
+      "description": "New messages stored",
+      "title": "Stored",
+      "type": "integer"
+    },
+    "duplicates": {
+      "description": "Messages the server already had",
+      "title": "Duplicates",
+      "type": "integer"
+    },
+    "rejected": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Rejected"
+      },
+      "title": "Rejected",
+      "type": "array"
+    }
+  },
+  "required": [
+    "stored",
+    "duplicates"
+  ],
+  "type": "object"
+}

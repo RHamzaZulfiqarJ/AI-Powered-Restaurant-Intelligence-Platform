@@ -1,0 +1,59 @@
+{
+  "type": "live",
+  "state": {
+    "time": "2026-12-09T13:15:00Z",
+    "totals": {
+      "tables": 1,
+      "in_use": 1,
+      "guests": 2,
+      "unknown": 0
+    },
+    "cameras": [
+      {
+        "camera_id": "cam01",
+        "status": "live",
+        "camera_status": "connected",
+        "layout_source": "automatic",
+        "layout_hash": "e18213fbfef1a7c7d55cb927336f5572b0c3be59b53500d0d6ea313c91dff929",
+        "timestamp": "2026-12-09T13:15:00Z",
+        "people": {
+          "raw": 2,
+          "smoothed": 2
+        },
+        "capacity": {
+          "count": 2,
+          "capacity": 2,
+          "available": 0,
+          "over_by": 0,
+          "percent": 100.0,
+          "status": "full"
+        },
+        "totals": {
+          "tables": 1,
+          "in_use": 1,
+          "guests": 2,
+          "unknown": 0
+        },
+        "tables": [
+          {
+            "camera_id": "cam01",
+            "table": "A1",
+            "state": "occupied",
+            "state_seconds": 754.2,
+            "party": 2,
+            "seated_now": 2,
+            "capacity": 2,
+            "items": true,
+            "session": 1,
+            "session_start": "2026-12-09T13:02:00Z"
+          }
+        ]
+      }
+    ],
+    "type": "update",
+    "seq": 7,
+    "changed": [
+      "cam01"
+    ]
+  }
+}

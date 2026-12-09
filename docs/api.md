@@ -5,7 +5,7 @@ The API serves live table occupancy from the running camera pipeline (on request
 - **Interactive documentation:** `http://<host>:<port>/docs` (Swagger UI), generated from the code.
 - **Machine-readable description:** [`openapi.json`](openapi.json).
 - **Postman collection:** [`postman/restaurant_ai.postman_collection.json`](postman/restaurant_ai.postman_collection.json). Set its `baseUrl` variable.
-- Re-generate both after changing a route: `python scripts/export_api_docs.py`.
+- Re-generate both after changing a route: `python scripts/export/export_api_docs.py`.
 
 ## Starting it
 
@@ -166,7 +166,7 @@ WebSocket routes do not appear in `/docs` or `openapi.json`; this section is the
 
 **The `/live` page** uses the push. If the WebSocket cannot connect or goes quiet, it polls `/api/occupancy/current` every 2 s and keeps trying to reconnect. Its header shows which of the two it is using.
 
-**Measuring it** on a running system: `python scripts/measure_push.py --clients 3 --seconds 60`. It reports the messages, the delays (send to receive, and frame capture to send) and whether each heartbeat agrees with the REST endpoint. It writes `reports/benchmarks/push_latency.{md,json}`.
+**Measuring it** on a running system: `python scripts/measure/measure_push.py --clients 3 --seconds 60`. It reports the messages, the delays (send to receive, and frame capture to send) and whether each heartbeat agrees with the REST endpoint. It writes `reports/benchmarks/push_latency.{md,json}`.
 
 ### Live video (Module 3.4)
 
@@ -198,10 +198,13 @@ An `abandoned` session was still open when an earlier run of the pipeline ended.
 
 ### Coming in later modules
 
+From Module 3.7 on, the public API is built in **ASP.NET Core** (plan §4.3). This API stays as the pipeline's **local** API: diagnostics, health, video, standalone use, and the reference for the public routes.
+
 | Module | Adds |
 |---|---|
-| 3.8 | `GET /api/analytics/summary`, `GET /api/alerts` |
-| 3.9 | `PUT /api/config/tables`: the layout editor (validated, versioned) |
+| 3.7 | [`pipeline_contract.md`](pipeline_contract.md): what the pipeline sends to the ASP.NET Core server, and the commands it accepts |
+| 3.9, 3.10 | The pipeline's side of that contract: event sender, live link, commands |
+| 3.12 – 3.15 (ASP.NET Core) | Public API with login, analytics and alerts, layout editor |
 
 ## Examples (illustrative values)
 

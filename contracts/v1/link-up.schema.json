@@ -1,0 +1,500 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LinkUp",
+  "description": "WebSocket /pipeline/v1/link: pipeline to server",
+  "$defs": {
+    "CameraInfo": {
+      "properties": {
+        "camera_id": {
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "branch_id": {
+          "title": "Branch Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "camera_id",
+        "name",
+        "branch_id"
+      ],
+      "title": "CameraInfo",
+      "type": "object"
+    },
+    "CameraOccupancy": {
+      "properties": {
+        "camera_id": {
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "live",
+            "starting",
+            "not_running"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "camera_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Camera Status"
+        },
+        "layout_source": {
+          "anyOf": [
+            {
+              "enum": [
+                "hand-drawn",
+                "automatic"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the tables come from (None: no tables yet)",
+          "title": "Layout Source"
+        },
+        "layout_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Content hash of the layout in use; it changes when an automatic layout changes (then fetch /api/config/tables again)",
+          "title": "Layout Hash"
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Capture time of the frame",
+          "title": "Timestamp"
+        },
+        "people": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "People"
+        },
+        "capacity": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capacity"
+        },
+        "totals": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Totals"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tables": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TableLive"
+          },
+          "title": "Tables",
+          "type": "array"
+        }
+      },
+      "required": [
+        "camera_id",
+        "status",
+        "camera_status",
+        "layout_source",
+        "layout_hash",
+        "timestamp",
+        "people",
+        "capacity",
+        "totals",
+        "tables"
+      ],
+      "title": "CameraOccupancy",
+      "type": "object"
+    },
+    "CommandResult": {
+      "description": "Pipeline → server: one per command.",
+      "properties": {
+        "type": {
+          "const": "command_result",
+          "default": "command_result",
+          "title": "Type",
+          "type": "string"
+        },
+        "command_id": {
+          "title": "Command Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "done",
+            "refused",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            "invalid_layout",
+            "unknown_camera",
+            "expired",
+            "duplicate"
+          ],
+          "title": "Code"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result"
+        }
+      },
+      "required": [
+        "type",
+        "command_id",
+        "status",
+        "code",
+        "message",
+        "result"
+      ],
+      "title": "CommandResult",
+      "type": "object"
+    },
+    "Hello": {
+      "description": "First message from the pipeline after connecting.",
+      "properties": {
+        "type": {
+          "const": "hello",
+          "default": "hello",
+          "title": "Type",
+          "type": "string"
+        },
+        "contract": {
+          "default": "1.0",
+          "title": "Contract",
+          "type": "string"
+        },
+        "pipeline_id": {
+          "title": "Pipeline Id",
+          "type": "string"
+        },
+        "software_version": {
+          "title": "Software Version",
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "cameras": {
+          "items": {
+            "$ref": "#/$defs/CameraInfo"
+          },
+          "title": "Cameras",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "contract",
+        "pipeline_id",
+        "software_version",
+        "started_at",
+        "cameras"
+      ],
+      "title": "Hello",
+      "type": "object"
+    },
+    "Live": {
+      "description": "The live state: sent on connecting, on every shown change and as a heartbeat\nevery 5 s (exactly the ``/ws/live`` message of Module 3.6 in ``state``). No live\nmessage for 15 s means the link is lost.",
+      "properties": {
+        "type": {
+          "const": "live",
+          "default": "live",
+          "title": "Type",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/LiveMessage"
+        }
+      },
+      "required": [
+        "type",
+        "state"
+      ],
+      "title": "Live",
+      "type": "object"
+    },
+    "LiveMessage": {
+      "description": "One message of ``/ws/live`` (Module 3.6): always the complete live state, with\nthe same fields as ``GET /api/occupancy/current``.",
+      "properties": {
+        "time": {
+          "format": "date-time",
+          "title": "Time",
+          "type": "string"
+        },
+        "totals": {
+          "$ref": "#/$defs/Totals",
+          "description": "Over the cameras that are live"
+        },
+        "cameras": {
+          "items": {
+            "$ref": "#/$defs/CameraOccupancy"
+          },
+          "title": "Cameras",
+          "type": "array"
+        },
+        "type": {
+          "description": "snapshot: the first message; update: a shown value changed; heartbeat: nothing changed for heartbeat_s",
+          "enum": [
+            "snapshot",
+            "update",
+            "heartbeat"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "seq": {
+          "description": "Message number on this connection, from 1",
+          "title": "Seq",
+          "type": "integer"
+        },
+        "changed": {
+          "default": [],
+          "description": "Cameras whose shown values changed (updates only)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Changed",
+          "type": "array"
+        }
+      },
+      "required": [
+        "time",
+        "totals",
+        "cameras",
+        "type",
+        "seq",
+        "changed"
+      ],
+      "title": "LiveMessage",
+      "type": "object"
+    },
+    "TableLive": {
+      "properties": {
+        "camera_id": {
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "table": {
+          "title": "Table",
+          "type": "string"
+        },
+        "state": {
+          "description": "empty / occupied / away / needs_cleaning / unknown ...",
+          "title": "State",
+          "type": "string"
+        },
+        "state_seconds": {
+          "description": "How long the displayed state has lasted",
+          "title": "State Seconds",
+          "type": "number"
+        },
+        "party": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Locked party size while in use",
+          "title": "Party"
+        },
+        "seated_now": {
+          "description": "Seated people seen in the latest frame",
+          "title": "Seated Now",
+          "type": "integer"
+        },
+        "capacity": {
+          "title": "Capacity",
+          "type": "integer"
+        },
+        "items": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Items"
+        },
+        "session": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session"
+        },
+        "session_start": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Start"
+        }
+      },
+      "required": [
+        "camera_id",
+        "table",
+        "state",
+        "state_seconds",
+        "party",
+        "seated_now",
+        "capacity",
+        "items",
+        "session",
+        "session_start"
+      ],
+      "title": "TableLive",
+      "type": "object"
+    },
+    "Totals": {
+      "properties": {
+        "tables": {
+          "title": "Tables",
+          "type": "integer"
+        },
+        "in_use": {
+          "title": "In Use",
+          "type": "integer"
+        },
+        "guests": {
+          "title": "Guests",
+          "type": "integer"
+        },
+        "unknown": {
+          "title": "Unknown",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tables",
+        "in_use",
+        "guests",
+        "unknown"
+      ],
+      "title": "Totals",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "command_result": "#/$defs/CommandResult",
+      "hello": "#/$defs/Hello",
+      "live": "#/$defs/Live"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Hello"
+    },
+    {
+      "$ref": "#/$defs/Live"
+    },
+    {
+      "$ref": "#/$defs/CommandResult"
+    }
+  ]
+}

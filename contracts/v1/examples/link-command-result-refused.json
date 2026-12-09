@@ -1,0 +1,8 @@
+{
+  "type": "command_result",
+  "command_id": "c-0002",
+  "status": "refused",
+  "code": "invalid_layout",
+  "message": "table A1: polygon has fewer than 3 points",
+  "result": null
+}

@@ -1,0 +1,1151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EventBatch",
+  "description": "``POST /pipeline/v1/events``. Messages of one camera are in the order they\nhappened; a batch that failed is sent again unchanged (same ``batch_id``).",
+  "$defs": {
+    "CameraHealthMessage": {
+      "description": "Append-only: the camera's status, about every 10 s.",
+      "properties": {
+        "type": {
+          "const": "camera_health",
+          "default": "camera_health",
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "description": "Stable message id: the same on every resend of this content",
+          "title": "Id",
+          "type": "string"
+        },
+        "camera_id": {
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "starting",
+            "connected",
+            "reconnecting",
+            "ended",
+            "failed",
+            "stopped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "fps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fps"
+        },
+        "latency_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Latency Ms"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "camera_id",
+        "at",
+        "status",
+        "fps",
+        "latency_ms"
+      ],
+      "title": "CameraHealthMessage",
+      "type": "object"
+    },
+    "CameraLayout": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "camera_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$",
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "reference": {
+          "$ref": "#/$defs/ReferenceFrame"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Created At"
+        },
+        "author": {
+          "default": "",
+          "title": "Author",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "tables": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Table"
+          },
+          "title": "Tables",
+          "type": "array"
+        },
+        "zones": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Zone"
+          },
+          "title": "Zones",
+          "type": "array"
+        }
+      },
+      "required": [
+        "version",
+        "camera_id",
+        "reference",
+        "created_at",
+        "author",
+        "notes",
+        "tables",
+        "zones"
+      ],
+      "title": "CameraLayout",
+      "type": "object"
+    },
+    "CameraMessage": {
+      "description": "Upsert by ``camera_id``. Sent when the pipeline starts a camera.",
+      "properties": {
+        "type": {
+          "const": "camera",
+          "default": "camera",
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "description": "Stable message id: the same on every resend of this content",
+          "title": "Id",
+          "type": "string"
+        },
+        "camera_id": {
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "branch_id": {
+          "title": "Branch Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "timezone": {
+          "description": "IANA time zone of the venue, e.g. Asia/Karachi",
+          "title": "Timezone",
+          "type": "string"
+        },
+        "source_type": {
+          "description": "Kind of video source; never the address or credentials",
+          "enum": [
+            "file",
+            "rtsp",
+            "webcam"
+          ],
+          "title": "Source Type",
+          "type": "string"
+        },
+        "processing_fps": {
+          "title": "Processing Fps",
+          "type": "number"
+        },
+        "revision": {
+          "format": "date-time",
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "camera_id",
+        "branch_id",
+        "name",
+        "timezone",
+        "source_type",
+        "processing_fps",
+        "revision"
+      ],
+      "title": "CameraMessage",
+      "type": "object"
+    },
+    "HourlyMetricsMessage": {
+      "description": "Upsert by (camera_id, table_id, hour): figures for one table and UTC hour,\nrefreshed while the hour is current.",
+      "properties": {
+        "type": {
+          "const": "hourly_metrics",
+          "default": "hourly_metrics",
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "description": "Stable message id: the same on every resend of this content",
+          "title": "Id",
+          "type": "string"
+        },
+        "camera_id": {
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "table_id": {
+          "title": "Table Id",
+          "type": "string"
+        },
+        "hour": {
+          "description": "Start of the UTC hour",
+          "format": "date-time",
+          "title": "Hour",
+          "type": "string"
+        },
+        "in_use_seconds": {
+          "title": "In Use Seconds",
+          "type": "number"
+        },
+        "unobserved_seconds": {
+          "title": "Unobserved Seconds",
+          "type": "number"
+        },
+        "sessions_started": {
+          "title": "Sessions Started",
+          "type": "integer"
+        },
+        "guest_seconds": {
+          "title": "Guest Seconds",
+          "type": "number"
+        },
+        "seat_utilisation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Seat Utilisation"
+        },
+        "revision": {
+          "description": "When the figures were computed",
+          "format": "date-time",
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "camera_id",
+        "table_id",
+        "hour",
+        "in_use_seconds",
+        "unobserved_seconds",
+        "sessions_started",
+        "guest_seconds",
+        "seat_utilisation",
+        "revision"
+      ],
+      "title": "HourlyMetricsMessage",
+      "type": "object"
+    },
+    "LayoutVersionMessage": {
+      "description": "Append-only, one per (camera, layout_hash): a table layout that came into use.\nSent before any message that refers to its ``layout_hash``.",
+      "properties": {
+        "type": {
+          "const": "layout_version",
+          "default": "layout_version",
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "description": "Stable message id: the same on every resend of this content",
+          "title": "Id",
+          "type": "string"
+        },
+        "camera_id": {
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "layout_hash": {
+          "description": "SHA-256 of the layout's content",
+          "title": "Layout Hash",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "automatic",
+            "hand-drawn"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/CameraLayout",
+          "description": "Tables, seats, tabletops and zones as polygons in image fractions"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "camera_id",
+        "layout_hash",
+        "created_at",
+        "source",
+        "layout"
+      ],
+      "title": "LayoutVersionMessage",
+      "type": "object"
+    },
+    "PartySizeChangeMessage": {
+      "description": "Append-only: the locked party size of a table changed.",
+      "properties": {
+        "type": {
+          "const": "party_size_change",
+          "default": "party_size_change",
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "description": "Stable message id: the same on every resend of this content",
+          "title": "Id",
+          "type": "string"
+        },
+        "camera_id": {
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "table_id": {
+          "title": "Table Id",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "from_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "From Count"
+        },
+        "to_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "To Count"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "session_no": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session No"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Run Id"
+        },
+        "layout_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Layout Hash"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "camera_id",
+        "table_id",
+        "at",
+        "from_count",
+        "to_count",
+        "reason",
+        "session_no",
+        "run_id",
+        "layout_hash"
+      ],
+      "title": "PartySizeChangeMessage",
+      "type": "object"
+    },
+    "ReferenceFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "source": {
+          "description": "Where the reference frame came from, e.g. clip#frame=168",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "source"
+      ],
+      "title": "ReferenceFrame",
+      "type": "object"
+    },
+    "RunMessage": {
+      "description": "Upsert by ``run_id``: one continuous period of processing a camera.",
+      "properties": {
+        "type": {
+          "const": "run",
+          "default": "run",
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "description": "Stable message id: the same on every resend of this content",
+          "title": "Id",
+          "type": "string"
+        },
+        "camera_id": {
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None while the run is going on",
+          "title": "Ended At"
+        },
+        "last_seen_at": {
+          "format": "date-time",
+          "title": "Last Seen At",
+          "type": "string"
+        },
+        "resumed_from": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Time of the saved state the run continued from (after a restart)",
+          "title": "Resumed From"
+        },
+        "layout_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Layout Hash"
+        },
+        "revision": {
+          "description": "Equals last_seen_at (or ended_at)",
+          "format": "date-time",
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "camera_id",
+        "run_id",
+        "started_at",
+        "ended_at",
+        "last_seen_at",
+        "resumed_from",
+        "layout_hash",
+        "revision"
+      ],
+      "title": "RunMessage",
+      "type": "object"
+    },
+    "Seat": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/SeatType",
+          "default": "chair"
+        },
+        "polygon": {
+          "description": "Where a seated person's anchor point falls",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 3,
+          "title": "Polygon",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "polygon"
+      ],
+      "title": "Seat",
+      "type": "object"
+    },
+    "SeatType": {
+      "enum": [
+        "chair",
+        "booth",
+        "stool",
+        "sofa",
+        "high_chair"
+      ],
+      "title": "SeatType",
+      "type": "string"
+    },
+    "SessionMessage": {
+      "description": "Upsert by (camera_id, table_id, started_at): a dining session. Sent while open\n(refreshed) and when it ends.",
+      "properties": {
+        "type": {
+          "const": "session",
+          "default": "session",
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "description": "Stable message id: the same on every resend of this content",
+          "title": "Id",
+          "type": "string"
+        },
+        "camera_id": {
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "table_id": {
+          "title": "Table Id",
+          "type": "string"
+        },
+        "session_no": {
+          "title": "Session No",
+          "type": "integer"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ended At"
+        },
+        "cleared_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cleared At"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "completed",
+            "abandoned"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "duration_seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Duration Seconds"
+        },
+        "away_seconds": {
+          "title": "Away Seconds",
+          "type": "number"
+        },
+        "unobserved_seconds": {
+          "title": "Unobserved Seconds",
+          "type": "number"
+        },
+        "peak_count": {
+          "title": "Peak Count",
+          "type": "integer"
+        },
+        "avg_count": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Avg Count"
+        },
+        "needed_cleaning": {
+          "title": "Needed Cleaning",
+          "type": "boolean"
+        },
+        "cleaning_delay_seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cleaning Delay Seconds"
+        },
+        "short": {
+          "description": "Shorter than the minimum meal (likely not a real meal)",
+          "title": "Short",
+          "type": "boolean"
+        },
+        "revision": {
+          "description": "When the pipeline last updated the session",
+          "format": "date-time",
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "camera_id",
+        "table_id",
+        "session_no",
+        "started_at",
+        "ended_at",
+        "cleared_at",
+        "status",
+        "duration_seconds",
+        "away_seconds",
+        "unobserved_seconds",
+        "peak_count",
+        "avg_count",
+        "needed_cleaning",
+        "cleaning_delay_seconds",
+        "short",
+        "revision"
+      ],
+      "title": "SessionMessage",
+      "type": "object"
+    },
+    "StateChangeMessage": {
+      "description": "Append-only: a table's state changed.",
+      "properties": {
+        "type": {
+          "const": "state_change",
+          "default": "state_change",
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "description": "Stable message id: the same on every resend of this content",
+          "title": "Id",
+          "type": "string"
+        },
+        "camera_id": {
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "table_id": {
+          "title": "Table Id",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "since": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When the condition behind the change began (decisions are delayed)",
+          "title": "Since"
+        },
+        "from_state": {
+          "enum": [
+            "empty",
+            "occupied",
+            "away",
+            "needs_cleaning",
+            "unknown",
+            "needs_verification"
+          ],
+          "title": "From State",
+          "type": "string"
+        },
+        "to_state": {
+          "enum": [
+            "empty",
+            "occupied",
+            "away",
+            "needs_cleaning",
+            "unknown",
+            "needs_verification"
+          ],
+          "title": "To State",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "session_no": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session No"
+        },
+        "base": {
+          "description": "A change of the dining cycle (False: Unknown overlay)",
+          "title": "Base",
+          "type": "boolean"
+        },
+        "shown": {
+          "description": "The displayed state changed",
+          "title": "Shown",
+          "type": "boolean"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Run Id"
+        },
+        "layout_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Layout Hash"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "camera_id",
+        "table_id",
+        "at",
+        "since",
+        "from_state",
+        "to_state",
+        "reason",
+        "session_no",
+        "base",
+        "shown",
+        "run_id",
+        "layout_hash"
+      ],
+      "title": "StateChangeMessage",
+      "type": "object"
+    },
+    "Table": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "title": "Label",
+          "type": "string"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Joinable tables share a group",
+          "title": "Group"
+        },
+        "polygon": {
+          "description": "Table area (surface plus a margin)",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 3,
+          "title": "Polygon",
+          "type": "array"
+        },
+        "tabletop": {
+          "anyOf": [
+            {
+              "description": "Polygon in normalised image coordinates [[x, y], ...]",
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              "minItems": 3,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Visible tabletop surface, for left-object analysis (2.9)",
+          "title": "Tabletop"
+        },
+        "seats": {
+          "items": {
+            "$ref": "#/$defs/Seat"
+          },
+          "minItems": 1,
+          "title": "Seats",
+          "type": "array"
+        },
+        "capacity": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "People the table seats; default = number of seats",
+          "title": "Capacity"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "group",
+        "polygon",
+        "tabletop",
+        "seats",
+        "capacity"
+      ],
+      "title": "Table",
+      "type": "object"
+    },
+    "Zone": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ZoneKind"
+        },
+        "label": {
+          "default": "",
+          "title": "Label",
+          "type": "string"
+        },
+        "polygon": {
+          "description": "Polygon in normalised image coordinates [[x, y], ...]",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 3,
+          "title": "Polygon",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "polygon"
+      ],
+      "title": "Zone",
+      "type": "object"
+    },
+    "ZoneKind": {
+      "enum": [
+        "staff_only",
+        "walkway",
+        "ignore"
+      ],
+      "title": "ZoneKind",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "contract": {
+      "default": "1.0",
+      "examples": [
+        "1.0"
+      ],
+      "title": "Contract",
+      "type": "string"
+    },
+    "pipeline_id": {
+      "title": "Pipeline Id",
+      "type": "string"
+    },
+    "batch_id": {
+      "title": "Batch Id",
+      "type": "string"
+    },
+    "sent_at": {
+      "format": "date-time",
+      "title": "Sent At",
+      "type": "string"
+    },
+    "messages": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "camera": "#/$defs/CameraMessage",
+            "camera_health": "#/$defs/CameraHealthMessage",
+            "hourly_metrics": "#/$defs/HourlyMetricsMessage",
+            "layout_version": "#/$defs/LayoutVersionMessage",
+            "party_size_change": "#/$defs/PartySizeChangeMessage",
+            "run": "#/$defs/RunMessage",
+            "session": "#/$defs/SessionMessage",
+            "state_change": "#/$defs/StateChangeMessage"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/CameraMessage"
+          },
+          {
+            "$ref": "#/$defs/RunMessage"
+          },
+          {
+            "$ref": "#/$defs/LayoutVersionMessage"
+          },
+          {
+            "$ref": "#/$defs/StateChangeMessage"
+          },
+          {
+            "$ref": "#/$defs/PartySizeChangeMessage"
+          },
+          {
+            "$ref": "#/$defs/SessionMessage"
+          },
+          {
+            "$ref": "#/$defs/HourlyMetricsMessage"
+          },
+          {
+            "$ref": "#/$defs/CameraHealthMessage"
+          }
+        ]
+      },
+      "maxItems": 500,
+      "minItems": 1,
+      "title": "Messages",
+      "type": "array"
+    }
+  },
+  "required": [
+    "contract",
+    "pipeline_id",
+    "batch_id",
+    "sent_at",
+    "messages"
+  ],
+  "type": "object"
+}

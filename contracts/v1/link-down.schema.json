@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LinkDown",
+  "description": "WebSocket /pipeline/v1/link: server to pipeline",
+  "$defs": {
+    "Command": {
+      "description": "Server → pipeline. Carried out at most once per ``command_id``; ``args`` per\ncommand are described in the contract document (implemented in Module 3.10).",
+      "properties": {
+        "type": {
+          "const": "command",
+          "default": "command",
+          "title": "Type",
+          "type": "string"
+        },
+        "command_id": {
+          "title": "Command Id",
+          "type": "string"
+        },
+        "name": {
+          "enum": [
+            "status",
+            "set_layout_override",
+            "clear_layout_override",
+            "reset_auto_layout",
+            "reference_picture",
+            "start_camera",
+            "stop_camera"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "camera_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Camera Id"
+        },
+        "args": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Args",
+          "type": "object"
+        },
+        "issued_at": {
+          "format": "date-time",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Not carried out after this time (refused as expired)",
+          "title": "Expires At"
+        }
+      },
+      "required": [
+        "type",
+        "command_id",
+        "name",
+        "issued_at"
+      ],
+      "title": "Command",
+      "type": "object"
+    },
+    "Welcome": {
+      "description": "Server → pipeline, the answer to ``hello``. ``contract`` is the newest version\nthe server understands; the pipeline sends nothing newer.",
+      "properties": {
+        "type": {
+          "const": "welcome",
+          "default": "welcome",
+          "title": "Type",
+          "type": "string"
+        },
+        "contract": {
+          "title": "Contract",
+          "type": "string"
+        },
+        "server_time": {
+          "format": "date-time",
+          "title": "Server Time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "contract",
+        "server_time"
+      ],
+      "title": "Welcome",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "command": "#/$defs/Command",
+      "welcome": "#/$defs/Welcome"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Welcome"
+    },
+    {
+      "$ref": "#/$defs/Command"
+    }
+  ]
+}

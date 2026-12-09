@@ -1,0 +1,174 @@
+{
+  "contract": "1.0",
+  "pipeline_id": "restaurant-01",
+  "batch_id": "9a4f5c0e-3a59-4d43-9a1c-0c1d0e5b7e11",
+  "sent_at": "2026-12-09T14:00:00Z",
+  "messages": [
+    {
+      "type": "camera",
+      "id": "c644073b-02ff-54fc-8fce-faeac5190af2",
+      "camera_id": "cam01",
+      "branch_id": "b1",
+      "name": "Main room",
+      "timezone": "Asia/Karachi",
+      "source_type": "rtsp",
+      "processing_fps": 3.0,
+      "revision": "2026-12-09T13:00:00Z"
+    },
+    {
+      "type": "layout_version",
+      "id": "0e27925e-a331-5c2e-afbc-d0972330d07b",
+      "camera_id": "cam01",
+      "layout_hash": "e18213fbfef1a7c7d55cb927336f5572b0c3be59b53500d0d6ea313c91dff929",
+      "created_at": "2026-12-09T13:00:00Z",
+      "source": "automatic",
+      "layout": {
+        "version": 1,
+        "camera_id": "cam01",
+        "reference": {
+          "width": 1280,
+          "height": 720,
+          "source": "auto"
+        },
+        "created_at": null,
+        "author": "",
+        "notes": "",
+        "tables": [
+          {
+            "id": "A1",
+            "label": "",
+            "group": null,
+            "polygon": [
+              [
+                0.4,
+                0.4
+              ],
+              [
+                0.6,
+                0.4
+              ],
+              [
+                0.6,
+                0.6
+              ],
+              [
+                0.4,
+                0.6
+              ]
+            ],
+            "tabletop": null,
+            "seats": [
+              {
+                "id": "A1-S1",
+                "type": "chair",
+                "polygon": [
+                  [
+                    0.4,
+                    0.6
+                  ],
+                  [
+                    0.5,
+                    0.6
+                  ],
+                  [
+                    0.5,
+                    0.7
+                  ],
+                  [
+                    0.4,
+                    0.7
+                  ]
+                ]
+              }
+            ],
+            "capacity": 2
+          }
+        ],
+        "zones": []
+      }
+    },
+    {
+      "type": "run",
+      "id": "5399437e-5226-5df5-811f-602e7eafee0f",
+      "camera_id": "cam01",
+      "run_id": "a0133022da654f199fc71dca32466fb1",
+      "started_at": "2026-12-09T13:00:00Z",
+      "ended_at": null,
+      "last_seen_at": "2026-12-09T13:00:00Z",
+      "resumed_from": null,
+      "layout_hash": "e18213fbfef1a7c7d55cb927336f5572b0c3be59b53500d0d6ea313c91dff929",
+      "revision": "2026-12-09T13:00:00Z"
+    },
+    {
+      "type": "state_change",
+      "id": "a8aaba39-3b86-5c66-9daf-769dd3fc9857",
+      "camera_id": "cam01",
+      "table_id": "A1",
+      "at": "2026-12-09T13:03:00Z",
+      "since": "2026-12-09T13:02:00Z",
+      "from_state": "empty",
+      "to_state": "occupied",
+      "reason": "guests seated",
+      "session_no": 1,
+      "base": true,
+      "shown": true,
+      "run_id": "a0133022da654f199fc71dca32466fb1",
+      "layout_hash": "e18213fbfef1a7c7d55cb927336f5572b0c3be59b53500d0d6ea313c91dff929"
+    },
+    {
+      "type": "party_size_change",
+      "id": "1547c70d-a40e-5b9d-87db-b45169b90a91",
+      "camera_id": "cam01",
+      "table_id": "A1",
+      "at": "2026-12-09T13:03:00Z",
+      "from_count": 0,
+      "to_count": 2,
+      "reason": "new session",
+      "session_no": 1,
+      "run_id": "a0133022da654f199fc71dca32466fb1",
+      "layout_hash": "e18213fbfef1a7c7d55cb927336f5572b0c3be59b53500d0d6ea313c91dff929"
+    },
+    {
+      "type": "session",
+      "id": "04cfecee-f3f9-583d-99bd-1d1946d16600",
+      "camera_id": "cam01",
+      "table_id": "A1",
+      "session_no": 1,
+      "started_at": "2026-12-09T13:02:00Z",
+      "ended_at": "2026-12-09T13:50:00Z",
+      "cleared_at": "2026-12-09T13:55:00Z",
+      "status": "completed",
+      "duration_seconds": 2880.0,
+      "away_seconds": 120.0,
+      "unobserved_seconds": 0.0,
+      "peak_count": 2,
+      "avg_count": 1.9,
+      "needed_cleaning": true,
+      "cleaning_delay_seconds": 300.0,
+      "short": false,
+      "revision": "2026-12-09T13:55:00Z"
+    },
+    {
+      "type": "hourly_metrics",
+      "id": "97dda996-39c7-51a8-8473-1261ca285b58",
+      "camera_id": "cam01",
+      "table_id": "A1",
+      "hour": "2026-12-09T13:00:00Z",
+      "in_use_seconds": 2880.0,
+      "unobserved_seconds": 0.0,
+      "sessions_started": 1,
+      "guest_seconds": 5472.0,
+      "seat_utilisation": 0.76,
+      "revision": "2026-12-09T14:00:00Z"
+    },
+    {
+      "type": "camera_health",
+      "id": "e27b2e28-6e19-5b56-a6af-a354fc68d2e1",
+      "camera_id": "cam01",
+      "at": "2026-12-09T13:00:00Z",
+      "status": "connected",
+      "fps": 3.0,
+      "latency_ms": 109.0
+    }
+  ]
+}
