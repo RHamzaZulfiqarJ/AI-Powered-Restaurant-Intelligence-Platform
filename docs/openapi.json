@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Restaurant Intelligence API",
-    "description": "\nLive table occupancy and history from the restaurant cameras.\n\n* **Live** (`/api/occupancy/...`, `/api/health`, `/api/metrics/performance`): snapshots\n  of the running pipeline, updated after every processed frame.\n* **History** (`/api/history/...`): read-only queries of the history database; times\n  are UTC, ranges are `[from, to)`, results oldest first with a `limit`.\n* **Errors** always look like `{\"error\": {\"code\": \"...\", \"message\": \"...\"}}`.\n\nNo authentication in the MVP: serve it on this machine or the local network only.\n",
+    "description": "\nLive table occupancy and history from the restaurant cameras.\n\n* **Live** (`/api/occupancy/...`, `/api/health`, `/api/metrics/performance`): snapshots\n  of the running pipeline, updated after every processed frame.\n* **Push** (`/ws/live`, WebSocket): the same live state sent when it changes, with a\n  heartbeat every 5 s (WebSocket routes are not listed below; see `docs/api.md`).\n* **History** (`/api/history/...`): read-only queries of the history database; times\n  are UTC, ranges are `[from, to)`, results oldest first with a `limit`.\n* **Errors** always look like `{\"error\": {\"code\": \"...\", \"message\": \"...\"}}`.\n\nNo authentication in the MVP: serve it on this machine or the local network only.\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -44,7 +44,7 @@
           "system"
         ],
         "summary": "FPS, latencies, memory, database queue per running camera",
-        "description": "The full health report of every running camera service (Module 3.2): frames\nper second against the target, stage latencies, live-frame rendering, process,\nprivate and GPU memory with the memory-growth trend, database queue and failures.",
+        "description": "The full health report of every running camera service (Module 3.2): frames\nper second against the target, stage latencies, live-frame rendering, process,\nprivate and GPU memory with the memory-growth trend, database queue and failures.\n``push``: the ``/ws/live`` connections and messages sent (Module 3.6).",
         "operationId": "performance_api_metrics_performance_get",
         "responses": {
           "200": {
@@ -124,7 +124,7 @@
           "occupancy"
         ],
         "summary": "Live state of all tables, totals and capacity",
-        "description": "What each camera shows now (updated after every processed frame, ~3 per\nsecond). A camera that is configured but not running is ``not_running``; one that\nhas not processed a frame yet is ``starting``. Totals add up the live cameras.",
+        "description": "What each camera shows now (updated after every processed frame, ~3 per\nsecond). A camera that is configured but not running is ``not_running``; one that\nhas not processed a frame yet is ``starting``. Totals add up the live cameras.\n``/ws/live`` pushes the same content when it changes.",
         "operationId": "current_api_occupancy_current_get",
         "parameters": [
           {
@@ -1431,7 +1431,7 @@
           "live video"
         ],
         "summary": "Live viewer page",
-        "description": "All running cameras side by side with their table states (polled every 2 s;\nModule 3.6 replaces polling with push, 3.7 adds the dashboard).",
+        "description": "All running cameras side by side with their table states (pushed over\n``/ws/live``, polled every 2 s only while that is unavailable; 3.7 adds the\ndashboard).",
         "operationId": "live_page_live_get",
         "responses": {
           "200": {
@@ -1544,6 +1544,34 @@
             ],
             "title": "Camera Status"
           },
+          "layout_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "hand-drawn",
+                  "automatic"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layout Source",
+            "description": "Where the tables come from (None: no tables yet)"
+          },
+          "layout_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layout Hash",
+            "description": "Content hash of the layout in use; it changes when an automatic layout changes (then fetch /api/config/tables again)"
+          },
           "timestamp": {
             "anyOf": [
               {
@@ -1554,7 +1582,8 @@
                 "type": "null"
               }
             ],
-            "title": "Timestamp"
+            "title": "Timestamp",
+            "description": "Capture time of the frame"
           },
           "people": {
             "anyOf": [

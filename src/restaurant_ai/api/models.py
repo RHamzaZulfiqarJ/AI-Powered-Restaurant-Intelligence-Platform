@@ -123,7 +123,15 @@ class CameraOccupancy(BaseModel):
     camera_id: str
     status: Literal["live", "starting", "not_running"]
     camera_status: str | None = None
-    timestamp: datetime | None = None
+    layout_source: Literal["hand-drawn", "automatic"] | None = Field(
+        default=None, description="Where the tables come from (None: no tables yet)"
+    )
+    layout_hash: str | None = Field(
+        default=None,
+        description="Content hash of the layout in use; it changes when an automatic "
+        "layout changes (then fetch /api/config/tables again)",
+    )
+    timestamp: datetime | None = Field(default=None, description="Capture time of the frame")
     people: dict[str, int] | None = None
     capacity: dict[str, Any] | None = None
     totals: Totals | None = None
@@ -134,6 +142,20 @@ class OccupancyResponse(BaseModel):
     time: datetime
     totals: Totals = Field(description="Over the cameras that are live")
     cameras: list[CameraOccupancy]
+
+
+class LiveMessage(OccupancyResponse):
+    """One message of ``/ws/live`` (Module 3.6): always the complete live state, with
+    the same fields as ``GET /api/occupancy/current``."""
+
+    type: Literal["snapshot", "update", "heartbeat"] = Field(
+        description="snapshot: the first message; update: a shown value changed; "
+        "heartbeat: nothing changed for heartbeat_s"
+    )
+    seq: int = Field(description="Message number on this connection, from 1")
+    changed: list[str] = Field(
+        default=[], description="Cameras whose shown values changed (updates only)"
+    )
 
 
 # ------------------------------------------------------------------ history

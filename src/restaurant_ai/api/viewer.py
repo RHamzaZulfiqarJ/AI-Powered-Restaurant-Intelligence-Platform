@@ -1,6 +1,10 @@
 """The ``/live`` viewer page (Module 3.4): every running camera's stream with its
 table states. Plain HTML and JavaScript, no external resources (works offline on
-the restaurant network). The full dashboard is Module 3.7."""
+the restaurant network). The full dashboard is Module 3.7.
+
+Table states arrive by push (``/ws/live``, Module 3.6); durations are counted up in
+the page between messages. If the WebSocket cannot connect or goes quiet, the page
+polls ``/api/occupancy/current`` every 2 s and keeps trying to reconnect."""
 
 VIEWER_HTML = """<!doctype html>
 <html lang="en">
@@ -49,7 +53,7 @@ VIEWER_HTML = """<!doctype html>
 <header>
   <h1>Live cameras</h1>
   <span class="muted note">Faces are blurred. Frames about 3 per second.
-    <a href="/docs">API</a></span>
+    Table states: <span id="mode">connecting...</span>. <a href="/docs">API</a></span>
 </header>
 <div id="grid"><p class="muted">Loading cameras...</p></div>
 <script>
@@ -85,13 +89,55 @@ async function load() {
   if (!cams.length) { grid.innerHTML = '<p class="muted">No cameras configured.</p>'; }
   cams.sort((a, b) => b.running - a.running);
   for (const cam of cams) grid.appendChild(card(cam));
-  refresh();
-  setInterval(refresh, 2000);
+  connect();
+  setInterval(() => { if (latest) render(latest, receivedAt); }, 1000);  // count up
+  setInterval(watchdog, 1000);
 }
 
-async function refresh() {
-  let data;
-  try { data = await (await fetch("/api/occupancy/current")).json(); } catch { return; }
+// ---- live state: push over a WebSocket, polling only while that is down
+let latest = null, receivedAt = 0, socket = null, lastMessage = 0, poller = null, retry = 1000;
+const QUIET_MS = 15000;  // three missed heartbeats: the connection is dead
+const mode = text => { document.getElementById("mode").textContent = text; };
+
+function show(data) {
+  latest = data; receivedAt = performance.now();
+  render(data, receivedAt);
+}
+
+function connect() {
+  const scheme = location.protocol === "https:" ? "wss://" : "ws://";
+  let ws;
+  try { ws = new WebSocket(scheme + location.host + "/ws/live"); } catch { return fallback(); }
+  socket = ws;
+  ws.onmessage = ev => {
+    const msg = JSON.parse(ev.data);
+    if (msg.type === "error") { mode("push refused (" + msg.error.code + ")"); return; }
+    lastMessage = performance.now(); retry = 1000;
+    if (poller) { clearInterval(poller); poller = null; }
+    mode("live push");
+    show(msg);
+  };
+  ws.onclose = () => { if (socket === ws) { socket = null; fallback(); } };
+}
+
+function fallback() {
+  if (!poller) { poll(); poller = setInterval(poll, 2000); }
+  mode("polling every 2 s (push unavailable, retrying)");
+  setTimeout(connect, retry);
+  retry = Math.min(retry * 2, 30000);
+}
+
+function watchdog() {
+  if (socket && socket.readyState === WebSocket.OPEN && lastMessage
+      && performance.now() - lastMessage > QUIET_MS) socket.close();
+}
+
+async function poll() {
+  try { show(await (await fetch("/api/occupancy/current")).json()); } catch { /* retry */ }
+}
+
+function render(data, at) {
+  const elapsed = (performance.now() - at) / 1000;  // durations count up between messages
   for (const cam of data.cameras) {
     const el = grid.querySelector(`[data-camera="${CSS.escape(cam.camera_id)}"]`);
     if (!el) continue;
@@ -102,15 +148,17 @@ async function refresh() {
     chips.innerHTML = "";
     if (cam.status !== "live") { totals.textContent = ""; continue; }
     const people = cam.people ? cam.people.smoothed : 0;
+    const percent = cam.capacity && cam.capacity.percent != null
+      ? ` · ${Math.round(cam.capacity.percent)} % of capacity` : "";
     totals.textContent = cam.tables.length
       ? `${people} people · ${cam.totals.in_use} of ${cam.totals.tables} tables in use`
-        + ` · ${cam.totals.guests} guests`
+        + ` · ${cam.totals.guests} guests` + percent
       : `${people} people · no tables found yet (they are discovered automatically)`;
     for (const t of cam.tables) {
       const chip = document.createElement("span");
       chip.className = "chip " + t.state;
-      chip.textContent = `${t.table} ${t.state.replace("_", " ")} ${minutes(t.state_seconds)}`
-        + (t.party ? ` · ${t.party}` : "");
+      chip.textContent = `${t.table} ${t.state.replace("_", " ")} `
+        + minutes(t.state_seconds + elapsed) + (t.party ? ` · ${t.party}` : "");
       chips.appendChild(chip);
     }
   }

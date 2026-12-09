@@ -1019,7 +1019,8 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 3.3 FastAPI backend | **Completed** (approved 2026-12-08; live GPU runs: stock clip and webcam; selectable camera sources) — [report](../reports/module_reports/3.3_fastapi_backend.md) |
 | 3.4 Live video in browser | **Completed** (approved 2026-12-08; GPU: 3 FPS to 3 viewers, frame age 0.1–0.3 s; blur checked; stock clip, webcam and phone camera) — [report](../reports/module_reports/3.4_live_video.md) |
 | 3.5 Automatic table layout | **Completed** (approved 2026-12-09; stock clips: table states 98.5 % / 100 % in agreement with the hand-drawn layouts; live phone tests, held still and by hand: layout follows small camera moves, capacity from chairs seen at once) — [report](../reports/module_reports/3.5_auto_layout.md) |
-| 3.6 – 3.10 | Pending |
+| 3.6 Live analytics (push) | **Completed** (approved 2026-12-09; WebSocket `/ws/live`: full state on change plus a 5 s heartbeat; equal to the pipeline and REST in the integration test; phone camera: table changes pushed, state 0.2–0.5 s old when sent) — [report](../reports/module_reports/3.6_live_push.md) |
+| 3.7 – 3.10 | Pending |
 | Phase 4 items | Future |
 
 **Next step after approval:** Module 1.1 — Environment Setup.

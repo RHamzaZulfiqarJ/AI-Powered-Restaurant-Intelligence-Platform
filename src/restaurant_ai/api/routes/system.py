@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 
 from restaurant_ai.api.deps import Context
@@ -80,13 +80,16 @@ def health(context: Context) -> JSONResponse:
     "/metrics/performance",
     summary="FPS, latencies, memory, database queue per running camera",
 )
-def performance(context: Context) -> dict[str, Any]:
+def performance(context: Context, request: Request) -> dict[str, Any]:
     """The full health report of every running camera service (Module 3.2): frames
     per second against the target, stage latencies, live-frame rendering, process,
-    private and GPU memory with the memory-growth trend, database queue and failures."""
+    private and GPU memory with the memory-growth trend, database queue and failures.
+    ``push``: the ``/ws/live`` connections and messages sent (Module 3.6)."""
+    hub = getattr(request.app.state, "push", None)
     return {
         "time": datetime.now(UTC).isoformat(),
         "cameras": {cid: s.health() for cid, s in context.services.items()},
+        "push": None if hub is None else hub.stats(),
     }
 
 

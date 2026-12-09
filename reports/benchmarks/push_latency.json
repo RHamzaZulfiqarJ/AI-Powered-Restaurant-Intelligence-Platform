@@ -1,0 +1,102 @@
+{
+  "started": "2026-12-09T14:53:00.693493+00:00",
+  "seconds": 60.0,
+  "camera": null,
+  "clients": [
+    {
+      "messages": {
+        "snapshot": 1,
+        "update": 13,
+        "heartbeat": 5
+      },
+      "gap_ms": {
+        "p50": 3469.0,
+        "max": 5156.0
+      },
+      "send_to_receive_ms": {
+        "p50": 0.0,
+        "p95": 200.2
+      },
+      "frame_to_send_ms": {
+        "p50": 228.1,
+        "p95": 458.9
+      },
+      "rest_agreement": {
+        "agree": 5,
+        "disagree": 0
+      },
+      "error": null
+    },
+    {
+      "messages": {
+        "snapshot": 1,
+        "update": 13,
+        "heartbeat": 5
+      },
+      "gap_ms": {
+        "p50": 3469.0,
+        "max": 5156.0
+      },
+      "send_to_receive_ms": {
+        "p50": 0.0,
+        "p95": 200.2
+      },
+      "frame_to_send_ms": {
+        "p50": 228.1,
+        "p95": 458.9
+      },
+      "rest_agreement": {
+        "agree": 5,
+        "disagree": 0
+      },
+      "error": null
+    },
+    {
+      "messages": {
+        "snapshot": 1,
+        "update": 13,
+        "heartbeat": 5
+      },
+      "gap_ms": {
+        "p50": 3469.0,
+        "max": 5156.0
+      },
+      "send_to_receive_ms": {
+        "p50": 2.7,
+        "p95": 200.2
+      },
+      "frame_to_send_ms": {
+        "p50": 228.1,
+        "p95": 458.9
+      },
+      "rest_agreement": {
+        "agree": 5,
+        "disagree": 0
+      },
+      "error": null
+    }
+  ],
+  "server_push_stats": {
+    "clients": 1,
+    "max_clients": 20,
+    "peak_clients": 4,
+    "connections": 9,
+    "refused": 0,
+    "slow_dropped": 0,
+    "messages": {
+      "snapshot": 9,
+      "update": 67,
+      "heartbeat": 177
+    },
+    "interval_s": 0.2,
+    "heartbeat_s": 5.0,
+    "closed": false
+  },
+  "cameras": {
+    "ipcam": {
+      "camera_status": "connected",
+      "processing_fps": 3.0,
+      "target_fps": 3.0
+    }
+  }
+}

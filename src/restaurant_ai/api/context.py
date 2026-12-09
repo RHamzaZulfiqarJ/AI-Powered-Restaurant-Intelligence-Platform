@@ -46,6 +46,19 @@ class ApiContext:
     db_path: Path
     services: dict[str, ServiceLike] = field(default_factory=dict)
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    # camera -> (layout, its content hash): hashed once per layout, not per message
+    _hashes: dict[str, tuple[CameraLayout, str]] = field(default_factory=dict, repr=False)
+
+    def layout_hash(self, camera_id: str) -> str | None:
+        """Content hash of the layout in use (changes when an automatic layout does)."""
+        layout = self.current_layout(camera_id)
+        if layout is None:
+            return None
+        cached = self._hashes.get(camera_id)
+        if cached is None or cached[0] is not layout:
+            cached = (layout, layout.content_hash())
+            self._hashes[camera_id] = cached
+        return cached[1]
 
     def camera(self, camera_id: str) -> CameraConfig:
         for c in self.cameras.cameras:

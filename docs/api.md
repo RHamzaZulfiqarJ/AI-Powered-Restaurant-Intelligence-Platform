@@ -1,6 +1,6 @@
 # REST API
 
-The API serves live table occupancy from the running camera pipeline and history from the database. It is read-only in this version: the table editor (Module 3.9) will add writing. Tables are found automatically for any camera without a hand-drawn layout ([below](#automatic-table-layout)).
+The API serves live table occupancy from the running camera pipeline (on request, or pushed over a WebSocket) and history from the database. It is read-only in this version: the table editor (Module 3.9) will add writing. Tables are found automatically for any camera without a hand-drawn layout ([below](#automatic-table-layout)).
 
 - **Interactive documentation:** `http://<host>:<port>/docs` (Swagger UI), generated from the code.
 - **Machine-readable description:** [`openapi.json`](openapi.json).
@@ -31,7 +31,7 @@ Every video source is an entry in `config/cameras.json`. The shipped entries are
 - `"enabled": true` makes a camera run when no `--camera` is given.
 - A camera without a hand-drawn layout (`config/layouts/<id>.json`) discovers its tables automatically (see below).
 
-Settings are in `config/api.json`: `host`, `port`, `start_pipeline`, `cameras`, `default_limit` and `max_limit`.
+Settings are in `config/api.json`: `host`, `port`, `start_pipeline`, `cameras`, `default_limit`, `max_limit`, and the live push settings `push_interval_s`, `push_heartbeat_s`, `push_max_clients` and `push_send_timeout_s` ([below](#live-push-module-36)).
 
 - **Binding:** by default the API listens on `127.0.0.1`, so only this machine can reach it.
 - **No authentication in the MVP:** serve it on this machine or a trusted local network only, never the internet.
@@ -116,10 +116,57 @@ A hand-drawn layout (`config/layouts/<camera>.json`, Module 2.1) still takes pre
 
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/api/occupancy/current?camera_id=` | For each camera: `live` / `starting` / `not_running`, people count, capacity readout, totals (tables, in use, guests, unknown), and per table: state, how long it has lasted, party size, people seated now, capacity, items, session. The overall totals add up the live cameras |
+| GET | `/api/occupancy/current?camera_id=` | For each camera: `live` / `starting` / `not_running`, camera status, where the tables come from (`layout_source`) and the layout's `layout_hash`, people count, capacity readout (including % of capacity), totals (tables, in use, guests, unknown), and per table: state, how long it has lasted, party size, people seated now, capacity, items, session. The overall totals add up the live cameras |
 | GET | `/api/occupancy/tables/{table_id}?camera_id=` | One table (as above) |
 
-Live values are snapshots of the pipeline, refreshed after every processed frame (about 3 per second). Module 3.6 will push them to the browser instead of polling.
+Live values are snapshots of the pipeline, refreshed after every processed frame (about 3 per second). `/ws/live` pushes the same content when it changes (next section).
+
+### Live push (Module 3.6)
+
+| Protocol | Path | Sends |
+|---|---|---|
+| WebSocket | `/ws/live?camera_id=` | The live state as JSON text messages, when it changes. `camera_id` limits it to one camera |
+
+WebSocket routes do not appear in `/docs` or `openapi.json`; this section is their reference.
+
+**Messages.** Every message is the **complete** state, with exactly the fields of `GET /api/occupancy/current` (`time`, `totals`, `cameras`), plus:
+
+| Field | Meaning |
+|---|---|
+| `type` | `snapshot`: the first message after connecting. `update`: a shown value changed. `heartbeat`: nothing changed for `push_heartbeat_s` (5 s) |
+| `seq` | Message number on this connection, from 1 |
+| `changed` | The cameras whose shown values changed (updates only) |
+
+```text
+{"type": "update", "seq": 7, "changed": ["cam01"], "time": "2026-12-09T14:02:11.204Z",
+ "totals": {"tables": 4, "in_use": 2, "guests": 5, "unknown": 0},
+ "cameras": [{"camera_id": "cam01", "status": "live", "camera_status": "connected",
+              "layout_source": "automatic", "layout_hash": "9f2c...", ...,
+              "tables": [{"table": "A1", "state": "occupied", "state_seconds": 754.2,
+                          "party": 2, ...}, ...]}]}
+```
+
+**When messages are sent.**
+
+- The state is checked every `push_interval_s` (0.2 s), so a change reaches the browser within about 0.2 s of the frame that caused it.
+- An `update` is sent when a *shown* value changes: a table's state, party size, capacity, items or session; the totals; the smoothed people count and capacity readout; the camera's status; the layout (an automatic layout's `layout_hash` changes, so the dashboard can fetch `/api/config/tables` again).
+- Values that move with every frame do not cause a message on their own: `state_seconds`, `seated_now`, the raw people count and the frame `timestamp`. They are current in every message.
+- **Durations:** count `state_seconds` up in the browser from when the message arrived (the `/live` page does this). Each message, at least every 5 s, corrects them.
+- **Heartbeats** also show the connection is alive. A client that hears nothing for about 15 s (three heartbeats) should reconnect.
+
+**Connections.**
+
+- At most `push_max_clients` (20) connections in total. The next one receives `{"type": "error", "error": {"code": "too_many_clients", ...}}` and is closed with code 1013 (try again later).
+- An unknown `camera_id` receives `camera_not_found` and is closed with code 1008.
+- **Slow clients** only ever receive the newest state: nothing queues up. A client that cannot take a message within `push_send_timeout_s` (10 s) is disconnected. Neither the pipeline nor other clients ever wait for a client.
+- **Ctrl+C** closes every connection at once (code 1001, or 1012 from the server's own shutdown). After that, new connections receive `shutting_down`.
+- Messages from the client are read and ignored.
+- `GET /api/metrics/performance` reports the connections under `push`: open, peak, refused, dropped as too slow, and messages sent by type.
+- **Load:** the state is built at most once per half interval for each camera filter, and all connections share it.
+
+**The `/live` page** uses the push. If the WebSocket cannot connect or goes quiet, it polls `/api/occupancy/current` every 2 s and keeps trying to reconnect. Its header shows which of the two it is using.
+
+**Measuring it** on a running system: `python scripts/measure_push.py --clients 3 --seconds 60`. It reports the messages, the delays (send to receive, and frame capture to send) and whether each heartbeat agrees with the REST endpoint. It writes `reports/benchmarks/push_latency.{md,json}`.
 
 ### Live video (Module 3.4)
 
@@ -153,7 +200,6 @@ An `abandoned` session was still open when an earlier run of the pipeline ended.
 
 | Module | Adds |
 |---|---|
-| 3.6 | Push of the live state (WebSocket or SSE) |
 | 3.8 | `GET /api/analytics/summary`, `GET /api/alerts` |
 | 3.9 | `PUT /api/config/tables`: the layout editor (validated, versioned) |
 

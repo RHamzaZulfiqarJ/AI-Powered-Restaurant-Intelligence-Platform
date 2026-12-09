@@ -31,6 +31,18 @@ class ApiConfig(BaseModel):
     )
     default_limit: int = Field(default=500, ge=1, description="History rows per request")
     max_limit: int = Field(default=5000, ge=1, description="Upper bound for ?limit=")
+    push_interval_s: float = Field(
+        default=0.2, gt=0, le=5, description="/ws/live: how often the live state is checked"
+    )
+    push_heartbeat_s: float = Field(
+        default=5.0, gt=0, description="/ws/live: a heartbeat after this long without a change"
+    )
+    push_max_clients: int = Field(
+        default=20, ge=1, description="/ws/live: open connections allowed (all cameras)"
+    )
+    push_send_timeout_s: float = Field(
+        default=10.0, gt=0, description="/ws/live: a client that takes longer is disconnected"
+    )
     notes: str = ""
 
 

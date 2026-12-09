@@ -36,7 +36,7 @@
           "name": "FPS, latencies, memory, database queue per running camera",
           "request": {
             "method": "GET",
-            "description": "The full health report of every running camera service (Module 3.2): frames\nper second against the target, stage latencies, live-frame rendering, process,\nprivate and GPU memory with the memory-growth trend, database queue and failures.",
+            "description": "The full health report of every running camera service (Module 3.2): frames\nper second against the target, stage latencies, live-frame rendering, process,\nprivate and GPU memory with the memory-growth trend, database queue and failures.\n``push``: the ``/ws/live`` connections and messages sent (Module 3.6).",
             "url": {
               "raw": "{{baseUrl}}/api/metrics/performance",
               "host": [
@@ -85,7 +85,7 @@
           "name": "Live state of all tables, totals and capacity",
           "request": {
             "method": "GET",
-            "description": "What each camera shows now (updated after every processed frame, ~3 per\nsecond). A camera that is configured but not running is ``not_running``; one that\nhas not processed a frame yet is ``starting``. Totals add up the live cameras.",
+            "description": "What each camera shows now (updated after every processed frame, ~3 per\nsecond). A camera that is configured but not running is ``not_running``; one that\nhas not processed a frame yet is ``starting``. Totals add up the live cameras.\n``/ws/live`` pushes the same content when it changes.",
             "url": {
               "raw": "{{baseUrl}}/api/occupancy/current",
               "host": [
@@ -504,7 +504,7 @@
           "name": "Live viewer page",
           "request": {
             "method": "GET",
-            "description": "All running cameras side by side with their table states (polled every 2 s;\nModule 3.6 replaces polling with push, 3.7 adds the dashboard).",
+            "description": "All running cameras side by side with their table states (pushed over\n``/ws/live``, polled every 2 s only while that is unavailable; 3.7 adds the\ndashboard).",
             "url": {
               "raw": "{{baseUrl}}/live",
               "host": [

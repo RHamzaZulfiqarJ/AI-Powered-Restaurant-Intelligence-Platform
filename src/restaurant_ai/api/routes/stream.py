@@ -188,6 +188,7 @@ async def snapshot(
 
 @router.get("/live", response_class=HTMLResponse, summary="Live viewer page")
 def live_page() -> HTMLResponse:
-    """All running cameras side by side with their table states (polled every 2 s;
-    Module 3.6 replaces polling with push, 3.7 adds the dashboard)."""
+    """All running cameras side by side with their table states (pushed over
+    ``/ws/live``, polled every 2 s only while that is unavailable; 3.7 adds the
+    dashboard)."""
     return HTMLResponse(VIEWER_HTML, headers={"Cache-Control": "no-store"})

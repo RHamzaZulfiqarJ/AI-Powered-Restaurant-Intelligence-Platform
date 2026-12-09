@@ -6,5 +6,9 @@
   "cameras": null,
   "default_limit": 500,
   "max_limit": 5000,
-  "notes": "REST API (Module 3.3). Binds to this machine only by default; set host to 0.0.0.0 to serve the local network. There is no authentication in the MVP (plan §14): never expose the port to the internet."
+  "push_interval_s": 0.2,
+  "push_heartbeat_s": 5.0,
+  "push_max_clients": 20,
+  "push_send_timeout_s": 10.0,
+  "notes": "REST API (Module 3.3). Binds to this machine only by default; set host to 0.0.0.0 to serve the local network. There is no authentication in the MVP (plan \u00a714): never expose the port to the internet. Live push (Module 3.6): /ws/live checks the state every push_interval_s, sends a heartbeat after push_heartbeat_s without a change, allows push_max_clients connections and drops a client slower than push_send_timeout_s."
 }

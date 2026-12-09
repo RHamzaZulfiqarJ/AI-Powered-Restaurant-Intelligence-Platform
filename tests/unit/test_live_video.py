@@ -264,6 +264,7 @@ class TestStreamApi:
             r = c.get("/live")
             assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
             assert '"/stream/"' in r.text and "/api/occupancy/current" in r.text
+            assert '"/ws/live"' in r.text  # push first, polling only as the fallback
             assert "http://" not in r.text and "https://" not in r.text  # no external resources
 
 

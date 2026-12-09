@@ -1,4 +1,8 @@
-"""Live occupancy from the running services (no database access)."""
+"""Live occupancy from the running services (no database access).
+
+``occupancy_now`` is shared by ``GET /api/occupancy/current`` and the WebSocket push
+(``/ws/live``, Module 3.6), so the two can never disagree.
+"""
 
 from __future__ import annotations
 
@@ -17,6 +21,7 @@ from restaurant_ai.api.models import (
     TableLive,
     Totals,
 )
+from restaurant_ai.api.routes.cameras import layout_source
 
 router = APIRouter(prefix="/api/occupancy", tags=["occupancy"], responses=ERRORS)
 
@@ -29,17 +34,34 @@ def camera_occupancy(context: ApiContext, camera_id: str) -> CameraOccupancy:
     live = service.live_state()
     if live is None:
         return CameraOccupancy(camera_id=camera_id, status="starting", camera_status=camera_status)
+    layout = context.current_layout(camera_id)
     d = live.as_dict()
     return CameraOccupancy(
         camera_id=camera_id,
         status="live",
         camera_status=camera_status,
+        layout_source=None if layout is None else layout_source(layout),
+        layout_hash=context.layout_hash(camera_id),
         timestamp=live.timestamp,
         people=d["people"],
         capacity=d["capacity"],
         totals=Totals(**d["totals"]),
         tables=[TableLive(camera_id=camera_id, **t) for t in d["tables"]],
     )
+
+
+def occupancy_now(context: ApiContext, camera_id: str | None = None) -> OccupancyResponse:
+    """Every requested camera now, with totals over the live ones (raises 404 for an
+    unknown camera)."""
+    cams = [camera_occupancy(context, cid) for cid in context.camera_ids(camera_id)]
+    live = [c.totals for c in cams if c.totals is not None]
+    totals = Totals(
+        tables=sum(t.tables for t in live),
+        in_use=sum(t.in_use for t in live),
+        guests=sum(t.guests for t in live),
+        unknown=sum(t.unknown for t in live),
+    )
+    return OccupancyResponse(time=datetime.now(UTC), totals=totals, cameras=cams)
 
 
 @router.get(
@@ -53,16 +75,9 @@ def current(
 ) -> OccupancyResponse:
     """What each camera shows now (updated after every processed frame, ~3 per
     second). A camera that is configured but not running is ``not_running``; one that
-    has not processed a frame yet is ``starting``. Totals add up the live cameras."""
-    cams = [camera_occupancy(context, cid) for cid in context.camera_ids(camera_id)]
-    live = [c.totals for c in cams if c.totals is not None]
-    totals = Totals(
-        tables=sum(t.tables for t in live),
-        in_use=sum(t.in_use for t in live),
-        guests=sum(t.guests for t in live),
-        unknown=sum(t.unknown for t in live),
-    )
-    return OccupancyResponse(time=datetime.now(UTC), totals=totals, cameras=cams)
+    has not processed a frame yet is ``starting``. Totals add up the live cameras.
+    ``/ws/live`` pushes the same content when it changes."""
+    return occupancy_now(context, camera_id)
 
 
 @router.get(

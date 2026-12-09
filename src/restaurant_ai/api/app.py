@@ -19,7 +19,8 @@ from restaurant_ai import __version__
 from restaurant_ai.api.config import ApiConfig, load_api_config
 from restaurant_ai.api.context import ApiContext, ServiceLike
 from restaurant_ai.api.errors import install_error_handlers
-from restaurant_ai.api.routes import cameras, history, occupancy, stream, system
+from restaurant_ai.api.push import LivePush
+from restaurant_ai.api.routes import cameras, history, occupancy, push, stream, system
 from restaurant_ai.camera.catalog import select_cameras
 from restaurant_ai.camera.config import load_cameras_config
 from restaurant_ai.pipeline.config import load_service_config
@@ -33,6 +34,8 @@ Live table occupancy and history from the restaurant cameras.
 
 * **Live** (`/api/occupancy/...`, `/api/health`, `/api/metrics/performance`): snapshots
   of the running pipeline, updated after every processed frame.
+* **Push** (`/ws/live`, WebSocket): the same live state sent when it changes, with a
+  heartbeat every 5 s (WebSocket routes are not listed below; see `docs/api.md`).
 * **History** (`/api/history/...`): read-only queries of the history database; times
   are UTC, ranges are `[from, to)`, results oldest first with a `limit`.
 * **Errors** always look like `{"error": {"code": "...", "message": "..."}}`.
@@ -84,11 +87,15 @@ def _stop_services(services: list[CameraService]) -> None:
 
 
 def end_live_streams(app: FastAPI) -> int:
-    """Close every camera's frame buffer so open MJPEG streams finish within a second.
+    """Close every camera's frame buffer so open MJPEG streams finish within a second,
+    and close the live push (``/ws/live`` connections end within one interval).
 
     Called when shutdown begins (Ctrl+C): the server waits for open responses before
     the application shutdown stops the cameras, and a live stream never ends on its
     own. Returns the number of cameras whose streams were ended."""
+    hub: LivePush | None = getattr(app.state, "push", None)
+    if hub is not None:
+        hub.close()
     context: ApiContext | None = getattr(app.state, "context", None)
     if context is None:
         return 0
@@ -106,11 +113,13 @@ def create_app(context: ApiContext | None = None, *, config: ApiConfig | None = 
             return
         ctx = build_context(config or load_api_config())
         app.state.context = ctx
+        app.state.push = LivePush(ctx.config)
         services = _start_services(ctx) if ctx.config.start_pipeline else []
         logger.info("API ready; cameras running: %s", ", ".join(ctx.services) or "none")
         try:
             yield
         finally:
+            app.state.push.close()
             _stop_services(services)
 
     app = FastAPI(
@@ -121,8 +130,9 @@ def create_app(context: ApiContext | None = None, *, config: ApiConfig | None = 
     )
     if context is not None:
         app.state.context = context  # also available without running the lifespan
+        app.state.push = LivePush(context.config)
     install_error_handlers(app)
-    for module in (system, occupancy, cameras, history, stream):
+    for module in (system, occupancy, cameras, history, stream, push):
         app.include_router(module.router)
 
     @app.get("/", include_in_schema=False)
