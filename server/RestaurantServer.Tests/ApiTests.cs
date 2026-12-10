@@ -278,8 +278,8 @@ public class ApiTests : IClassFixture<ServerFactory>
     [Fact]
     public async Task Dashboard_pages_are_served_with_a_strict_policy()
     {
-        var client = _server.CreateClient();
-        foreach (var path in new[] { "/", "/login.html", "/js/dashboard.js", "/css/app.css", "/lib/signalr/signalr.min.js" })
+        var client = _server.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        foreach (var path in new[] { "/account/login", "/js/dashboard.js", "/css/app.css", "/lib/signalr/signalr.min.js" })
         {
             var response = await client.GetAsync(path);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -287,7 +287,10 @@ public class ApiTests : IClassFixture<ServerFactory>
             Assert.Contains("default-src 'self'", csp);
             Assert.Contains("frame-ancestors 'none'", csp);
         }
-        Assert.Contains("Restaurant monitor", await client.GetStringAsync("/"));
+        var signedOut = await client.GetAsync("/"); // 3.15b: pages need a sign-in first
+        Assert.Equal(HttpStatusCode.Redirect, signedOut.StatusCode);
+        Assert.Contains("default-src 'self'", string.Join(";", signedOut.Headers.GetValues("Content-Security-Policy")));
+        Assert.Contains("Restaurant monitor", await (await SignIn()).GetStringAsync("/"));
     }
 
     [Fact]

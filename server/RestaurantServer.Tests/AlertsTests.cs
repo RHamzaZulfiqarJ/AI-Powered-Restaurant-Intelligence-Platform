@@ -7,9 +7,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using RestaurantServer.Api;
+using RestaurantServer.Services;
 using RestaurantServer.Data;
-using RestaurantServer.Link;
 
 namespace RestaurantServer.Tests;
 
@@ -285,34 +284,24 @@ public class AlertsTests
     }
 
     [Fact]
-    public async Task An_older_database_gets_the_new_table_and_keeps_its_data()
+    public async Task The_data_and_alerts_survive_a_restart_of_the_server()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"restaurant-server-test-{Guid.NewGuid():N}.db");
+        var name = TestDatabases.NewName();
         string camera;
-        using (var first = new ServerFactory { DatabasePath = path, KeepDatabase = true })
+        using (var first = new AlertFactory { DatabaseName = name, KeepDatabase = true })
         {
-            var batch = Contracts.FreshBatch();
-            camera = (string)batch["messages"]![0]!["camera_id"]!;
-            Assert.Equal(HttpStatusCode.OK, (await first.Pipeline_().PostAsync("/pipeline/v1/events", Contracts.Json(batch))).StatusCode);
+            camera = await first.AddCameraAsync();
+            first.Clock.Advance(Grace);
+            await first.Monitor.EvaluateAsync();
+            Assert.Equal("link_lost", Assert.Single(await first.AlertsAsync()).Type);
         }
-        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path}"))
-        {
-            connection.Open(); // as a 3.13 database: no Alerts table
-            using var drop = connection.CreateCommand();
-            drop.CommandText = "DROP TABLE Alerts";
-            drop.ExecuteNonQuery();
-        }
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-
-        using var second = new AlertFactory { DatabasePath = path };
+        using var second = new AlertFactory { DatabaseName = name }; // the migrations find nothing to do
         var admin = await second.SignInAsync();
         var cameras = (await admin.GetFromJsonAsync<JsonArray>("/api/v1/cameras"))!;
         Assert.Contains(cameras, c => (string)c!["camera_id"]! == camera);
         var sessions = (await admin.GetFromJsonAsync<JsonObject>($"/api/v1/history/sessions?camera_id={camera}"))!;
         Assert.Equal(1, (int)sessions["count"]!);
-        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/v1/alerts")).StatusCode);
-        second.Clock.Advance(Grace);
-        await second.Monitor.EvaluateAsync();
-        Assert.Single(await second.AlertsAsync());
+        var alerts = (await admin.GetFromJsonAsync<JsonArray>("/api/v1/alerts"))!;
+        Assert.Equal("link_lost", (string)Assert.Single(alerts)!["type"]!); // still active after the restart
     }
 }

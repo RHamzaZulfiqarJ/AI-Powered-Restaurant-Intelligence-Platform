@@ -2,7 +2,8 @@
 
 Opt-in (needs the .NET SDK): ``pytest -m integration tests/integration/test_aspnet_server.py``.
 
-Each test starts the real server (the built DLL, a fresh SQLite database, a test key)
+Each test starts the real server (the built DLL, a throwaway SQL Server database on
+LocalDB or the server named in RAI_TEST_SQLSERVER, a test key)
 and drives it with the 3.8 tools and the 3.9/3.10 bridge:
 
 * ``check_contract`` — all 14 checks, the command check included;
@@ -23,8 +24,10 @@ import sqlite3
 import subprocess
 import threading
 import time
+import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -95,10 +98,56 @@ def free_port() -> int:
         return port
 
 
+SQL_SERVER = os.environ.get("RAI_TEST_SQLSERVER") or r"(localdb)\MSSQLLocalDB"
+
+
+@dataclass(frozen=True)
+class ServerDb:
+    """The test server's database: its name, and its stored rows (dev route, any SQL Server)."""
+
+    url: str
+    name: str
+
+    def rows(self, table: str, pipeline: str | None = PIPELINE) -> list[dict[str, Any]]:
+        params = {"pipeline_id": pipeline} if pipeline else {}
+        r = httpx.get(f"{self.url}/api/dev/tables/{table}", params=params, timeout=30)
+        r.raise_for_status()
+        rows: list[dict[str, Any]] = r.json()
+        return rows
+
+
+def connection_string(database: str) -> str:
+    return (
+        f"Server={SQL_SERVER};Database={database};"
+        "Trusted_Connection=True;TrustServerCertificate=True"
+    )
+
+
+def drop_database(database: str) -> None:
+    """Drop a test database (with sqlcmd; left in place, harmlessly, without it)."""
+    sqlcmd = shutil.which("sqlcmd")
+    if sqlcmd is None:
+        return
+    subprocess.run(
+        [
+            sqlcmd,
+            "-S",
+            SQL_SERVER,
+            "-E",
+            "-Q",
+            f"IF DB_ID(N'{database}') IS NOT NULL BEGIN ALTER DATABASE [{database}] "
+            f"SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{database}]; END",
+        ],
+        capture_output=True,
+        timeout=60,
+        check=False,
+    )
+
+
 @contextmanager
-def aspnet(tmp: Path, dll: Path, **settings: str) -> Iterator[tuple[str, Path]]:
-    """The server on a free port with a fresh database; yields (url, database file)."""
-    port, db = free_port(), tmp / "server.db"
+def aspnet(tmp: Path, dll: Path, **settings: str) -> Iterator[tuple[str, ServerDb]]:
+    """The server on a free port with a fresh database; yields (url, its database)."""
+    port, name = free_port(), f"RestaurantTest_{uuid.uuid4().hex}"
     env = (
         os.environ
         | {
@@ -106,7 +155,7 @@ def aspnet(tmp: Path, dll: Path, **settings: str) -> Iterator[tuple[str, Path]]:
             "Server__EnableDevApi": "true",
             "ASPNETCORE_URLS": f"http://127.0.0.1:{port}",
             f"Pipelines__{PIPELINE}__Key": KEY,
-            "ConnectionStrings__Restaurant": f"Data Source={db}",
+            "ConnectionStrings__Restaurant": connection_string(name),
             "Bootstrap__AdminUser": ADMIN,
             "Bootstrap__AdminPassword": ADMIN_PASSWORD,
         }
@@ -120,13 +169,13 @@ def aspnet(tmp: Path, dll: Path, **settings: str) -> Iterator[tuple[str, Path]]:
         while True:
             assert proc.poll() is None, (tmp / "server.log").read_text(encoding="utf-8")
             try:
-                if httpx.get(url, timeout=1).status_code == 200:
+                if httpx.get(f"{url}/account/login", timeout=1).status_code == 200:
                     break
             except httpx.HTTPError:
                 pass
             assert time.monotonic() < deadline, "server did not start"
             time.sleep(0.2)
-        yield url, db
+        yield url, ServerDb(url, name)
     finally:
         proc.terminate()
         try:
@@ -134,30 +183,14 @@ def aspnet(tmp: Path, dll: Path, **settings: str) -> Iterator[tuple[str, Path]]:
         except subprocess.TimeoutExpired:
             proc.kill()
         log.close()
+        drop_database(name)
 
 
-def stored(db: Path) -> tuple[set[str], dict[str, set[str]]]:
+def stored(db: ServerDb) -> tuple[set[str], dict[str, set[str]]]:
     """Append-only message ids, and the message id of each upsert record, per type."""
-    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-    try:
-        appended = {
-            r[0]
-            for t in APPEND_TABLES.values()
-            for r in conn.execute(f"SELECT MessageId FROM {t} WHERE PipelineId = ?", (PIPELINE,))
-        }
-        upserts = {
-            kind: {
-                r[0]
-                for r in conn.execute(
-                    f"SELECT MessageId FROM {t} WHERE PipelineId = ?",
-                    (PIPELINE,),
-                )
-            }
-            for kind, t in UPSERT_TABLES.items()
-        }
-        return appended, upserts
-    finally:
-        conn.close()
+    appended = {r["MessageId"] for t in APPEND_TABLES.values() for r in db.rows(t)}
+    upserts = {kind: {r["MessageId"] for r in db.rows(t)} for kind, t in UPSERT_TABLES.items()}
+    return appended, upserts
 
 
 def expected(recording: Recording) -> tuple[set[str], dict[str, set[str]]]:
@@ -312,15 +345,13 @@ def test_real_pipeline_to_the_server(built: Path, tmp_path: Path) -> None:
             asyncio.run(main())
             pipelines = httpx.get(f"{url}/api/dev/pipelines", timeout=5).json()
             live = httpx.get(f"{url}/api/dev/pipelines/{PIPELINE}/live", timeout=5).json()
+            hashes = {r["LayoutHash"] for r in db.rows("LayoutVersions")}  # while it runs
         assert answer["status"] == "done", answer
         assert answer["result"]["layout_hash"] == new.content_hash()
         cam = live["state"]["cameras"][0]
         assert cam["layout_hash"] == new.content_hash() and len(cam["tables"]) == 1
         counts = next(p for p in pipelines if p["pipeline_id"] == PIPELINE)["stored"]
         assert counts["camera"] == 1 and counts["layout_version"] >= 2  # the override's version too
-        conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-        hashes = {r[0] for r in conn.execute("SELECT LayoutHash FROM LayoutVersions")}
-        conn.close()
         assert new.content_hash() in hashes
         assert bridge.stats()["rejected"] == 0
     finally:

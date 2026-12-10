@@ -77,6 +77,30 @@ public class EventsTests : IClassFixture<ServerFactory>
         Assert.Equal(new Dictionary<string, string> { ["x1"] = "unknown_type", ["x2"] = "invalid" }, rejected);
     }
 
+    [Fact]
+    public async Task An_id_longer_than_its_column_is_refused_alone()
+    {
+        // 3.15b: ids are stored in 128-character columns (SQL Server); a longer one would be
+        // a database error the pipeline resends forever, so that message alone is refused
+        var client = _server.Pipeline_();
+        var batch = Contracts.FreshBatch();
+        var messages = batch["messages"]!.AsArray();
+        var change = messages.First(m => (string)m!["type"]! == "state_change")!;
+        var longest = change.DeepClone();
+        longest["id"] = Guid.NewGuid().ToString();
+        longest["table_id"] = new string('T', 128); // exactly the column: stored
+        messages.Add(longest);
+        var tooLong = change.DeepClone();
+        tooLong["id"] = "x-long";
+        tooLong["table_id"] = new string('T', 129);
+        messages.Add(tooLong);
+        var result = await Contracts.ReadObject(await client.PostAsync("/pipeline/v1/events", Contracts.Json(batch)));
+        Assert.Equal(9, (int)result["stored"]!); // the 8 of the batch and the 128-character one
+        var rejected = Assert.Single(result["rejected"]!.AsArray())!;
+        Assert.Equal(("x-long", "invalid"), ((string)rejected["id"]!, (string)rejected["code"]!));
+        Assert.Contains("table_id is 129 characters long; at most 128", (string)rejected["message"]!);
+    }
+
     [Theory]
     [InlineData("wrong-key", null, HttpStatusCode.Unauthorized)]
     [InlineData(ServerFactory.Key, "other", HttpStatusCode.Unauthorized)] // pipeline_id of another key

@@ -7,7 +7,31 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace RestaurantServer.Tests;
 
-/// <summary>The server in process, with a fresh SQLite file and a test key.</summary>
+/// <summary>Throwaway SQL Server databases for tests (LocalDB unless RAI_TEST_SQLSERVER names another server).</summary>
+public static class TestDatabases
+{
+    public static string Server =>
+        Environment.GetEnvironmentVariable("RAI_TEST_SQLSERVER") is { Length: > 0 } s ? s : @"(localdb)\MSSQLLocalDB";
+
+    public static string NewName() => $"RestaurantTest_{Guid.NewGuid():N}";
+
+    public static string ConnectionString(string database) =>
+        $"Server={Server};Database={database};Trusted_Connection=True;TrustServerCertificate=True";
+
+    /// <summary>Drop the database (closing any connection still open to it).</summary>
+    public static void Drop(string database)
+    {
+        Microsoft.Data.SqlClient.SqlConnection.ClearAllPools();
+        using var connection = new Microsoft.Data.SqlClient.SqlConnection(ConnectionString("master"));
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            $"IF DB_ID(N'{database}') IS NOT NULL BEGIN ALTER DATABASE [{database}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{database}]; END";
+        command.ExecuteNonQuery();
+    }
+}
+
+/// <summary>The server in process, with a fresh SQL Server database and a test key.</summary>
 public class ServerFactory : WebApplicationFactory<Program>
 {
     public const string Key = "test-key";
@@ -15,10 +39,11 @@ public class ServerFactory : WebApplicationFactory<Program>
     public const string AdminUser = "admin";
     public const string AdminPassword = "Admin-pass-123!";
 
-    public string DatabasePath { get; init; } =
-        Path.Combine(Path.GetTempPath(), $"restaurant-server-test-{Guid.NewGuid():N}.db");
+    public string DatabaseName { get; init; } = TestDatabases.NewName();
 
-    /// <summary>Leave the database file when disposed (a test reopens it).</summary>
+    public string ConnectionString => TestDatabases.ConnectionString(DatabaseName);
+
+    /// <summary>Leave the database when disposed (a test opens it again).</summary>
     public bool KeepDatabase { get; init; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -28,7 +53,7 @@ public class ServerFactory : WebApplicationFactory<Program>
         builder.UseSetting("Server:EnableDevApi", "true");
         builder.UseSetting($"Pipelines:{Pipeline}:Key", Key);
         builder.UseSetting("Pipelines:other:Key", "other-key");
-        builder.UseSetting("ConnectionStrings:Restaurant", $"Data Source={DatabasePath}");
+        builder.UseSetting("ConnectionStrings:Restaurant", ConnectionString);
         builder.UseSetting("Bootstrap:AdminUser", AdminUser);
         builder.UseSetting("Bootstrap:AdminPassword", AdminPassword);
     }
@@ -43,14 +68,9 @@ public class ServerFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        if (KeepDatabase)
+        if (!KeepDatabase)
         {
-            return;
-        }
-        foreach (var suffix in new[] { "", "-wal", "-shm" })
-        {
-            try { File.Delete(DatabasePath + suffix); } catch (IOException) { }
+            TestDatabases.Drop(DatabaseName);
         }
     }
 }

@@ -1,0 +1,52 @@
+@* The frame of every signed-in page: header with the page links, who is signed in, the
+   theme button and sign-out. Pages fill the body and add their own script (section Scripts).
+   No inline script or style anywhere (the server's Content-Security-Policy). *@
+@{
+    var page = ViewData["Page"] as string ?? "";
+    var links = new (string Href, string Text, string Key)[]
+    {
+        ("/", "Live", "live"), ("/analytics", "Analytics", "analytics"),
+        ("/layout", "Layout", "layout"), ("/settings", "Settings", "settings"),
+    };
+    var roles = string.Join(", ", User.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value));
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@ViewData["Title"] · Restaurant monitor</title>
+<link rel="icon" href="data:,">
+<script src="~/js/theme.js" asp-append-version="true"></script>
+<link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
+</head>
+<body>
+<header class="top">
+  <h1>Restaurant monitor</h1>
+  <nav class="pages" aria-label="Pages">
+    @foreach (var link in links)
+    {
+      if (link.Key == page)
+      {
+        <a href="@link.Href" aria-current="page">@link.Text</a>
+      }
+      else
+      {
+        <a href="@link.Href">@link.Text</a>
+      }
+    }
+  </nav>
+  @await RenderSectionAsync("Status", required: false)
+  <span class="who" id="who">@User.Identity?.Name · @roles</span>
+  <button type="button" class="theme-toggle" id="theme" aria-label="Theme">◐</button>
+  <form method="post" asp-controller="Account" asp-action="Logout">
+    <button type="submit" id="signout">Sign out</button>
+  </form>
+</header>
+
+@RenderBody()
+
+<script src="~/js/common.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

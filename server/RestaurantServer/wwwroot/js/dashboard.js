@@ -52,8 +52,6 @@ function elapsed(entry) {
 
 async function start() {
   S.me = await api("/api/v1/auth/me");
-  $("who").textContent = `${S.me.user_name} · ${S.me.roles.join(", ")}`;
-  $("signout").addEventListener("click", signOut);
   renderLegend();
 
   await loadCameras();
@@ -66,10 +64,6 @@ async function start() {
   setInterval(refreshSnapshot, SNAPSHOT_MS);
   setInterval(() => { if (!S.hubUp) loadLive().catch(() => {}); }, POLL_MS);
   setInterval(() => loadAlerts().catch(() => {}), ALERTS_MS);
-}
-
-async function signOut() {
-  try { await api("/api/v1/auth/logout", { method: "POST" }); } finally { location.href = "/login.html"; }
 }
 
 async function loadCameras() {

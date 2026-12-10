@@ -1,0 +1,44 @@
+@* Settings (moved from wwwroot/settings.html; the page script fills it from /api/v1) *@
+@{
+    ViewData["Title"] = "Settings";
+    ViewData["Page"] = "settings";
+}
+
+<main class="narrow">
+  <section class="card" aria-labelledby="alerts-title">
+    <h2><span id="alerts-title">Alerts</span><span class="muted small" id="alerts-updated"></span></h2>
+    <div class="body">
+      <p class="note hidden" id="alerts-view-only">Only admins can change settings.</p>
+      <div class="settings" id="alert-settings"></div>
+      <p class="muted small">Changes apply at the next check, without a restart. Values not changed here follow
+        <code>appsettings.json</code>.</p>
+      <button type="button" class="link" id="alerts-reset" data-confirm="Sure? All alert settings go back to their defaults">Reset all to defaults</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="users" aria-labelledby="users-title">
+    <h2><span id="users-title">Users</span></h2>
+    <div class="body">
+      <table class="users"><thead><tr><th>User</th><th>Role</th><th>Branches</th><th></th></tr></thead><tbody id="users-list"></tbody></table>
+      <form class="form-row" id="user-form">
+        <label>User name<input id="u-name" required autocomplete="off"></label>
+        <label>Password (10+, upper, lower, digit, symbol)<input id="u-password" type="password" required autocomplete="new-password"></label>
+        <label>Role<select id="u-role"><option>viewer</option><option>manager</option><option>admin</option></select></label>
+        <label>Branches (comma-separated, * for all)<input id="u-branches" autocomplete="off"></label>
+        <button class="primary" type="submit">Add user</button>
+      </form>
+      <p class="alert" id="users-error" role="alert"></p>
+    </div>
+  </section>
+</main>
+
+<div class="save-bar hidden" id="save-bar" role="region" aria-label="Unsaved changes">
+  <span id="save-count"></span>
+  <span class="alert" id="save-error" role="alert"></span>
+  <button type="button" id="settings-discard">Discard</button>
+  <button type="button" class="primary" id="settings-save">Save</button>
+</div>
+
+@section Scripts {
+<script src="~/js/settings.js" asp-append-version="true"></script>
+}

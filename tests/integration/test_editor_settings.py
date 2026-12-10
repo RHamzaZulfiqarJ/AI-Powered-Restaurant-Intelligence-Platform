@@ -133,7 +133,16 @@ def test_a_table_moved_through_the_server_changes_the_live_output(
             with bridge_running(bridge):
                 web = admin(url)
                 wait_for(lambda: seated(web, "T1") == 1, 30, "the guest seated at T1")
-                start = web.get("/api/v1/cameras/cam01/layout").json()
+                # the live link can be faster than the first batch that stores the camera
+                start = wait_for(
+                    lambda: (
+                        (r := web.get("/api/v1/cameras/cam01/layout")).status_code == 200
+                        and r.json()["current"]
+                        and r.json()
+                    ),
+                    30,
+                    "the camera and its layout stored",
+                )
                 assert start["can_edit"]
                 configured = start["current"]["layout_hash"]
                 assert configured == base_layout().content_hash()
@@ -283,14 +292,16 @@ def test_the_editor_moves_a_table_and_the_pipeline_uses_it(built: Path, tmp_path
                     deviceScaleFactor=1,
                     mobile=False,
                 )
-                sign_in(browser, url, "/editor.html")
-                browser.wait("document.querySelectorAll('#canvas polygon.table').length > 0", 30)
+                sign_in(browser, url, "/layout")
+                browser.wait(
+                    "document.querySelectorAll('#canvas polygon.shape-table').length > 0", 30
+                )
                 browser.wait("!!E.picture", 30)  # the simulator answers reference_picture
                 browser.errors.clear()  # the video snapshot answers 503 on purpose (no camera)
 
                 # drag table A1: the first click on its seats takes the whole table
                 before = browser.js("E.layout.tables.find(t => t.id === 'A1')")
-                x, y = center(browser, '#canvas polygon.table[data-id="A1"]')
+                x, y = center(browser, '#canvas polygon.shape-table[data-id="A1"]')
                 drag(browser, (x, y), (x + 60, y + 30))
                 after = browser.js("E.layout.tables.find(t => t.id === 'A1')")
                 dx = after["polygon"][0][0] - before["polygon"][0][0]
@@ -316,7 +327,7 @@ def test_the_editor_moves_a_table_and_the_pipeline_uses_it(built: Path, tmp_path
                 )
 
                 # a wrong value: explained next to the table, Save blocked; undo
-                x, y = center(browser, '#canvas polygon.table[data-id="A2"]')
+                x, y = center(browser, '#canvas polygon.shape-table[data-id="A2"]')
                 drag(browser, (x, y), (x, y))  # a click
                 browser.wait("E.selection && E.selection.id === 'A2'")
                 set_field(browser, "Capacity", "0")
@@ -386,7 +397,7 @@ def test_the_settings_page(built: Path, tmp_path: Path) -> None:
                 deviceScaleFactor=1,
                 mobile=False,
             )
-            sign_in(browser, url, "/settings.html")
+            sign_in(browser, url, "/settings")
             browser.wait("document.querySelectorAll('#alert-settings .setting').length === 6")
             assert browser.js("document.getElementById('save-bar').classList.contains('hidden')")
 

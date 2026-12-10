@@ -7,12 +7,17 @@ The server side of the restaurant system. It receives and stores everything the 
 - **Module 3.11:** receiving and storing.
 - **Module 3.12:** logins, the public API, live updates to browsers, video behind the login.
 - **Module 3.13:** the dashboard at `http://localhost:5100/`.
+- **Module 3.14:** analytics and alerts.
+- **Module 3.15:** the layout editor and the Settings page.
+- **3.15b:** MVC structure (controllers, Razor views, clean addresses), SQL Server through EF Core migrations, and a Tailwind CSS theme in light and dark.
 
 It passes all 14 contract checks and every simulator scenario. What is still to build is listed under [Extending it](#extending-it).
 
 ## Running it
 
-Requirements: the .NET 10 SDK (`dotnet --list-sdks`).
+Requirements:
+- the .NET 10 SDK (`dotnet --list-sdks`);
+- SQL Server. **LocalDB** comes with Visual Studio and SQL Server Express. Check it with `sqllocaldb info MSSQLLocalDB`.
 
 ```powershell
 cd server
@@ -30,7 +35,16 @@ dotnet run --project RestaurantServer          # http://localhost:5100
 - **Production:** set the key as an environment variable (`Pipelines__restaurant-01__Key`) and `ASPNETCORE_ENVIRONMENT=Production`. Serve over HTTPS whenever the pipeline runs on another machine.
 - **More pipelines:** add one key per pipeline id (`Pipelines:<id>:Key`).
 - **The first admin:** created on the first start from `Bootstrap:AdminUser` / `Bootstrap:AdminPassword`, while there is no user yet. Other users are created by an admin (`POST /api/v1/users`).
-- **Upgrading from 3.11:** delete the old development database `RestaurantServer/Data/restaurant.db` (and its `-shm` / `-wal` files) once; the server now keeps it in `RestaurantServer/App_Data/`, and stops with this instruction if it finds an outdated file. It is recreated with the login tables. History the pipeline had already delivered to it is not sent again (the pipeline forgets what a server confirmed); only new events arrive. That is fine for a development database.
+- **The database** is `RestaurantMonitor` on `(localdb)\MSSQLLocalDB`. It is created on the first start, and later versions upgrade it with EF Core migrations (`RestaurantServer/Data/Migrations`).
+  - **In SSMS:** connect to the server name `(localdb)\MSSQLLocalDB` with Windows authentication, then open *Databases → RestaurantMonitor*.
+  - **Another SQL Server:** set `ConnectionStrings:Restaurant`, for example as a user secret or the environment variable `ConnectionStrings__Restaurant`.
+- **Moving from the SQLite database of 3.11–3.15:** stop the old server, then copy its data once, before the first start:
+  ```powershell
+  dotnet run --project RestaurantServer -- import-sqlite RestaurantServer/App_Data/restaurant.db
+  ```
+  - It copies every table (users and their passwords included), keeps the row ids, and compares the row counts.
+  - It only fills an empty database and never changes the SQLite file.
+- **Styles:** `wwwroot/css/app.css` is built with Tailwind CSS from `server/tailwind/app.css`. After changing a view, a page script or the styles, run `npm install` once in `server/tailwind`, then `npm run build` (or `npm run watch` while working). The built file is committed: the server needs no Node.js and loads nothing from the internet.
 
 ## The dashboard (Module 3.13)
 
@@ -49,11 +63,12 @@ How it gets its data:
 - **Self-contained:** the page loads nothing from the internet. The SignalR client is a local file, `wwwroot/lib/signalr/`, with its version and checksum.
 - **Strict policy:** only this server's scripts, styles and connections are allowed.
 
-The files are plain HTML, CSS and JavaScript in `RestaurantServer/wwwroot/` (no build step).
+The pages are Razor views (`RestaurantServer/Views`) in one shared layout, with plain JavaScript in `wwwroot/js` and the Tailwind-built stylesheet `wwwroot/css/app.css`.
+- **Theme:** light or dark follows the system. The ◐ button in the header switches between system, light and dark, and the browser remembers the choice.
 
 ## Analytics and alerts (Module 3.14)
 
-**Analytics** at `http://localhost:5100/analytics.html` (link "Analytics" in the dashboard's header), from `GET /api/v1/analytics/summary?from=&to=&camera_id=&pipeline_id=` (signed in; your branches' cameras; the last 7 days by default, at most a year):
+**Analytics** at `http://localhost:5100/analytics` ("Analytics" in every page's header), from `GET /api/v1/analytics/summary?from=&to=&camera_id=&pipeline_id=` (signed in; your branches' cameras; the last 7 days by default, at most a year):
 
 | Figure | How it is worked out |
 |---|---|
@@ -82,9 +97,9 @@ The files are plain HTML, CSS and JavaScript in `RestaurantServer/wwwroot/` (no 
 
 ## Layout editor and Settings (Module 3.15)
 
-Every page has the same links at the top: **Live · Analytics · Layout · Settings**.
+Every page has the same links at the top: **Live** (`/`), **Analytics** (`/analytics`), **Layout** (`/layout`) and **Settings** (`/settings`). The addresses of 3.13–3.15 (`/analytics.html`, `/editor.html`, `/settings.html`, `/login.html`) redirect to these.
 
-**Layout editor** (`/editor.html`): correct or replace the tables found automatically. You see the camera picture (faces blurred) with the tables, seats and zones over it.
+**Layout editor** (`/layout`): correct or replace the tables found automatically. You see the camera picture (faces blurred) with the tables, seats and zones over it.
 
 | Action | How |
 |---|---|
@@ -102,7 +117,7 @@ Every page has the same links at the top: **Live · Analytics · Layout · Setti
 - **Change history:** every command sent to a pipeline is recorded (table `CommandLog`: who, when, result). The editor lists the layout changes.
 - `GET /api/v1/cameras/{id}/layout`: the full layout in use (seats and zones included), the newest automatic layout, whether you may edit, and the recent changes. "In use" follows the live state: a layout used again (for example back to automatic) is not sent again by the pipeline, so the newest stored version is not always the one in use.
 
-**Settings** (`/settings.html`):
+**Settings** (`/settings`):
 - **Alerts:** every alert can be switched on or off, and each threshold changed. A changed value shows its default (click to return to it).
 - **Saving:** edits collect in a bar at the bottom ("3 unsaved changes · Discard · Save"). They apply at once, without a restart.
 - **Defaults:** only values that differ from `appsettings.json` are stored (table `Settings`), so a changed default there still applies. "Reset all to defaults" removes them.
@@ -113,7 +128,7 @@ Every page has the same links at the top: **Live · Analytics · Layout · Setti
   - `DELETE` for the defaults.
   The page draws itself from that list, so a setting added on the server appears without page changes.
 
-**Existing database:** on start, tables added by a newer version (`Alerts`, `CommandLog`, `Settings`) are created in the existing SQLite file, and its history is kept. A file whose existing tables lack newer columns stops the server with an instruction.
+**Database changes:** new versions bring EF Core migrations, which the server applies on start. The data is kept.
 
 ## What it does now (Module 3.11)
 
@@ -182,7 +197,7 @@ await hub.start();
 
 **OpenAPI** (Development): `/openapi/v1.json`.
 
-**Database:** SQLite at `RestaurantServer/App_Data/restaurant.db` (git-ignored), created on the first start. The tables are:
+**Database:** SQL Server (`RestaurantMonitor` on LocalDB by default). It is created and upgraded by the migrations in `Data/Migrations`. The tables are:
 
 | Table | Kind | What it holds |
 |---|---|---|
@@ -200,33 +215,31 @@ await hub.start();
 
 - **Every row** carries `PipelineId`, `MessageId`, `CameraId` and `ReceivedAt`.
 - **Upsert rows** also carry `UpsertKey` and `Revision`.
-- **Another database:** set `Database:Provider` and `ConnectionStrings:Restaurant`, and add the EF Core provider package and a case in `Data/ServerDb.cs` (`Database.Configure`). Choosing between SQL Server and PostgreSQL is plan decision D-12.
+- **Ids** (pipeline, camera, table, message, run, layout hash, branch) are stored in 128-character columns. A message with a longer id is refused with a reason; the rest of its batch is stored.
+- **Schema change:** after changing `Data/ServerDb.cs`, run `dotnet dotnet-ef migrations add <Name> --project RestaurantServer --output-dir Data/Migrations` in `server/`. The tool is listed in `dotnet-tools.json`; run `dotnet tool restore` once.
 
-## Code
+## Code (MVC)
 
 | Folder | What |
 |---|---|
-| `Contract/Messages.cs` | The contract as C# records: event messages (polymorphic on `type`), batches, link messages; JSON settings (snake_case, unknown fields ignored) |
-| `Ingest/` | Key check (`PipelineKeys`), the events route, storage rules (`EventIngestor`) |
-| `Link/` | The WebSocket route; `LinkRegistry` (links, live state, commands) |
-| `Data/ServerDb.cs` | EF Core entities, unique indexes, provider choice |
-| `Dev/DevApi.cs` | Development routes |
-| `Api/Auth.cs` | Identity, the cookie, roles, the first admin, login and user routes |
-| `Api/Access.cs` | Camera directory (camera → branch) and the access rules |
-| `Api/PublicApi.cs` | `/api/v1` routes and history filters |
-| `Api/Live.cs` | SignalR hub and the broadcaster (called when a live state arrives) |
-| `Api/Video.cs` | Video proxy (YARP forwarder) |
-| `Api/Alerts.cs` | Alert rules (`AlertMonitor`, a background service) and the alert routes |
-| `Api/Analytics.cs` | The analytics summary (`Analytics.Compute` is pure, for tests) |
-| `Api/Layouts.cs` | The editor's layout route; which layout is in use |
-| `Api/Settings.cs` | Alert settings (`AlertSettings`): fields, checks, storage, routes |
-| `wwwroot/` | Dashboard, analytics, layout editor, settings, sign-in; `js/common.js` shared by the pages; `js/layout-model.js` the editor's layout rules (tested with Node) |
+| `Controllers/` | Pages: `HomeController` (`/`), `AnalyticsController` (`/analytics`), `LayoutController` (`/layout`), `SettingsController` (`/settings`); `AccountController` (sign-in and sign-out forms); `VideoController` (video proxy, YARP); old addresses (`LegacyController`); `DevController` (development routes, off unless `Server:EnableDevApi`) |
+| `Controllers/Api/` | The JSON API `/api/v1`: `AuthController` and `UsersController`, `CamerasController` (cameras, health, layout, commands), `LiveController` (live, tables, pipelines), `HistoryController`, `AlertsController`, `AnalyticsApiController`, `SettingsApiController` |
+| `Controllers/Pipeline/` | The contract: `EventsController` (`POST /pipeline/v1/events`) and `LinkController` (the `/pipeline/v1/link` WebSocket) |
+| `Views/` | Razor views: `Shared/_Layout.cshtml` (header, page links, theme, sign-out) and one view per page; `Account/Login.cshtml` |
+| `Models/` | Request bodies of the API, the sign-in view model |
+| `Services/` | The logic: `EventIngestor`, `PipelineKeys`, `LinkRegistry`, `LiveBroadcaster`, `AlertMonitor`, `AlertSettings`, `AnalyticsCalculator` (pure, for tests), `LayoutQueries`, `Access` (camera → branch, the access rules), `Auth` (Identity, the cookie, roles, the first admin), `ApiResults` (error format, history filters) |
+| `Hubs/` | `LiveHub` (SignalR `/hubs/live`) |
+| `Contract/Messages.cs` | The contract as C# records (polymorphic on `type`), JSON settings (snake_case, unknown fields ignored) |
+| `Data/` | `ServerDb.cs` (EF Core entities and indexes, SQL Server), `Migrations/`, `SqliteImport.cs` (the one-time copy) |
+| `wwwroot/` | `css/app.css` (built), `js/` (one script per page; `common.js` shared, `theme.js` light/dark, `layout-model.js` the editor's rules), `lib/signalr` |
+| `../tailwind/` | The Tailwind source `app.css` and its build tools (`npm run build`) |
 
 ## Testing
 
 ```powershell
 cd server
-dotnet test                                   # 69 tests: contract, storage, link, login, API, hub, video, pages, alerts, analytics, editor, settings
+dotnet test                                   # 92 tests: contract, storage, link, login, API, hub, video, pages, alerts, analytics, editor, settings, import
+# the tests use throwaway databases on LocalDB (RAI_TEST_SQLSERVER names another server)
 cd ..
 # against the running server, with the Python tools (contract §13):
 $env:RAI_SERVER_KEY = "<the key>"

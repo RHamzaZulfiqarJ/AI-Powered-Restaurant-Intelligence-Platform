@@ -84,7 +84,10 @@ class Browser:
     def wait(self, expression: str, timeout: float = 20.0) -> Any:
         deadline = time.monotonic() + timeout
         while True:
-            value = self.js(expression)
+            try:
+                value = self.js(expression)
+            except RuntimeError:  # the page is changing (a form was posted): try again
+                value = None
             if value:
                 return value
             assert time.monotonic() < deadline, f"not reached: {expression}"
@@ -176,11 +179,14 @@ def feed(
     return thread
 
 
+LOGIN = "/account/login"  # 3.15b: the sign-in page (a form posted to the server)
+
+
 def sign_in(browser: Browser, url: str, page: str = "/") -> None:
     """Sign in as the admin through the form and land on ``page``."""
-    if browser.js("location.pathname") != "/login.html":
+    if browser.js("location.pathname") != LOGIN:
         browser.call("Page.navigate", url=f"{url}{page}")
-        browser.wait("location.pathname === '/login.html'")
+        browser.wait(f"location.pathname === '{LOGIN}'")
     browser.wait("document.readyState === 'complete'")
     browser.js(f"document.getElementById('user_name').value = {json.dumps(ADMIN)}")
     browser.js(f"document.getElementById('password').value = {json.dumps(ADMIN_PASSWORD)}")
@@ -197,14 +203,15 @@ def test_dashboard_signs_in_fills_and_follows_live_updates(built: Path, tmp_path
             with edge(tmp_path) as browser:
                 # signed out: the dashboard sends us to the sign-in page
                 browser.call("Page.navigate", url=f"{url}/")
-                browser.wait("location.pathname === '/login.html'")
+                browser.wait(f"location.pathname === '{LOGIN}'")
                 browser.wait("document.readyState === 'complete'")
                 browser.js("document.getElementById('user_name').value = 'admin'")
                 browser.js("document.getElementById('password').value = 'wrong-password'")
                 browser.js("document.getElementById('login').requestSubmit()")
                 assert "Wrong user name or password" in browser.wait(
-                    "document.getElementById('error').textContent"
+                    "document.getElementById('error')?.textContent"
                 )
+                browser.screenshot(SHOTS / "login-error.png", *WIDTHS["desktop"])
                 sign_in(browser, url)
 
                 # the dashboard fills from the API and the live hub
@@ -276,9 +283,10 @@ def test_dashboard_signs_in_fills_and_follows_live_updates(built: Path, tmp_path
 
 def test_pages_have_strict_security_headers(built: Path, tmp_path: Path) -> None:
     with aspnet(tmp_path, built) as (url, _):
-        for path in ("/", "/login.html", "/js/dashboard.js", "/lib/signalr/signalr.min.js"):
+        for path in ("/", LOGIN, "/js/dashboard.js", "/lib/signalr/signalr.min.js"):
             r = httpx.get(url + path, timeout=10)
-            assert r.status_code == 200, path
+            # pages need a sign-in first (3.15b): "/" sends you to the sign-in page
+            assert r.status_code == (302 if path == "/" else 200), path
             csp = r.headers["content-security-policy"]
             assert "default-src 'self'" in csp and "frame-ancestors 'none'" in csp
             assert r.headers["x-content-type-options"] == "nosniff"

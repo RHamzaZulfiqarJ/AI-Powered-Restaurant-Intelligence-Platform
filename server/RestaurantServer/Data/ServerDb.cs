@@ -3,11 +3,15 @@
 // Append-only messages are unique per (pipeline, message id); upserts are unique per
 // (pipeline, natural key) and keep the newest revision (contract §6). The database
 // enforces both with unique indexes, so a concurrent resend can never add a row.
+//
+// SQL Server (3.15b): LocalDB in development, any SQL Server in production; the schema is
+// created and upgraded by EF Core migrations (Data/Migrations) at start-up. Ids are
+// stored in columns of IdLength characters (indexable); the ingest refuses longer ids.
 
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Microsoft.EntityFrameworkCore.Design;
 
 namespace RestaurantServer.Data;
 
@@ -28,10 +32,6 @@ public static class Roles
     public const string Viewer = "viewer";
     public static readonly string[] All = [Admin, Manager, Viewer];
 }
-
-/// <summary>SQLite cannot compare or sort DateTimeOffset in queries: store UTC ticks.</summary>
-public sealed class UtcTicksConverter() : ValueConverter<DateTimeOffset, long>(
-    v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
 
 /// <summary>Columns every stored message has.</summary>
 public abstract class StoredMessage
@@ -141,7 +141,6 @@ public sealed class CameraHealthRecord : StoredMessage
     public double? LatencyMs { get; set; }
 }
 
-/// <summary>An alert (Module 3.14): raised when a condition starts, cleared when it ends.</summary>
 /// <summary>A command sent to a pipeline from the server (Module 3.15): who, what, the outcome.</summary>
 public sealed class CommandLogRecord
 {
@@ -166,6 +165,7 @@ public sealed class SettingRecord
     public string? UpdatedBy { get; set; }
 }
 
+/// <summary>An alert (Module 3.14): raised when a condition starts, cleared when it ends.</summary>
 public sealed class AlertRecord
 {
     public long Id { get; set; }
@@ -185,6 +185,22 @@ public sealed class AlertRecord
 public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
     : IdentityDbContext<AppUser>(options)
 {
+    /// <summary>Characters of an id column (pipeline, camera, table, message, run, layout hash, branch).</summary>
+    public const int IdLength = 128;
+
+    /// <summary>Characters of a composite key (UpsertKey, ConditionKey): within SQL Server's index key size.</summary>
+    public const int KeyLength = 450;
+
+    private static readonly HashSet<string> IdColumns =
+        ["PipelineId", "MessageId", "CameraId", "TableId", "RunId", "LayoutHash", "BranchId"];
+
+    private static readonly Dictionary<string, int> ShortText = new()
+    {
+        ["Status"] = 32, ["Type"] = 32, ["Severity"] = 16, ["Source"] = 32, ["SourceType"] = 32,
+        ["FromState"] = 32, ["ToState"] = 32, ["Name"] = 128, ["Timezone"] = 64, ["Code"] = 64,
+        ["UserName"] = 256, ["UpdatedBy"] = 256, ["AcknowledgedBy"] = 256,
+    };
+
     public DbSet<CameraRecord> Cameras => Set<CameraRecord>();
     public DbSet<RunRecord> Runs => Set<RunRecord>();
     public DbSet<SessionRecord> Sessions => Set<SessionRecord>();
@@ -196,14 +212,6 @@ public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
     public DbSet<AlertRecord> Alerts => Set<AlertRecord>();
     public DbSet<CommandLogRecord> CommandLog => Set<CommandLogRecord>();
     public DbSet<SettingRecord> Settings => Set<SettingRecord>();
-
-    protected override void ConfigureConventions(ModelConfigurationBuilder conventions)
-    {
-        if (Database.IsSqlite())
-        {
-            conventions.Properties<DateTimeOffset>().HaveConversion<UtcTicksConverter>();
-        }
-    }
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -229,6 +237,28 @@ public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
         model.Entity<SettingRecord>().ToTable("Settings").HasKey(x => x.Key);
         model.Entity<AlertRecord>().HasIndex(x => new { x.ConditionKey, x.ClearedAt });
         model.Entity<AlertRecord>().HasIndex(x => x.RaisedAt);
+        model.Entity<SettingRecord>().Property(x => x.Key).HasMaxLength(64);
+
+        // SQL Server indexes need bounded text: ids, keys and short codes get a length
+        foreach (var entity in model.Model.GetEntityTypes().Where(e => e.ClrType.Namespace == typeof(ServerDbContext).Namespace
+                     && e.ClrType != typeof(AppUser)))
+        {
+            foreach (var property in entity.GetProperties().Where(p => p.ClrType == typeof(string)))
+            {
+                if (IdColumns.Contains(property.Name))
+                {
+                    property.SetMaxLength(IdLength);
+                }
+                else if (property.Name is "UpsertKey" or "ConditionKey")
+                {
+                    property.SetMaxLength(KeyLength);
+                }
+                else if (ShortText.TryGetValue(property.Name, out var length))
+                {
+                    property.SetMaxLength(length);
+                }
+            }
+        }
     }
 
     private static void Upsert<T>(ModelBuilder model, string table) where T : UpsertRecord
@@ -248,145 +278,35 @@ public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
 
 public static class Database
 {
-    /// <summary>SQLite during development: tables added by a newer version are created in an
-    /// existing database (only added, never changed or dropped), so its history is kept.
-    /// Production databases use EF Core migrations instead.</summary>
-    public static IReadOnlyList<string> AddMissingTables(ServerDbContext db)
-    {
-        if (!db.Database.IsSqlite())
-        {
-            return [];
-        }
-        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var connection = db.Database.GetDbConnection();
-        if (connection.State != System.Data.ConnectionState.Open)
-        {
-            connection.Open();
-        }
-        using (var command = connection.CreateCommand())
-        {
-            command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table'";
-            using var reader = command.ExecuteReader();
-            while (reader.Read())
-            {
-                existing.Add(reader.GetString(0));
-            }
-        }
-        var missing = db.Model.GetEntityTypes().Select(e => e.GetTableName()).OfType<string>()
-            .Where(t => !existing.Contains(t)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (missing.Count == 0)
-        {
-            return [];
-        }
-        // the model's own CREATE statements for just those tables and their indexes
-        var statements = db.Database.GenerateCreateScript()
-            .Split(";", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Where(s => missing.Any(t => s.Contains($"CREATE TABLE \"{t}\"", StringComparison.Ordinal)
-                                         || s.Contains($" ON \"{t}\"", StringComparison.Ordinal)))
-            .ToList();
-        foreach (var statement in statements)
-        {
-            db.Database.ExecuteSqlRaw(statement);
-        }
-        return missing.ToList();
-    }
+    /// <summary>LocalDB, the development default (open it in SSMS as (localdb)\MSSQLLocalDB).</summary>
+    public const string DefaultConnection =
+        @"Server=(localdb)\MSSQLLocalDB;Database=RestaurantMonitor;Trusted_Connection=True;TrustServerCertificate=True";
 
-    /// <summary>A database file created by an older version lacks newer tables, and
-    /// EnsureCreated does not add them: stop with a clear message instead of failing later.</summary>
-    public static void CheckSchema(ServerDbContext db)
+    /// <summary>SQL Server, from ConnectionStrings:Restaurant (LocalDB by default).</summary>
+    public static void Configure(DbContextOptionsBuilder options, IConfiguration config)
     {
-        string? problem;
-        try
-        {
-            _ = db.Users.Any();
-            _ = db.Cameras.Any();
-            problem = MissingColumns(db);
-        }
-        catch (System.Data.Common.DbException ex)
-        {
-            problem = ex.Message;
-        }
-        if (problem is not null)
+        var provider = config["Database:Provider"] ?? "SqlServer";
+        if (!provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException(
-                "The database was created by an older version of the server and lacks newer tables or columns ("
-                + problem + "). In development, stop the server and delete the database file "
-                + "(by default RestaurantServer/App_Data/restaurant.db); it is recreated on the next start. "
-                + "In production, use EF Core migrations.");
+                $"Database provider '{provider}' is not supported (SqlServer). Older SQLite databases can be "
+                + "copied with: dotnet run --project RestaurantServer -- import-sqlite <file>");
         }
+        options.UseSqlServer(config.GetConnectionString("Restaurant") ?? DefaultConnection);
     }
 
-    /// <summary>SQLite: the model's columns that an existing table lacks (tables changed by a
-    /// newer version cannot be added to, unlike new tables), or null.</summary>
-    private static string? MissingColumns(ServerDbContext db)
+    /// <summary>Create the database or bring it up to date (EF Core migrations).</summary>
+    public static IReadOnlyList<string> Migrate(ServerDbContext db)
     {
-        if (!db.Database.IsSqlite())
-        {
-            return null;
-        }
-        var connection = db.Database.GetDbConnection();
-        if (connection.State != System.Data.ConnectionState.Open)
-        {
-            connection.Open();
-        }
-        var missing = new List<string>();
-        foreach (var entity in db.Model.GetEntityTypes())
-        {
-            var table = entity.GetTableName();
-            if (table is null)
-            {
-                continue;
-            }
-            var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            using (var command = connection.CreateCommand())
-            {
-                command.CommandText = "SELECT name FROM pragma_table_info($table)";
-                var parameter = command.CreateParameter();
-                parameter.ParameterName = "$table";
-                parameter.Value = table;
-                command.Parameters.Add(parameter);
-                using var reader = command.ExecuteReader();
-                while (reader.Read())
-                {
-                    existing.Add(reader.GetString(0));
-                }
-            }
-            var store = Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier.Table(table, entity.GetSchema());
-            missing.AddRange(entity.GetProperties().Select(p => p.GetColumnName(store)).OfType<string>()
-                .Where(c => !existing.Contains(c)).Select(c => $"{table}.{c}"));
-        }
-        return missing.Count == 0 ? null : "missing " + string.Join(", ", missing.Distinct().Take(5));
+        var pending = db.Database.GetPendingMigrations().ToList();
+        db.Database.Migrate();
+        return pending;
     }
+}
 
-    /// <summary>The provider from configuration (Database:Provider). SQLite by default; for
-    /// SQL Server or PostgreSQL add the provider package and a case here (decision D-12).</summary>
-    public static void Configure(DbContextOptionsBuilder options, IConfiguration config, string contentRoot)
-    {
-        var provider = config["Database:Provider"] ?? "Sqlite";
-        var connection = config.GetConnectionString("Restaurant") ?? "Data Source=App_Data/restaurant.db";
-        switch (provider.ToLowerInvariant())
-        {
-            case "sqlite":
-                options.UseSqlite(SqlitePathUnder(connection, contentRoot));
-                break;
-            default:
-                throw new InvalidOperationException(
-                    $"Database provider '{provider}' is not installed (supported: Sqlite)");
-        }
-    }
-
-    /// <summary>A relative SQLite file is placed under the content root; its folder is created.</summary>
-    private static string SqlitePathUnder(string connection, string contentRoot)
-    {
-        var builder = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connection);
-        if (builder.DataSource != ":memory:" && !builder.DataSource.StartsWith("file:", StringComparison.Ordinal))
-        {
-            var path = Path.IsPathRooted(builder.DataSource)
-                ? builder.DataSource
-                : Path.Combine(contentRoot, builder.DataSource);
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            builder.DataSource = path;
-        }
-        return builder.ToString();
-    }
+/// <summary>For the dotnet-ef tool (migrations): the LocalDB default, no running app needed.</summary>
+public sealed class DesignTimeFactory : IDesignTimeDbContextFactory<ServerDbContext>
+{
+    public ServerDbContext CreateDbContext(string[] args) =>
+        new(new DbContextOptionsBuilder<ServerDbContext>().UseSqlServer(Database.DefaultConnection).Options);
 }

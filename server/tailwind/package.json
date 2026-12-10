@@ -1,0 +1,13 @@
+{
+  "name": "restaurant-server-styles",
+  "private": true,
+  "description": "Builds RestaurantServer/wwwroot/css/app.css with Tailwind CSS (no runtime dependency: the output is a plain CSS file)",
+  "scripts": {
+    "build": "tailwindcss -i ./app.css -o ../RestaurantServer/wwwroot/css/app.css --minify",
+    "watch": "tailwindcss -i ./app.css -o ../RestaurantServer/wwwroot/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

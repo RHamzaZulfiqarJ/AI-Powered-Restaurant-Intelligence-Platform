@@ -8,10 +8,6 @@ const isAdmin = () => T.me && T.me.roles.includes("admin");
 
 async function start() {
   T.me = await api("/api/v1/auth/me");
-  $("who").textContent = `${T.me.user_name} · ${T.me.roles.join(", ")}`;
-  $("signout").addEventListener("click", async () => {
-    try { await api("/api/v1/auth/logout", { method: "POST" }); } finally { location.href = "/login.html"; }
-  });
   $("settings-save").addEventListener("click", () => saveAlerts().catch(showSaveError));
   $("settings-discard").addEventListener("click", () => { T.draft = { ...T.info.values }; T.errors = {}; renderAlerts(); });
   armed($("alerts-reset"), resetAlerts);

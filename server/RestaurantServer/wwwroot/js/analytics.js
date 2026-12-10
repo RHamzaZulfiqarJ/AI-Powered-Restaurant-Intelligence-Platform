@@ -11,10 +11,6 @@ const hour = (h) => `${String(h).padStart(2, "0")}:00`;
 
 async function start() {
   A.me = await api("/api/v1/auth/me");
-  $("who").textContent = `${A.me.user_name} · ${A.me.roles.join(", ")}`;
-  $("signout").addEventListener("click", async () => {
-    try { await api("/api/v1/auth/logout", { method: "POST" }); } finally { location.href = "/login.html"; }
-  });
   A.cameras = await api("/api/v1/cameras");
   for (const c of A.cameras) {
     $("f-camera").append(el("option", { value: `${c.pipeline_id}/${c.camera_id}`, text: c.name || c.camera_id }));

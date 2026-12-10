@@ -40,10 +40,6 @@ const cameraQuery = (c) => `pipeline_id=${encodeURIComponent(c.pipeline_id)}`;
 
 async function start() {
   E.me = await api("/api/v1/auth/me");
-  $("who").textContent = `${E.me.user_name} · ${E.me.roles.join(", ")}`;
-  $("signout").addEventListener("click", async () => {
-    try { await api("/api/v1/auth/logout", { method: "POST" }); } finally { location.href = "/login.html"; }
-  });
   E.cameras = await api("/api/v1/cameras");
   const select = $("camera");
   for (const c of E.cameras) {
@@ -424,7 +420,7 @@ function render() {
     nodes.push(shape("zone", z, `zone kind-${z.kind}`, pts, bad));
   }
   for (const t of E.layout.tables) {
-    nodes.push(shape("table", t, "table", pts, bad));
+    nodes.push(shape("table", t, "shape-table", pts, bad));
     for (const s of t.seats || []) nodes.push(shape("seat", s, "seat", pts, bad));
     const b = M.bbox(t.polygon);
     const label = svg("text", {

@@ -1,0 +1,34 @@
+@* Sign-in (3.15b): a plain form posted to the server, with an anti-forgery token; it
+   works without JavaScript. On success the server sends you back to the page you came from. *@
+@model RestaurantServer.Models.LoginViewModel
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Restaurant monitor</title>
+<link rel="icon" href="data:,">
+<script src="~/js/theme.js" asp-append-version="true"></script>
+<link rel="stylesheet" href="~/css/app.css" asp-append-version="true">
+</head>
+<body>
+<main>
+  <form class="login" id="login" method="post" asp-controller="Account" asp-action="Login" novalidate>
+    <h1>Restaurant monitor</h1>
+    <p class="muted small">Sign in to see your restaurant.</p>
+    <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl">
+    <label>User name
+      <input id="user_name" name="UserName" value="@Model.UserName" autocomplete="username" required autofocus>
+    </label>
+    <label>Password
+      <input id="password" name="Password" type="password" autocomplete="current-password" required>
+    </label>
+    <button type="submit" class="primary">Sign in</button>
+    <p class="alert" id="error" role="alert">@Model.Error</p>
+  </form>
+</main>
+</body>
+</html>

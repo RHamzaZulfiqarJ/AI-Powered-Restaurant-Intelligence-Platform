@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
-using RestaurantServer.Ingest;
+using RestaurantServer.Services;
 
 namespace RestaurantServer.Tests;
 

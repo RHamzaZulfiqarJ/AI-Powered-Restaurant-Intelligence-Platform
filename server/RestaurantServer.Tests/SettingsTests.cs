@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
-using RestaurantServer.Api;
+using RestaurantServer.Services;
 using RestaurantServer.Data;
 
 namespace RestaurantServer.Tests;
@@ -61,8 +61,8 @@ public class SettingsTests
     [Fact]
     public async Task A_change_is_stored_applied_at_once_and_kept_after_a_restart()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"restaurant-server-test-{Guid.NewGuid():N}.db");
-        using (var server = new AlertFactory { DatabasePath = path, KeepDatabase = true })
+        var name = TestDatabases.NewName();
+        using (var server = new AlertFactory { DatabaseName = name, KeepDatabase = true })
         {
             var admin = await server.SignInAsync();
             var r = await admin.PutAsync(Route, Body(new { needs_cleaning_minutes = 5, over_capacity_enabled = false }));
@@ -79,7 +79,7 @@ public class SettingsTests
             var row = scope.ServiceProvider.GetRequiredService<ServerDbContext>().Settings.Single();
             Assert.Equal("""{"needs_cleaning_minutes":5}""", row.ValueJson);
         }
-        using var again = new AlertFactory { DatabasePath = path };
+        using var again = new AlertFactory { DatabaseName = name };
         var after = (await (await again.SignInAsync()).GetFromJsonAsync<JsonObject>(Route))!;
         Assert.Equal(5, (double)after["values"]!["needs_cleaning_minutes"]!);
         Assert.Equal(ServerFactory.AdminUser, (string)after["updated_by"]!);
@@ -119,15 +119,15 @@ public class SettingsTests
     [Fact]
     public async Task A_broken_stored_setting_is_ignored_at_start()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"restaurant-server-test-{Guid.NewGuid():N}.db");
-        using (var first = new AlertFactory { DatabasePath = path, KeepDatabase = true })
+        var name = TestDatabases.NewName();
+        using (var first = new AlertFactory { DatabaseName = name, KeepDatabase = true })
         {
             using var scope = first.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<ServerDbContext>();
             db.Settings.Add(new SettingRecord { Key = AlertSettings.StoreKey, ValueJson = """{"link_lost_seconds": 1}""" });
             await db.SaveChangesAsync();
         }
-        using var second = new AlertFactory { DatabasePath = path };
+        using var second = new AlertFactory { DatabaseName = name };
         var admin = await second.SignInAsync(); // started
         Assert.Equal(15, second.Services.GetRequiredService<AlertSettings>().Current.LinkLostSeconds);
     }

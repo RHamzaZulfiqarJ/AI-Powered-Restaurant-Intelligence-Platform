@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using RestaurantServer.Api;
+using RestaurantServer.Services;
 using RestaurantServer.Contract;
 using RestaurantServer.Data;
 
@@ -55,7 +55,7 @@ public class AnalyticsTests : IClassFixture<ServerFactory>
     };
 
     private static JsonObject Run(TimeZoneInfo zone) =>
-        JsonNode.Parse(JsonSerializer.Serialize(Analytics.Compute(Sessions, Hours, Capacities, zone), ContractJson.Options))!.AsObject();
+        JsonNode.Parse(JsonSerializer.Serialize(AnalyticsCalculator.Compute(Sessions, Hours, Capacities, zone), ContractJson.Options))!.AsObject();
 
     [Fact]
     public void Sessions_and_dining_times()
@@ -119,7 +119,7 @@ public class AnalyticsTests : IClassFixture<ServerFactory>
     public void Nothing_recorded_gives_empty_figures_not_errors()
     {
         var r = JsonNode.Parse(JsonSerializer.Serialize(
-            Analytics.Compute([], [], new Dictionary<(string, string, string), int>(), TimeZoneInfo.Utc), ContractJson.Options))!;
+            AnalyticsCalculator.Compute([], [], new Dictionary<(string, string, string), int>(), TimeZoneInfo.Utc), ContractJson.Options))!;
         Assert.Equal(0, (int)r["sessions"]!["completed"]!);
         Assert.Null(r["sessions"]!["average_seconds"]);
         Assert.Null(r["turnover"]!["sessions_per_table_hour"]);

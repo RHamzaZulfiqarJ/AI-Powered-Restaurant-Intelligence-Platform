@@ -17,9 +17,9 @@ Opt-in (needs the .NET SDK; the page test also needs Edge):
 from __future__ import annotations
 
 import json
-import sqlite3
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +31,7 @@ from tests.integration.test_aspnet_server import (
     ADMIN_PASSWORD,
     PIPELINE,
     RECORDING,
+    ServerDb,
     aspnet,
     expected,
     stored,
@@ -71,7 +72,7 @@ def wait_for(check: Any, timeout: float, what: str) -> Any:
         time.sleep(0.25)
 
 
-def all_stored(db: Path) -> bool:
+def all_stored(db: ServerDb) -> bool:
     return stored(db) == expected(Recording.load(RECORDING))
 
 
@@ -101,23 +102,21 @@ def test_an_outage_raises_link_lost_and_reconnecting_clears_it(built: Path, tmp_
         assert_matches_the_database(summary, db)
 
 
-def assert_matches_the_database(summary: dict[str, Any], db: Path) -> None:
+def assert_matches_the_database(summary: dict[str, Any], db: ServerDb) -> None:
     """The summary against figures worked out here from the stored rows."""
-    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-    try:
-        statuses = dict(
-            conn.execute("SELECT Status, COUNT(*) FROM Sessions GROUP BY Status").fetchall()
-        )
-        hours = conn.execute(
-            "SELECT TableId, InUseSeconds, UnobservedSeconds, GuestSeconds FROM HourlyMetrics"
-        ).fetchall()
-        layout = json.loads(
-            conn.execute(
-                "SELECT LayoutJson FROM LayoutVersions ORDER BY CreatedAt DESC, Id DESC LIMIT 1"
-            ).fetchone()[0]
-        )
-    finally:
-        conn.close()
+    sessions = db.rows("Sessions")
+    statuses: dict[str, int] = {}
+    for row in sessions:
+        statuses[row["Status"]] = statuses.get(row["Status"], 0) + 1
+    hours = [
+        (r["TableId"], r["InUseSeconds"], r["UnobservedSeconds"], r["GuestSeconds"])
+        for r in db.rows("HourlyMetrics")
+    ]
+    newest = max(
+        db.rows("LayoutVersions"),
+        key=lambda r: (datetime.fromisoformat(r["CreatedAt"]), r["Id"]),
+    )
+    layout = json.loads(newest["LayoutJson"])
     s = summary["sessions"]
     assert s["open"] == statuses.get("open", 0)
     assert s["completed"] + s["short_excluded"] == statuses.get("completed", 0)
@@ -159,7 +158,7 @@ def test_the_pages_show_the_alert_and_the_analytics(built: Path, tmp_path: Path)
 
                 # the analytics page, once the whole recording is stored
                 wait_for(lambda: all_stored(db), 90, "the whole recording stored")
-                browser.call("Page.navigate", url=f"{url}/analytics.html")
+                browser.call("Page.navigate", url=f"{url}/analytics")
                 browser.wait(
                     "document.getElementById('f-status').textContent.startsWith('Updated')"
                 )

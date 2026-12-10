@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RestaurantServer.Tests;
 
@@ -7,20 +8,25 @@ namespace RestaurantServer.Tests;
 public class StartupTests
 {
     [Fact]
-    public void An_outdated_database_file_stops_with_an_instruction()
+    public void The_old_SQLite_setting_stops_with_the_import_instruction()
     {
         using var factory = new ServerFactory();
-        using (var old = new SqliteConnection($"Data Source={factory.DatabasePath}"))
-        {
-            old.Open(); // an older file whose Cameras table lacks today's columns (new tables are added, changed ones cannot be)
-            using var create = old.CreateCommand();
-            create.CommandText = "CREATE TABLE Cameras (Id INTEGER PRIMARY KEY)";
-            create.ExecuteNonQuery();
-        }
-        var error = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
+        using var old = factory.WithWebHostBuilder(b => b.UseSetting("Database:Provider", "Sqlite"));
+        var error = Assert.ThrowsAny<Exception>(() => old.CreateClient());
         var message = Flatten(error);
-        Assert.Contains("older version", message);
-        Assert.Contains("delete the database file", message);
+        Assert.Contains("not supported", message);
+        Assert.Contains("import-sqlite", message); // how to bring the old data over
+    }
+
+    [Fact]
+    public void A_new_database_is_created_by_the_migrations()
+    {
+        using var factory = new ServerFactory();
+        factory.CreateClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RestaurantServer.Data.ServerDbContext>();
+        Assert.Empty(db.Database.GetPendingMigrations());
+        Assert.Contains(db.Database.GetAppliedMigrations(), m => m.EndsWith("_InitialSqlServer", StringComparison.Ordinal));
     }
 
     [Fact]

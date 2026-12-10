@@ -61,7 +61,7 @@ public class LayoutEditorTests
             camera["camera_id"] = Camera;
             camera["layout_hash"] = hash;
             await Pipeline.SendAsync(Encoding.UTF8.GetBytes(live.ToJsonString()), WebSocketMessageType.Text, true, CancellationToken.None);
-            var links = Server.Services.GetService(typeof(Link.LinkRegistry)) as Link.LinkRegistry;
+            var links = Server.Services.GetService(typeof(Services.LinkRegistry)) as Services.LinkRegistry;
             for (var i = 0; i < 100; i++)
             {
                 var state = links!.GetLive(ServerFactory.Pipeline)?.State;

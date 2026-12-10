@@ -8,7 +8,7 @@ const SVG = "http://www.w3.org/2000/svg";
 async function api(path, options = {}) {
   const response = await fetch(path, { credentials: "same-origin", ...options });
   if (response.status === 401) {
-    location.href = "/login.html?next=" + encodeURIComponent(location.pathname);
+    location.href = "/account/login?returnUrl=" + encodeURIComponent(location.pathname + location.search);
     throw new Error("signed out");
   }
   if (!response.ok) {
