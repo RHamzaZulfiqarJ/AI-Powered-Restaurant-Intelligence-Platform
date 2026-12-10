@@ -101,8 +101,10 @@ public static class Auth
         var created = await users.CreateAsync(admin, password);
         if (!created.Succeeded)
         {
-            throw new InvalidOperationException("Cannot create the first admin: "
-                + string.Join("; ", created.Errors.Select(e => e.Description)));
+            throw new InvalidOperationException(
+                "Cannot create the first admin from Bootstrap:AdminUser / Bootstrap:AdminPassword. "
+                + "The password needs at least 10 characters with upper and lower case letters, a digit "
+                + "and a symbol. Details: " + string.Join(" ", created.Errors.Select(e => e.Description)));
         }
         await users.AddToRoleAsync(admin, Roles.Admin);
         log.LogInformation("Created the first admin {User}", name);

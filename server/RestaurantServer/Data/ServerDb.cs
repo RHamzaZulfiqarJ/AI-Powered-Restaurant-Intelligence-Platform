@@ -198,12 +198,31 @@ public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
 
 public static class Database
 {
+    /// <summary>A database file created by an older version lacks newer tables, and
+    /// EnsureCreated does not add them: stop with a clear message instead of failing later.</summary>
+    public static void CheckSchema(ServerDbContext db)
+    {
+        try
+        {
+            _ = db.Users.Any();
+            _ = db.Cameras.Any();
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            throw new InvalidOperationException(
+                "The database was created by an older version of the server and lacks newer tables ("
+                + ex.Message + "). In development, stop the server and delete the database file "
+                + "(by default RestaurantServer/App_Data/restaurant.db); it is recreated on the next start. "
+                + "In production, use EF Core migrations.", ex);
+        }
+    }
+
     /// <summary>The provider from configuration (Database:Provider). SQLite by default; for
     /// SQL Server or PostgreSQL add the provider package and a case here (decision D-12).</summary>
     public static void Configure(DbContextOptionsBuilder options, IConfiguration config, string contentRoot)
     {
         var provider = config["Database:Provider"] ?? "Sqlite";
-        var connection = config.GetConnectionString("Restaurant") ?? "Data Source=data/restaurant.db";
+        var connection = config.GetConnectionString("Restaurant") ?? "Data Source=App_Data/restaurant.db";
         switch (provider.ToLowerInvariant())
         {
             case "sqlite":

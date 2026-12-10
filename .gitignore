@@ -76,4 +76,5 @@ mobileclip*.ts
 server/**/bin/
 server/**/obj/
 server/.vs/
+server/**/App_Data/
 server/**/TestResults/

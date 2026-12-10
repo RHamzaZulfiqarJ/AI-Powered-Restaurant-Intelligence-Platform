@@ -36,7 +36,9 @@ using (var scope = app.Services.CreateScope())
 {
     // Starter: the schema is created on first start. Switch to EF Core migrations
     // (dotnet ef migrations add ...) before the schema changes in production.
-    scope.ServiceProvider.GetRequiredService<ServerDbContext>().Database.EnsureCreated();
+    var database = scope.ServiceProvider.GetRequiredService<ServerDbContext>();
+    database.Database.EnsureCreated();
+    Database.CheckSchema(database);
     await Auth.BootstrapAsync(scope.ServiceProvider, app.Configuration, app.Logger);
 }
 

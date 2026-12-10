@@ -18,7 +18,7 @@ cd server
 # 1. Secrets (once; stored in your user profile, never in the repo)
 dotnet user-secrets --project RestaurantServer set "Pipelines:restaurant-01:Key" "<a long random string>"
 dotnet user-secrets --project RestaurantServer set "Bootstrap:AdminUser" "admin"
-dotnet user-secrets --project RestaurantServer set "Bootstrap:AdminPassword" "<at least 10 characters>"
+dotnet user-secrets --project RestaurantServer set "Bootstrap:AdminPassword" "<10+ characters: upper, lower, digit, symbol>"
 # 2. Where the pipeline's video is (its local API, main.py)
 dotnet user-secrets --project RestaurantServer set "Pipelines:restaurant-01:VideoUrl" "http://localhost:8000"
 # 3. Run
@@ -29,7 +29,7 @@ dotnet run --project RestaurantServer          # http://localhost:5100
 - **Production:** set the key as an environment variable (`Pipelines__restaurant-01__Key`) and `ASPNETCORE_ENVIRONMENT=Production`. Serve over HTTPS whenever the pipeline runs on another machine.
 - **More pipelines:** add one key per pipeline id (`Pipelines:<id>:Key`).
 - **The first admin:** created on the first start from `Bootstrap:AdminUser` / `Bootstrap:AdminPassword`, while there is no user yet. Other users are created by an admin (`POST /api/v1/users`).
-- **Upgrading from 3.11:** delete the development database `RestaurantServer/data/restaurant.db` once. It is recreated with the login tables. History the pipeline had already delivered to it is not sent again (the pipeline forgets what a server confirmed); only new events arrive. That is fine for a development database.
+- **Upgrading from 3.11:** delete the old development database `RestaurantServer/Data/restaurant.db` (and its `-shm` / `-wal` files) once; the server now keeps it in `RestaurantServer/App_Data/`, and stops with this instruction if it finds an outdated file. It is recreated with the login tables. History the pipeline had already delivered to it is not sent again (the pipeline forgets what a server confirmed); only new events arrive. That is fine for a development database.
 
 ## What it does now (Module 3.11)
 
@@ -98,7 +98,7 @@ await hub.start();
 
 **OpenAPI** (Development): `/openapi/v1.json`.
 
-**Database:** SQLite at `RestaurantServer/data/restaurant.db` (git-ignored), created on the first start. The tables are:
+**Database:** SQLite at `RestaurantServer/App_Data/restaurant.db` (git-ignored), created on the first start. The tables are:
 
 | Table | Kind | What it holds |
 |---|---|---|

@@ -102,7 +102,8 @@ def aspnet(tmp: Path, dll: Path, **settings: str) -> Iterator[tuple[str, Path]]:
     env = (
         os.environ
         | {
-            "ASPNETCORE_ENVIRONMENT": "Development",
+            "ASPNETCORE_ENVIRONMENT": "Testing",  # not Development: no developer user secrets
+            "Server__EnableDevApi": "true",
             "ASPNETCORE_URLS": f"http://127.0.0.1:{port}",
             f"Pipelines__{PIPELINE}__Key": KEY,
             "ConnectionStrings__Restaurant": f"Data Source={db}",

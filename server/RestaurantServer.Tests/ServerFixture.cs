@@ -20,7 +20,9 @@ public sealed class ServerFactory : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Development");
+        // not Development: that would load the developer's user secrets (keys, video address)
+        builder.UseEnvironment("Testing");
+        builder.UseSetting("Server:EnableDevApi", "true");
         builder.UseSetting($"Pipelines:{Pipeline}:Key", Key);
         builder.UseSetting("Pipelines:other:Key", "other-key");
         builder.UseSetting("ConnectionStrings:Restaurant", $"Data Source={DatabasePath}");
