@@ -12,7 +12,7 @@ public class StartupTests
         using var factory = new ServerFactory();
         using (var old = new SqliteConnection($"Data Source={factory.DatabasePath}"))
         {
-            old.Open(); // a 3.11 file: tables of its own, none of the login tables
+            old.Open(); // an older file whose Cameras table lacks today's columns (new tables are added, changed ones cannot be)
             using var create = old.CreateCommand();
             create.CommandText = "CREATE TABLE Cameras (Id INTEGER PRIMARY KEY)";
             create.ExecuteNonQuery();

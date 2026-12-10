@@ -1,4 +1,4 @@
-// Restaurant monitor (Module 3.13).
+// Restaurant monitor (Modules 3.13, 3.14). Helpers in common.js.
 //
 // Data: the public API (/api/v1, signed in) for the starting state, history and health;
 // SignalR (/hubs/live) for live states the moment the pipeline sends them. Timers tick
@@ -21,6 +21,7 @@ const HISTORY_MS = 60_000;
 const HEALTH_MS = 15_000;
 const SNAPSHOT_MS = 60_000;
 const POLL_MS = 5_000; // while the live connection is down
+const ALERTS_MS = 30_000; // alerts also come live; this catches anything missed
 
 const S = {
   me: null,
@@ -30,65 +31,10 @@ const S = {
   layouts: new Map(),   // key -> layout from /api/v1/tables
   linked: new Map(),    // pipeline -> bool
   hubUp: false,
+  alerts: new Map(),     // id -> active alert (Module 3.14)
 };
 
-const $ = (id) => document.getElementById(id);
 const key = (pipeline, camera) => `${pipeline}/${camera}`;
-const SVG = "http://www.w3.org/2000/svg";
-
-// ------------------------------------------------------------------ helpers
-
-async function api(path, options = {}) {
-  const response = await fetch(path, { credentials: "same-origin", ...options });
-  if (response.status === 401) {
-    location.href = "/login.html?next=" + encodeURIComponent(location.pathname);
-    throw new Error("signed out");
-  }
-  if (!response.ok) {
-    let message = `${response.status}`;
-    try { message = (await response.json()).error.message; } catch { /* not JSON */ }
-    throw new Error(message);
-  }
-  return response.status === 204 ? null : response.json();
-}
-
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [name, value] of Object.entries(attrs)) {
-    if (name === "class") node.className = value;
-    else if (name === "text") node.textContent = value;
-    else node.setAttribute(name, value);
-  }
-  for (const child of children) node.append(child);
-  return node;
-}
-
-function svg(tag, attrs = {}) {
-  const node = document.createElementNS(SVG, tag);
-  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
-  return node;
-}
-
-function duration(seconds) {
-  if (seconds == null || !isFinite(seconds) || seconds < 0) return "–";
-  const s = Math.round(seconds);
-  if (s < 60) return `${s} s`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m} min`;
-  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
-}
-
-function clock(iso) {
-  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
-
-function remember(name, value) {
-  try { localStorage.setItem(name, value); } catch { /* storage unavailable */ }
-}
-
-function recall(name) {
-  try { return localStorage.getItem(name); } catch { return null; }
-}
 
 function currentCamera() {
   return S.cameras.find((c) => key(c.pipeline_id, c.camera_id) === S.current) || null;
@@ -116,12 +62,14 @@ async function start() {
 
   await loadCameras();
   await loadLive();
+  await loadAlerts().catch(() => {});
   connectHub();
   setInterval(tick, 1000);
   setInterval(() => loadHistory().catch(() => {}), HISTORY_MS);
   setInterval(() => loadHealth().catch(() => {}), HEALTH_MS);
   setInterval(refreshSnapshot, SNAPSHOT_MS);
   setInterval(() => { if (!S.hubUp) loadLive().catch(() => {}); }, POLL_MS);
+  setInterval(() => loadAlerts().catch(() => {}), ALERTS_MS);
 }
 
 async function signOut() {
@@ -189,12 +137,17 @@ function connectHub() {
     }
     renderLive();
   });
+  hub.on("alert", (alert) => {
+    if (alert.active) S.alerts.set(alert.id, alert);
+    else S.alerts.delete(alert.id);
+    renderAlerts();
+  });
   hub.on("pipeline", (message) => {
     S.linked.set(message.pipeline_id, message.linked);
     renderStatus();
   });
   hub.onreconnecting(() => { S.hubUp = false; renderStatus(); });
-  hub.onreconnected(() => { S.hubUp = true; renderStatus(); loadLive().catch(() => {}); });
+  hub.onreconnected(() => { S.hubUp = true; renderStatus(); loadLive().catch(() => {}); loadAlerts().catch(() => {}); });
   hub.onclose(() => { S.hubUp = false; renderStatus(); setTimeout(() => startHub(hub), 10_000); });
   startHub(hub);
 }
@@ -484,6 +437,55 @@ function renderChart(items) {
   $("chart-summary").textContent = minutes.some((m) => m > 0)
     ? `Table use per hour, in minutes (all tables). Busiest: ${String(busiest).padStart(2, "0")}:00 with ${Math.round(minutes[busiest])} min.`
     : "No table use recorded today yet.";
+}
+
+// ------------------------------------------------------------------ alerts (Module 3.14)
+
+const SEVERITY = {
+  critical: { icon: "‼", text: "Critical" },
+  warning: { icon: "!", text: "Warning" },
+};
+
+async function loadAlerts() {
+  const alerts = await api("/api/v1/alerts?active=true");
+  S.alerts = new Map(alerts.map((a) => [a.id, a]));
+  renderAlerts();
+}
+
+function canAcknowledge() {
+  return S.me && (S.me.roles.includes("admin") || S.me.roles.includes("manager"));
+}
+
+function renderAlerts() {
+  const list = [...S.alerts.values()].sort((a, b) =>
+    (a.severity === b.severity ? 0 : a.severity === "critical" ? -1 : 1) || (a.raised_at < b.raised_at ? 1 : -1));
+  const bar = $("alerts");
+  bar.classList.toggle("hidden", list.length === 0);
+  bar.replaceChildren(...list.map((a) => {
+    const look = SEVERITY[a.severity] || SEVERITY.warning;
+    const item = el("div", { class: `alert-item sev-${a.severity}${a.acknowledged_at ? " acked" : ""}`, role: "alert" },
+      el("span", { class: "sev", text: `${look.icon} ${look.text}` }),
+      el("span", { class: "msg", text: a.message }),
+      el("time", { class: "muted small", datetime: a.raised_at, text: `since ${clock(a.raised_at)}` }));
+    if (a.acknowledged_at) {
+      item.append(el("span", { class: "muted small", text: `seen by ${a.acknowledged_by || "?"}` }));
+    } else if (canAcknowledge()) {
+      const button = el("button", { type: "button", text: "Acknowledge" });
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          const updated = await api(`/api/v1/alerts/${a.id}/acknowledge`, { method: "POST" });
+          if (updated.active) S.alerts.set(updated.id, updated); else S.alerts.delete(updated.id);
+          renderAlerts();
+        } catch (e) {
+          button.disabled = false;
+          button.title = e.message;
+        }
+      });
+      item.append(button);
+    }
+    return item;
+  }));
 }
 
 // ------------------------------------------------------------------ users (admin)

@@ -151,12 +151,14 @@ def edge(tmp: Path) -> Iterator[Browser]:
             proc.kill()
 
 
-def feed(url: str, stop: threading.Event) -> threading.Thread:
-    """The simulator plays the recording at 10x until ``stop``."""
+def feed(
+    url: str, stop: threading.Event, scenario: str = "normal", speed: float = 10
+) -> threading.Thread:
+    """The simulator plays the recording (default at 10x) until ``stop``."""
     recording = Recording.load(project_root() / "contracts" / "recordings" / "stock_4385.jsonl")
 
     def run() -> None:
-        config = SimulatorConfig(url, KEY, PIPELINE, speed=10, linger_s=120)
+        config = SimulatorConfig(url, KEY, PIPELINE, speed=speed, linger_s=120, scenario=scenario)
         simulator = Simulator(recording, config, progress=lambda _: None)
 
         async def main() -> None:
@@ -172,6 +174,19 @@ def feed(url: str, stop: threading.Event) -> threading.Thread:
     thread = threading.Thread(target=run, daemon=True)
     thread.start()
     return thread
+
+
+def sign_in(browser: Browser, url: str, page: str = "/") -> None:
+    """Sign in as the admin through the form and land on ``page``."""
+    if browser.js("location.pathname") != "/login.html":
+        browser.call("Page.navigate", url=f"{url}{page}")
+        browser.wait("location.pathname === '/login.html'")
+    browser.wait("document.readyState === 'complete'")
+    browser.js(f"document.getElementById('user_name').value = {json.dumps(ADMIN)}")
+    browser.js(f"document.getElementById('password').value = {json.dumps(ADMIN_PASSWORD)}")
+    browser.js("document.getElementById('login').requestSubmit()")
+    browser.wait(f"location.pathname === {json.dumps(page)}")
+    browser.errors.clear()  # the sign-in steps answered 401 on purpose
 
 
 def test_dashboard_signs_in_fills_and_follows_live_updates(built: Path, tmp_path: Path) -> None:
@@ -190,13 +205,7 @@ def test_dashboard_signs_in_fills_and_follows_live_updates(built: Path, tmp_path
                 assert "Wrong user name or password" in browser.wait(
                     "document.getElementById('error').textContent"
                 )
-                browser.js(f"document.getElementById('user_name').value = {json.dumps(ADMIN)}")
-                browser.js(
-                    f"document.getElementById('password').value = {json.dumps(ADMIN_PASSWORD)}"
-                )
-                browser.js("document.getElementById('login').requestSubmit()")
-                browser.wait("location.pathname === '/'")
-                browser.errors.clear()  # the sign-in steps answered 401 on purpose
+                sign_in(browser, url)
 
                 # the dashboard fills from the API and the live hub
                 browser.wait("document.getElementById('connection').textContent === 'Live'", 30)

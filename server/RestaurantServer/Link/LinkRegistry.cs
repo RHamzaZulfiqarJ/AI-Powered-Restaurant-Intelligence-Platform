@@ -50,7 +50,7 @@ public sealed class PipelineLink(string pipelineId, WebSocket socket)
 
 public sealed record LiveSnapshot(JsonElement State, DateTimeOffset ReceivedAt, long Count);
 
-public sealed class LinkRegistry(ILogger<LinkRegistry> log)
+public sealed class LinkRegistry(ILogger<LinkRegistry> log, TimeProvider clock)
 {
     private readonly ConcurrentDictionary<string, PipelineLink> _links = new();
     private readonly ConcurrentDictionary<string, LiveSnapshot> _live = new();
@@ -88,9 +88,10 @@ public sealed class LinkRegistry(ILogger<LinkRegistry> log)
     public void SetLive(string pipelineId, JsonElement state)
     {
         var clone = state.Clone();
+        var now = clock.GetUtcNow(); // the same clock as the alert checks (Module 3.14)
         _live.AddOrUpdate(pipelineId,
-            _ => new LiveSnapshot(clone, DateTimeOffset.UtcNow, 1),
-            (_, old) => new LiveSnapshot(clone, DateTimeOffset.UtcNow, old.Count + 1));
+            _ => new LiveSnapshot(clone, now, 1),
+            (_, old) => new LiveSnapshot(clone, now, old.Count + 1));
     }
 
     public LiveSnapshot? GetLive(string pipelineId) => _live.GetValueOrDefault(pipelineId);

@@ -1,4 +1,4 @@
-"""Module 3.13 — static checks of the dashboard files (no server, no browser).
+"""Modules 3.13, 3.14 — static checks of the dashboard files (no server, no browser).
 
 * the scripts are valid JavaScript (``node --check``, skipped without Node.js);
 * the pages obey the server's Content-Security-Policy: no inline scripts, no inline
@@ -31,10 +31,21 @@ def text(path: Path) -> str:
 
 def test_the_dashboard_files_exist() -> None:
     names = {p.relative_to(WWWROOT).as_posix() for p in OWN}
-    assert {"index.html", "login.html", "css/app.css", "js/dashboard.js", "js/login.js"} <= names
+    assert {
+        "index.html",
+        "login.html",
+        "analytics.html",
+        "css/app.css",
+        "js/common.js",
+        "js/dashboard.js",
+        "js/analytics.js",
+        "js/login.js",
+    } <= names
 
 
-@pytest.mark.parametrize("script", ["js/dashboard.js", "js/login.js"])
+@pytest.mark.parametrize(
+    "script", ["js/common.js", "js/dashboard.js", "js/analytics.js", "js/login.js"]
+)
 def test_scripts_are_valid_javascript(script: str) -> None:
     node = shutil.which("node")
     if node is None:
@@ -43,7 +54,7 @@ def test_scripts_are_valid_javascript(script: str) -> None:
     assert done.returncode == 0, done.stderr
 
 
-@pytest.mark.parametrize("page", ["index.html", "login.html"])
+@pytest.mark.parametrize("page", ["index.html", "login.html", "analytics.html"])
 def test_pages_obey_the_content_security_policy(page: str) -> None:
     html = text(WWWROOT / page)
     for script in re.findall(r"<script\b[^>]*>(.*?)</script>", html, flags=re.S):
@@ -73,3 +84,13 @@ def test_data_is_inserted_as_text() -> None:
 def test_the_vendored_signalr_client_is_the_recorded_file() -> None:
     assert hashlib.sha256(SIGNALR.read_bytes()).hexdigest() == SIGNALR_SHA256
     assert SIGNALR_SHA256 in text(SIGNALR.parent / "README.md")
+
+
+@pytest.mark.parametrize("page", ["index.html", "analytics.html"])
+def test_the_shared_helpers_load_before_the_page_script(page: str) -> None:
+    scripts = re.findall(r'<script src="([^"]+)"', text(WWWROOT / page))
+    assert scripts.index("/js/common.js") < len(scripts) - 1, scripts
+    assert (
+        scripts[-1]
+        == {"index.html": "/js/dashboard.js", "analytics.html": "/js/analytics.js"}[page]
+    )

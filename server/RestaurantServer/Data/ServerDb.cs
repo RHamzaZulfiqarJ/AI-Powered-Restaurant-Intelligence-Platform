@@ -141,6 +141,23 @@ public sealed class CameraHealthRecord : StoredMessage
     public double? LatencyMs { get; set; }
 }
 
+/// <summary>An alert (Module 3.14): raised when a condition starts, cleared when it ends.</summary>
+public sealed class AlertRecord
+{
+    public long Id { get; set; }
+    public string ConditionKey { get; set; } = "";
+    public string Type { get; set; } = "";
+    public string Severity { get; set; } = "";
+    public string PipelineId { get; set; } = "";
+    public string? CameraId { get; set; }
+    public string? TableId { get; set; }
+    public string Message { get; set; } = "";
+    public DateTimeOffset RaisedAt { get; set; }
+    public DateTimeOffset? ClearedAt { get; set; }
+    public DateTimeOffset? AcknowledgedAt { get; set; }
+    public string? AcknowledgedBy { get; set; }
+}
+
 public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
     : IdentityDbContext<AppUser>(options)
 {
@@ -152,6 +169,7 @@ public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
     public DbSet<StateChangeRecord> StateChanges => Set<StateChangeRecord>();
     public DbSet<PartySizeChangeRecord> PartySizeChanges => Set<PartySizeChangeRecord>();
     public DbSet<CameraHealthRecord> CameraHealth => Set<CameraHealthRecord>();
+    public DbSet<AlertRecord> Alerts => Set<AlertRecord>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder conventions)
     {
@@ -179,6 +197,9 @@ public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
         model.Entity<PartySizeChangeRecord>().HasIndex(x => new { x.PipelineId, x.CameraId, x.TableId });
         model.Entity<HourlyMetricRecord>().HasIndex(x => x.Hour);
         model.Entity<LayoutVersionRecord>().HasIndex(x => new { x.PipelineId, x.CameraId, x.CreatedAt });
+        model.Entity<AlertRecord>().ToTable("Alerts");
+        model.Entity<AlertRecord>().HasIndex(x => new { x.ConditionKey, x.ClearedAt });
+        model.Entity<AlertRecord>().HasIndex(x => x.RaisedAt);
     }
 
     private static void Upsert<T>(ModelBuilder model, string table) where T : UpsertRecord
@@ -198,23 +219,114 @@ public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
 
 public static class Database
 {
+    /// <summary>SQLite during development: tables added by a newer version are created in an
+    /// existing database (only added, never changed or dropped), so its history is kept.
+    /// Production databases use EF Core migrations instead.</summary>
+    public static IReadOnlyList<string> AddMissingTables(ServerDbContext db)
+    {
+        if (!db.Database.IsSqlite())
+        {
+            return [];
+        }
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var connection = db.Database.GetDbConnection();
+        if (connection.State != System.Data.ConnectionState.Open)
+        {
+            connection.Open();
+        }
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table'";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                existing.Add(reader.GetString(0));
+            }
+        }
+        var missing = db.Model.GetEntityTypes().Select(e => e.GetTableName()).OfType<string>()
+            .Where(t => !existing.Contains(t)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (missing.Count == 0)
+        {
+            return [];
+        }
+        // the model's own CREATE statements for just those tables and their indexes
+        var statements = db.Database.GenerateCreateScript()
+            .Split(";", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(s => missing.Any(t => s.Contains($"CREATE TABLE \"{t}\"", StringComparison.Ordinal)
+                                         || s.Contains($" ON \"{t}\"", StringComparison.Ordinal)))
+            .ToList();
+        foreach (var statement in statements)
+        {
+            db.Database.ExecuteSqlRaw(statement);
+        }
+        return missing.ToList();
+    }
+
     /// <summary>A database file created by an older version lacks newer tables, and
     /// EnsureCreated does not add them: stop with a clear message instead of failing later.</summary>
     public static void CheckSchema(ServerDbContext db)
     {
+        string? problem;
         try
         {
             _ = db.Users.Any();
             _ = db.Cameras.Any();
+            problem = MissingColumns(db);
         }
         catch (System.Data.Common.DbException ex)
         {
-            throw new InvalidOperationException(
-                "The database was created by an older version of the server and lacks newer tables ("
-                + ex.Message + "). In development, stop the server and delete the database file "
-                + "(by default RestaurantServer/App_Data/restaurant.db); it is recreated on the next start. "
-                + "In production, use EF Core migrations.", ex);
+            problem = ex.Message;
         }
+        if (problem is not null)
+        {
+            throw new InvalidOperationException(
+                "The database was created by an older version of the server and lacks newer tables or columns ("
+                + problem + "). In development, stop the server and delete the database file "
+                + "(by default RestaurantServer/App_Data/restaurant.db); it is recreated on the next start. "
+                + "In production, use EF Core migrations.");
+        }
+    }
+
+    /// <summary>SQLite: the model's columns that an existing table lacks (tables changed by a
+    /// newer version cannot be added to, unlike new tables), or null.</summary>
+    private static string? MissingColumns(ServerDbContext db)
+    {
+        if (!db.Database.IsSqlite())
+        {
+            return null;
+        }
+        var connection = db.Database.GetDbConnection();
+        if (connection.State != System.Data.ConnectionState.Open)
+        {
+            connection.Open();
+        }
+        var missing = new List<string>();
+        foreach (var entity in db.Model.GetEntityTypes())
+        {
+            var table = entity.GetTableName();
+            if (table is null)
+            {
+                continue;
+            }
+            var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "SELECT name FROM pragma_table_info($table)";
+                var parameter = command.CreateParameter();
+                parameter.ParameterName = "$table";
+                parameter.Value = table;
+                command.Parameters.Add(parameter);
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    existing.Add(reader.GetString(0));
+                }
+            }
+            var store = Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier.Table(table, entity.GetSchema());
+            missing.AddRange(entity.GetProperties().Select(p => p.GetColumnName(store)).OfType<string>()
+                .Where(c => !existing.Contains(c)).Select(c => $"{table}.{c}"));
+        }
+        return missing.Count == 0 ? null : "missing " + string.Join(", ", missing.Distinct().Take(5));
     }
 
     /// <summary>The provider from configuration (Database:Provider). SQLite by default; for

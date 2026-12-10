@@ -8,15 +8,18 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace RestaurantServer.Tests;
 
 /// <summary>The server in process, with a fresh SQLite file and a test key.</summary>
-public sealed class ServerFactory : WebApplicationFactory<Program>
+public class ServerFactory : WebApplicationFactory<Program>
 {
     public const string Key = "test-key";
     public const string Pipeline = "restaurant-01";
     public const string AdminUser = "admin";
     public const string AdminPassword = "Admin-pass-123!";
 
-    public string DatabasePath { get; } =
+    public string DatabasePath { get; init; } =
         Path.Combine(Path.GetTempPath(), $"restaurant-server-test-{Guid.NewGuid():N}.db");
+
+    /// <summary>Leave the database file when disposed (a test reopens it).</summary>
+    public bool KeepDatabase { get; init; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -41,6 +44,10 @@ public sealed class ServerFactory : WebApplicationFactory<Program>
     {
         base.Dispose(disposing);
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        if (KeepDatabase)
+        {
+            return;
+        }
         foreach (var suffix in new[] { "", "-wal", "-shm" })
         {
             try { File.Delete(DatabasePath + suffix); } catch (IOException) { }

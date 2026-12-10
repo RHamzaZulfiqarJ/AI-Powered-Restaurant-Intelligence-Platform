@@ -11,12 +11,15 @@
 <header class="top">
   <h1>Restaurant monitor</h1>
   <span class="pill" id="connection" role="status">Connecting…</span>
+  <a class="nav" href="/analytics.html">Analytics</a>
   <span class="muted small" id="who"></span>
   <button type="button" id="users-button" class="hidden">Users</button>
   <button type="button" id="signout">Sign out</button>
 </header>
 
 <main>
+  <section class="alerts hidden" id="alerts" aria-label="Alerts"></section>
+
   <section class="summary" aria-label="Now">
     <div class="stat"><div class="label">People now</div><div class="value" id="s-people">–</div><div class="sub" id="s-people-sub"></div></div>
     <div class="stat"><div class="label">Capacity in use</div><div class="value" id="s-capacity">–</div><div class="meter" id="s-meter"><span id="s-meter-bar"></span></div></div>
@@ -84,6 +87,7 @@
 </main>
 
 <script src="/lib/signalr/signalr.min.js"></script>
+<script src="/js/common.js"></script>
 <script src="/js/dashboard.js"></script>
 </body>
 </html>

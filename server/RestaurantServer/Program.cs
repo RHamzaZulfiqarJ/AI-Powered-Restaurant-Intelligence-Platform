@@ -27,6 +27,9 @@ builder.Services.AddSignalR().AddJsonProtocol(o =>
     o.PayloadSerializerOptions.PropertyNamingPolicy = RestaurantServer.Contract.ContractJson.Options.PropertyNamingPolicy);
 builder.Services.AddHttpForwarder();
 builder.Services.AddOpenApi();
+builder.Services.Configure<AlertOptions>(builder.Configuration.GetSection("Alerts"));
+builder.Services.AddSingleton<AlertMonitor>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<AlertMonitor>());
 builder.Services.AddDbContext<ServerDbContext>(options =>
     Database.Configure(options, builder.Configuration, builder.Environment.ContentRootPath));
 
@@ -38,6 +41,10 @@ using (var scope = app.Services.CreateScope())
     // (dotnet ef migrations add ...) before the schema changes in production.
     var database = scope.ServiceProvider.GetRequiredService<ServerDbContext>();
     database.Database.EnsureCreated();
+    foreach (var table in Database.AddMissingTables(database))
+    {
+        app.Logger.LogInformation("Added table {Table} to the existing database", table);
+    }
     Database.CheckSchema(database);
     await Auth.BootstrapAsync(scope.ServiceProvider, app.Configuration, app.Logger);
 }
@@ -65,6 +72,8 @@ app.MapEvents();   // pipeline routes: the pipeline key, not a user login
 app.MapLink();
 app.MapAuth();     // Module 3.12: users, the public API, live updates, video
 app.MapPublicApi();
+app.MapAlerts();      // Module 3.14
+app.MapAnalytics();
 app.MapHub<LiveHub>(LiveHub.Path);
 app.MapVideo();
 if (app.Configuration.GetValue("Server:EnableDevApi", false))

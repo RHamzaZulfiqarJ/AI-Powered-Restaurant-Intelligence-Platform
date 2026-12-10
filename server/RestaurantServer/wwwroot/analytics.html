@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restaurant analytics</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<header class="top">
+  <h1>Restaurant analytics</h1>
+  <a class="nav" href="/">Live</a>
+  <span class="muted small" id="who"></span>
+  <button type="button" id="signout">Sign out</button>
+</header>
+
+<main>
+  <form class="filters" id="filters" aria-label="Filters">
+    <label>Period
+      <select id="f-range">
+        <option value="today">Today</option>
+        <option value="7" selected>Last 7 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="90">Last 90 days</option>
+      </select>
+    </label>
+    <label>Camera<select id="f-camera"><option value="">All cameras</option></select></label>
+    <span class="muted small" id="f-status" role="status"></span>
+  </form>
+
+  <section class="summary" aria-label="Figures">
+    <div class="stat"><div class="label">Meals</div><div class="value" id="a-sessions">–</div><div class="sub" id="a-sessions-sub"></div></div>
+    <div class="stat"><div class="label">Average stay</div><div class="value" id="a-average">–</div><div class="sub" id="a-median"></div></div>
+    <div class="stat"><div class="label">Table turnover</div><div class="value" id="a-turnover">–</div><div class="sub" id="a-turnover-sub"></div></div>
+    <div class="stat"><div class="label">Table use</div><div class="value" id="a-time">–</div><div class="sub" id="a-seats"></div></div>
+    <div class="stat"><div class="label">Cleaning wait</div><div class="value" id="a-cleaning">–</div><div class="sub" id="a-cleaning-sub"></div></div>
+  </section>
+
+  <section class="card">
+    <h2><span>Table use by day and hour</span><span class="muted small" id="heat-zone"></span></h2>
+    <div class="body">
+      <div class="heatmap" id="heatmap"></div>
+      <div class="legend heat-legend" id="heat-legend"></div>
+      <p class="muted small" id="heat-summary"></p>
+      <details>
+        <summary>Show as a table</summary>
+        <div class="scroll"><table class="data" id="heat-table"></table></div>
+      </details>
+    </div>
+  </section>
+
+  <div class="panels even">
+    <section class="card">
+      <h2><span>Stay by party size</span></h2>
+      <div class="body"><table class="data" id="by-party"></table></div>
+    </section>
+    <section class="card">
+      <h2><span>Party size and table size</span></h2>
+      <div class="body">
+        <dl class="facts" id="fit-facts"></dl>
+        <table class="data" id="fit-pairs"></table>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2><span>Alerts in this period</span></h2>
+    <div class="body"><div class="scroll"><table class="data" id="alert-history"></table></div></div>
+  </section>
+
+  <p class="muted small">How the figures are worked out: a meal is a table session that ended normally and lasted longer
+    than a short stop; turnover is meals per hour that a table was in view; table use is the share of that time a table
+    was taken; seat use compares guests with the seats at the table.</p>
+</main>
+
+<script src="/js/common.js"></script>
+<script src="/js/analytics.js"></script>
+</body>
+</html>

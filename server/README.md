@@ -52,6 +52,37 @@ How it gets its data:
 
 The files are plain HTML, CSS and JavaScript in `RestaurantServer/wwwroot/` (no build step).
 
+## Analytics and alerts (Module 3.14)
+
+**Analytics** at `http://localhost:5100/analytics.html` (link "Analytics" in the dashboard's header), from `GET /api/v1/analytics/summary?from=&to=&camera_id=&pipeline_id=` (signed in; your branches' cameras; the last 7 days by default, at most a year):
+
+| Figure | How it is worked out |
+|---|---|
+| Meals, average and median stay | Completed sessions that started in the period; short stops and abandoned sessions are counted but left out |
+| Stay by party size | The same, grouped by the largest party seen (1, 2, 3, 4, 5+) |
+| Table turnover | Meals per table-hour the camera saw (3600 s minus unobserved seconds, summed over tables and hours) |
+| Table use | In-use seconds ÷ seen seconds |
+| Seat use | Guest-seconds ÷ (seats × seen seconds); seats from the newest layout that has the table |
+| Cleaning wait | Delay of sessions that needed cleaning: average and 90th percentile |
+| Heatmap | Table use per weekday × hour in the camera's time zone |
+| Party size and table size | How often half the seats or more stayed empty; empty seats per meal; party/table pairs |
+
+**Alerts**, checked every 10 s from the live states and links, shown at the top of the dashboard as they happen (SignalR `alert`) and listed on the analytics page:
+
+| Alert | Raised when (section `Alerts` in appsettings.json) | Level |
+|---|---|---|
+| `link_lost` | Nothing from a pipeline for `LinkLostSeconds` (15) | critical |
+| `camera_offline` | A camera not connected for `CameraOfflineSeconds` (60) | critical |
+| `needs_cleaning` | A table waits for cleaning longer than `NeedsCleaningMinutes` (10) | warning |
+| `long_occupancy` | A session lasts longer than `LongOccupancyMinutes` (120) | warning |
+| `over_capacity` | More people than seats for `OverCapacityMinutes` (2) | warning |
+
+- An alert **clears itself** when its condition ends. While a pipeline's link is lost, its camera and table alerts stay as they were, because its last state is out of date, not resolved.
+- `GET /api/v1/alerts?active=true|false&limit=`: active alerts, or the history (newest first).
+- `POST /api/v1/alerts/{id}/acknowledge`: admins, and managers of the camera's branch. Acknowledging records who has seen the alert; the alert stays until its condition ends.
+
+**Existing database:** on start, tables added by a newer version (here `Alerts`) are created in the existing SQLite file, and its history is kept. A file whose existing tables lack newer columns stops the server with an instruction.
+
 ## What it does now (Module 3.11)
 
 | Route | What |
@@ -131,6 +162,7 @@ await hub.start();
 | `StateChanges` | Append-only | Table state changes |
 | `PartySizeChanges` | Append-only | Locked party-size changes |
 | `CameraHealth` | Append-only | Camera status every ~10 s |
+| `Alerts` | Server's own | Alerts raised, cleared and acknowledged (3.14) |
 
 - **Every row** carries `PipelineId`, `MessageId`, `CameraId` and `ReceivedAt`.
 - **Upsert rows** also carry `UpsertKey` and `Revision`.
@@ -150,19 +182,22 @@ await hub.start();
 | `Api/PublicApi.cs` | `/api/v1` routes and history filters |
 | `Api/Live.cs` | SignalR hub and the broadcaster (called when a live state arrives) |
 | `Api/Video.cs` | Video proxy (YARP forwarder) |
+| `Api/Alerts.cs` | Alert rules (`AlertMonitor`, a background service) and the alert routes |
+| `Api/Analytics.cs` | The analytics summary (`Analytics.Compute` is pure, for tests) |
+| `wwwroot/` | Dashboard, analytics page, sign-in; `js/common.js` shared by the pages |
 
 ## Testing
 
 ```powershell
 cd server
-dotnet test                                   # 41 tests: contract, storage, link, login, API, hub, video, pages
+dotnet test                                   # 61 tests: contract, storage, link, login, API, hub, video, pages, alerts, analytics
 cd ..
 # against the running server, with the Python tools (contract §13):
 $env:RAI_SERVER_KEY = "<the key>"
 & $py scripts/contract/check_contract.py --server http://localhost:5100 --pipeline-id restaurant-01
 & $py scripts/contract/simulate_pipeline.py --server http://localhost:5100 --pipeline-id restaurant-01 --speed 10
 # everything above, automatically (starts the server per test; needs the .NET SDK):
-& $py -m pytest -m integration tests/integration/test_aspnet_server.py tests/integration/test_dashboard.py
+& $py -m pytest -m integration tests/integration/test_aspnet_server.py tests/integration/test_dashboard.py tests/integration/test_alerts_analytics.py
 ```
 
 ## Extending it
