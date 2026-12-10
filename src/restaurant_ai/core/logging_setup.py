@@ -78,7 +78,8 @@ def setup_logging(
 
     # Third-party libraries are noisy at INFO; keep them at WARNING unless debugging.
     if settings.log_level.value != "DEBUG":
-        for noisy in ("ultralytics", "urllib3", "matplotlib", "PIL"):
+        # httpx logs every request at INFO: one line per bridge batch (Module 3.9)
+        for noisy in ("ultralytics", "urllib3", "matplotlib", "PIL", "httpx", "httpcore"):
             logging.getLogger(noisy).setLevel(logging.WARNING)
 
     logging.captureWarnings(True)
