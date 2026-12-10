@@ -6,6 +6,7 @@ The server side of the restaurant system. It receives and stores everything the 
 
 - **Module 3.11:** receiving and storing.
 - **Module 3.12:** logins, the public API, live updates to browsers, video behind the login.
+- **Module 3.13:** the dashboard at `http://localhost:5100/`.
 
 It passes all 14 contract checks and every simulator scenario. What is still to build is listed under [Extending it](#extending-it).
 
@@ -30,6 +31,26 @@ dotnet run --project RestaurantServer          # http://localhost:5100
 - **More pipelines:** add one key per pipeline id (`Pipelines:<id>:Key`).
 - **The first admin:** created on the first start from `Bootstrap:AdminUser` / `Bootstrap:AdminPassword`, while there is no user yet. Other users are created by an admin (`POST /api/v1/users`).
 - **Upgrading from 3.11:** delete the old development database `RestaurantServer/Data/restaurant.db` (and its `-shm` / `-wal` files) once; the server now keeps it in `RestaurantServer/App_Data/`, and stops with this instruction if it finds an outdated file. It is recreated with the login tables. History the pipeline had already delivered to it is not sent again (the pipeline forgets what a server confirmed); only new events arrive. That is fine for a development database.
+
+## The dashboard (Module 3.13)
+
+Open `http://localhost:5100/` and sign in. The page shows:
+
+| Part | What |
+|---|---|
+| Summary | People now, % of capacity, tables in use and free, guests seated, pipelines connected |
+| Camera view | The live video (faces blurred) and a **table map** drawn over the camera picture, coloured by state |
+| Table cards | Each table's state with colour, icon and word, time in that state, session time and party / capacity; the timers tick every second |
+| Camera health | Pipeline and camera connection, processing rate, delay, age of the last live state |
+| Today | Sessions, average and longest stay, table use per hour (chart), the latest state changes |
+| Users | Admins only: list, add, remove users |
+
+How it gets its data:
+- **Live updates:** the page receives them through SignalR as they happen. While that connection is down it asks every 5 s, and it reconnects by itself.
+- **Self-contained:** the page loads nothing from the internet. The SignalR client is a local file, `wwwroot/lib/signalr/`, with its version and checksum.
+- **Strict policy:** only this server's scripts, styles and connections are allowed.
+
+The files are plain HTML, CSS and JavaScript in `RestaurantServer/wwwroot/` (no build step).
 
 ## What it does now (Module 3.11)
 
@@ -134,14 +155,14 @@ await hub.start();
 
 ```powershell
 cd server
-dotnet test                                   # 37 tests: contract, storage, link, login, API, hub, video
+dotnet test                                   # 41 tests: contract, storage, link, login, API, hub, video, pages
 cd ..
 # against the running server, with the Python tools (contract §13):
 $env:RAI_SERVER_KEY = "<the key>"
 & $py scripts/contract/check_contract.py --server http://localhost:5100 --pipeline-id restaurant-01
 & $py scripts/contract/simulate_pipeline.py --server http://localhost:5100 --pipeline-id restaurant-01 --speed 10
 # everything above, automatically (starts the server per test; needs the .NET SDK):
-& $py -m pytest -m integration tests/integration/test_aspnet_server.py
+& $py -m pytest -m integration tests/integration/test_aspnet_server.py tests/integration/test_dashboard.py
 ```
 
 ## Extending it
@@ -151,7 +172,7 @@ What modules 3.12–3.15 add:
 | Module | What to build |
 |---|---|
 | **3.12** | Done: login, roles, branches, public API, SignalR, video |
-| **3.13** | The dashboard |
+| **3.13** | Done: the dashboard |
 | **3.14** | Analytics and alerts from the stored tables (alert when a pipeline's link is lost: no live message for 15 s) |
 | **3.15** | The layout editor: it sends `set_layout_override` (see the dev route) |
 

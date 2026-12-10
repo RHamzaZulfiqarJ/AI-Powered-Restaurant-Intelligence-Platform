@@ -39,6 +39,23 @@ public static partial class PublicApi
             return camera is null ? problem! : Json(Describe(camera, links));
         });
 
+        api.MapGet("/cameras/{cameraId}/health", async (string cameraId, string? pipeline_id, int? limit,
+            ClaimsPrincipal user, CameraDirectory cameras, ServerDbContext db, CancellationToken ct) =>
+        {
+            var (camera, problem) = await ResolveCameraAsync(cameras, user, cameraId, pipeline_id);
+            if (camera is null)
+            {
+                return problem!;
+            }
+            var rows = await db.CameraHealth.AsNoTracking()
+                .Where(x => x.PipelineId == camera.PipelineId && x.CameraId == camera.CameraId)
+                .OrderByDescending(x => x.At).ThenByDescending(x => x.Id)
+                .Take(Math.Clamp(limit ?? 30, 1, 500))
+                .Select(x => new { x.At, x.Status, x.Fps, x.LatencyMs })
+                .ToListAsync(ct);
+            return Json(rows); // newest first: the camera's status, processing rate and delay
+        });
+
         api.MapGet("/live", async (string? camera_id, ClaimsPrincipal user, CameraDirectory cameras, LinkRegistry links) =>
         {
             var result = new JsonArray();
@@ -307,10 +324,12 @@ public static partial class PublicApi
                 });
             }
         }
+        var reference = doc.RootElement.TryGetProperty("reference", out var r) ? JsonNode.Parse(r.GetRawText()) : null;
         return new JsonObject
         {
             ["pipeline_id"] = cam.PipelineId, ["camera_id"] = cam.CameraId, ["layout_hash"] = layout.LayoutHash,
-            ["source"] = layout.Source, ["created_at"] = layout.CreatedAt, ["tables"] = tables,
+            ["source"] = layout.Source, ["created_at"] = layout.CreatedAt, ["reference"] = reference,
+            ["tables"] = tables,
         };
     }
 

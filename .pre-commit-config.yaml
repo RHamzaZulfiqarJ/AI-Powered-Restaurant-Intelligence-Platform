@@ -1,4 +1,6 @@
 # Install once per clone:  pre-commit install
+# Vendored third-party files are kept byte for byte (their checksums are recorded).
+exclude: ^server/RestaurantServer/wwwroot/lib/
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Restaurant monitor</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main>
+  <form class="login" id="login" novalidate>
+    <h1>Restaurant monitor</h1>
+    <label>User name
+      <input name="user_name" id="user_name" autocomplete="username" required autofocus>
+    </label>
+    <label>Password
+      <input name="password" id="password" type="password" autocomplete="current-password" required>
+    </label>
+    <p class="alert" id="error" role="alert"></p>
+    <button class="primary" type="submit" id="submit">Sign in</button>
+  </form>
+</main>
+<script src="/js/login.js"></script>
+</body>
+</html>

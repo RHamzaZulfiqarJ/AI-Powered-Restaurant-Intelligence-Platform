@@ -273,6 +273,35 @@ public class ApiTests : IClassFixture<ServerFactory>
         Assert.Contains("401", error.Message);
     }
 
+    // ------------------------------------------------------------------ dashboard (3.13)
+
+    [Fact]
+    public async Task Dashboard_pages_are_served_with_a_strict_policy()
+    {
+        var client = _server.CreateClient();
+        foreach (var path in new[] { "/", "/login.html", "/js/dashboard.js", "/css/app.css", "/lib/signalr/signalr.min.js" })
+        {
+            var response = await client.GetAsync(path);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var csp = string.Join(";", response.Headers.GetValues("Content-Security-Policy"));
+            Assert.Contains("default-src 'self'", csp);
+            Assert.Contains("frame-ancestors 'none'", csp);
+        }
+        Assert.Contains("Restaurant monitor", await client.GetStringAsync("/"));
+    }
+
+    [Fact]
+    public async Task Camera_health_newest_first()
+    {
+        var camera = await AddCamera("branch-health");
+        var admin = await SignIn();
+        var rows = JsonNode.Parse(await admin.GetStringAsync($"/api/v1/cameras/{camera}/health"))!.AsArray();
+        var latest = Assert.Single(rows)!;
+        Assert.Equal("connected", (string)latest["status"]!);
+        Assert.Equal(3.0, (double)latest["fps"]!);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/api/v1/cameras/nope/health")).StatusCode);
+    }
+
     // ------------------------------------------------------------------ video
 
     [Fact]

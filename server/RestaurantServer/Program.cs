@@ -42,6 +42,22 @@ using (var scope = app.Services.CreateScope())
     await Auth.BootstrapAsync(scope.ServiceProvider, app.Configuration, app.Logger);
 }
 
+app.Use(async (context, next) =>
+{
+    // the dashboard loads nothing from elsewhere: scripts, styles, pictures and
+    // connections from this server only; never shown inside another site's frame
+    var headers = context.Response.Headers;
+    headers.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data:; connect-src 'self'; "
+        + "style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+    headers.XContentTypeOptions = "nosniff";
+    headers["Referrer-Policy"] = "no-referrer";
+    await next();
+});
+app.UseDefaultFiles(); // "/" serves the dashboard (Module 3.13)
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = c => c.Context.Response.Headers.CacheControl = "no-cache",
+});
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15) });
 app.UseAuthentication();
 app.UseAuthorization();
@@ -56,9 +72,6 @@ if (app.Configuration.GetValue("Server:EnableDevApi", false))
     app.MapDevApi();
     app.MapOpenApi(); // /openapi/v1.json
 }
-app.MapGet("/", () => Results.Text(
-    "Restaurant server: pipeline contract v1 at /pipeline/v1/events and /pipeline/v1/link"));
-
 await app.RunAsync();
 
 /// <summary>Visible to the integration tests (WebApplicationFactory).</summary>

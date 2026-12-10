@@ -868,7 +868,7 @@ Each module ends with a **module test report** (Section 15.3) and a progress upd
 | Acceptance | Values match the pipeline; no anonymous access |
 | Deliverables | User's project; module report |
 
-#### Module 3.13 — Dashboard *(user; former 3.7)*
+#### Module 3.13 — Dashboard *(former 3.7; built here at the user's request, 2026-12-10)*
 | Field | Detail |
 |---|---|
 | Objective | Clean, responsive monitoring UI |
@@ -1155,7 +1155,8 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 3.10 Command channel | **Completed** (approved 2026-12-09; all contract commands on the running cameras; layout from the server reaches the live output end to end; live check optional) — [report](../reports/module_reports/3.10_command_channel.md) |
 | 3.11 ASP.NET Core ingest & storage (`server/`) | **Completed** (approved 2026-12-10; .NET 10, EF Core + SQLite; passes all 14 contract checks and every simulator scenario with an exact database match; real pipeline → server with a layout command) — [report](../reports/module_reports/3.11_server_ingest.md) |
 | 3.12 Public API, login, live hub, video (`server/`) | **Completed** (approved 2026-12-10; cookie login, roles and branches; `/api/v1`; SignalR `/hubs/live`; video behind the login; real pipeline end to end) — [report](../reports/module_reports/3.12_public_api.md) |
-| 3.13 – 3.15 Dashboard, analytics & alerts, editor | Pending |
+| 3.13 Dashboard (`server/RestaurantServer/wwwroot`) | **Completed** (approved 2026-12-10; sign-in, live summary, video, table map, table cards with timers, health, today's history, users; tested in headless Edge at 3 widths; your phone-camera check pending) — [report](../reports/module_reports/3.13_dashboard.md) |
+| 3.14 – 3.15 Analytics & alerts, editor | Pending |
 | 3.16 System integration & demo | Pending |
 | Phase 4 items | Future |
 

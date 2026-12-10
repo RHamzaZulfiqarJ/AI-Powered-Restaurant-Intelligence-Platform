@@ -78,3 +78,6 @@ server/**/obj/
 server/.vs/
 server/**/App_Data/
 server/**/TestResults/
+
+# --- Dashboard screenshots (Module 3.13): local only -------------------------
+reports/screenshots/
