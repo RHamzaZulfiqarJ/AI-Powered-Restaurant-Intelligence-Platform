@@ -9,6 +9,9 @@
 // | long_occupancy   | a session lasts longer than LongOccupancyMinutes (120)            |
 // | over_capacity    | more people than seats for OverCapacityMinutes (2)                |
 //
+// Each alert can be switched off, and every value changed, on the Settings page (3.15);
+// changes apply at the next check without a restart.
+//
 // An alert clears itself when its condition ends. While a pipeline's link is lost its
 // camera and table alerts are kept as they are (its live state is stale). Each change is
 // stored (table Alerts) and pushed to the browsers of the branch ("alert" on /hubs/live).
@@ -29,10 +32,15 @@ public sealed class AlertOptions
 {
     public bool Enabled { get; set; } = true;
     public double CheckIntervalSeconds { get; set; } = 10;
+    public bool LinkLostEnabled { get; set; } = true;
     public double LinkLostSeconds { get; set; } = 15;
+    public bool CameraOfflineEnabled { get; set; } = true;
     public double CameraOfflineSeconds { get; set; } = 60;
+    public bool NeedsCleaningEnabled { get; set; } = true;
     public double NeedsCleaningMinutes { get; set; } = 10;
+    public bool LongOccupancyEnabled { get; set; } = true;
     public double LongOccupancyMinutes { get; set; } = 120;
+    public bool OverCapacityEnabled { get; set; } = true;
     public double OverCapacityMinutes { get; set; } = 2;
 }
 
@@ -41,23 +49,19 @@ public sealed record AlertCondition(
 
 public sealed class AlertMonitor(
     IServiceScopeFactory scopes, LinkRegistry links, PipelineKeys keys, CameraDirectory cameras,
-    IHubContext<LiveHub> hub, Microsoft.Extensions.Options.IOptions<AlertOptions> options, TimeProvider clock,
+    IHubContext<LiveHub> hub, AlertSettings settings, TimeProvider clock,
     ILogger<AlertMonitor> log) : BackgroundService
 {
-    private readonly AlertOptions _o = options.Value;
     private readonly Dictionary<string, DateTimeOffset> _since = []; // durational conditions
     private readonly DateTimeOffset _started = clock.GetUtcNow();
     private readonly SemaphoreSlim _evaluating = new(1, 1);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!_o.Enabled)
+        while (!stoppingToken.IsCancellationRequested)
         {
-            return;
-        }
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(_o.CheckIntervalSeconds), clock);
-        while (await timer.WaitForNextTickAsync(stoppingToken))
-        {
+            // read each time: the interval can be changed on the Settings page
+            await Task.Delay(TimeSpan.FromSeconds(Math.Max(0.1, settings.Current.CheckIntervalSeconds)), clock, stoppingToken);
             try
             {
                 await EvaluateAsync(stoppingToken);
@@ -124,6 +128,12 @@ public sealed class AlertMonitor(
         var conditions = new List<AlertCondition>();
         var frozen = new HashSet<string>();
         var seen = new HashSet<string>();
+        var o = settings.Current;
+        if (!o.Enabled)
+        {
+            _since.Clear();
+            return (conditions, frozen); // all off: every active alert clears
+        }
         var known = (await cameras.AllAsync(ct)).Select(c => c.PipelineId).ToHashSet();
         foreach (var pipeline in keys.PipelineIds)
         {
@@ -133,7 +143,7 @@ public sealed class AlertMonitor(
                 continue; // never seen: nothing to lose
             }
             var age = live is null ? double.PositiveInfinity : (now - live.ReceivedAt).TotalSeconds;
-            if (!links.IsLinked(pipeline) || age > _o.LinkLostSeconds)
+            if (!links.IsLinked(pipeline) || age > o.LinkLostSeconds)
             {
                 // down: its live state is stale (alerts kept as they are). Raised only once nothing
                 // has arrived for LinkLostSeconds, so a brief reconnect is not an alert.
@@ -141,7 +151,7 @@ public sealed class AlertMonitor(
                 // nothing since the server started: pipelines get LinkLostSeconds to connect
                 var down = Lasted($"link_lost|{pipeline}", now, 0, seen) ?? 0;
                 var silent = live is null ? (now - _started).TotalSeconds : Math.Max(down, age);
-                if (silent >= _o.LinkLostSeconds)
+                if (o.LinkLostEnabled && silent >= o.LinkLostSeconds)
                 {
                     var since = live is null ? "since the server started" : $"for {Minutes(silent)}";
                     conditions.Add(new($"link_lost|{pipeline}", "link_lost", "critical", pipeline, null, null,
@@ -153,15 +163,15 @@ public sealed class AlertMonitor(
             {
                 var cameraId = camera.TryGetProperty("camera_id", out var id) ? id.GetString() ?? "" : "";
                 var status = Text(camera, "camera_status");
-                if (status is not null && status != "connected" && status != "starting"
-                    && Lasted($"camera_offline|{pipeline}|{cameraId}", now, _o.CameraOfflineSeconds, seen) is { } offline)
+                if (o.CameraOfflineEnabled && status is not null && status != "connected" && status != "starting"
+                    && Lasted($"camera_offline|{pipeline}|{cameraId}", now, o.CameraOfflineSeconds, seen) is { } offline)
                 {
                     conditions.Add(new($"camera_offline|{pipeline}|{cameraId}", "camera_offline", "critical", pipeline,
                         cameraId, null, $"Camera {cameraId}: {status} for {Minutes(offline)}"));
                 }
-                if (camera.TryGetProperty("capacity", out var cap) && cap.ValueKind == JsonValueKind.Object
+                if (o.OverCapacityEnabled && camera.TryGetProperty("capacity", out var cap) && cap.ValueKind == JsonValueKind.Object
                     && Text(cap, "status") == "over_capacity"
-                    && Lasted($"over_capacity|{pipeline}|{cameraId}", now, _o.OverCapacityMinutes * 60, seen) is { } over)
+                    && Lasted($"over_capacity|{pipeline}|{cameraId}", now, o.OverCapacityMinutes * 60, seen) is { } over)
                 {
                     conditions.Add(new($"over_capacity|{pipeline}|{cameraId}", "over_capacity", "warning", pipeline,
                         cameraId, null, $"Camera {cameraId}: more people than seats for {Minutes(over)}"));
@@ -178,15 +188,15 @@ public sealed class AlertMonitor(
                     var state = Text(table, "state");
                     var stateSeconds = table.TryGetProperty("state_seconds", out var s) && s.ValueKind == JsonValueKind.Number
                         ? s.GetDouble() + age : 0;
-                    if (state == "needs_cleaning" && stateSeconds >= _o.NeedsCleaningMinutes * 60)
+                    if (o.NeedsCleaningEnabled && state == "needs_cleaning" && stateSeconds >= o.NeedsCleaningMinutes * 60)
                     {
                         conditions.Add(new($"needs_cleaning|{pipeline}|{cameraId}|{tableId}", "needs_cleaning", "warning",
                             pipeline, cameraId, tableId, $"Table {tableId} has waited {Minutes(stateSeconds)} for cleaning"));
                     }
-                    if (state is "occupied" or "away" && frame is not null
+                    if (o.LongOccupancyEnabled && state is "occupied" or "away" && frame is not null
                         && Text(table, "session_start") is { } start
                         && (frame.Value - DateTimeOffset.Parse(start)).TotalSeconds + age is var session
-                        && session >= _o.LongOccupancyMinutes * 60)
+                        && session >= o.LongOccupancyMinutes * 60)
                     {
                         conditions.Add(new($"long_occupancy|{pipeline}|{cameraId}|{tableId}", "long_occupancy", "warning",
                             pipeline, cameraId, tableId, $"Table {tableId} occupied for {Minutes(session)}"));

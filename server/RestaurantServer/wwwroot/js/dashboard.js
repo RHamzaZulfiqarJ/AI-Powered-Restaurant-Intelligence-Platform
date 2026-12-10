@@ -53,11 +53,7 @@ function elapsed(entry) {
 async function start() {
   S.me = await api("/api/v1/auth/me");
   $("who").textContent = `${S.me.user_name} · ${S.me.roles.join(", ")}`;
-  if (S.me.roles.includes("admin")) $("users-button").classList.remove("hidden");
   $("signout").addEventListener("click", signOut);
-  $("users-button").addEventListener("click", openUsers);
-  $("users-close").addEventListener("click", () => $("users").classList.add("hidden"));
-  $("user-form").addEventListener("submit", addUser);
   renderLegend();
 
   await loadCameras();
@@ -486,49 +482,6 @@ function renderAlerts() {
     }
     return item;
   }));
-}
-
-// ------------------------------------------------------------------ users (admin)
-
-async function openUsers() {
-  $("users").classList.remove("hidden");
-  $("users").scrollIntoView({ behavior: "smooth" });
-  await loadUsers();
-}
-
-async function loadUsers() {
-  const users = await api("/api/v1/users");
-  const body = $("users-list");
-  body.replaceChildren();
-  for (const u of users) {
-    const remove = el("button", { type: "button", text: "Remove" });
-    remove.disabled = u.user_name === S.me.user_name;
-    remove.addEventListener("click", async () => {
-      if (!confirm(`Remove ${u.user_name}?`)) return;
-      try { await api(`/api/v1/users/${encodeURIComponent(u.user_name)}`, { method: "DELETE" }); await loadUsers(); }
-      catch (e) { $("users-error").textContent = e.message; }
-    });
-    body.append(el("tr", {},
-      el("td", { text: u.user_name }), el("td", { text: u.roles.join(", ") }),
-      el("td", { text: u.branches.join(", ") || "–" }), el("td", {}, remove)));
-  }
-}
-
-async function addUser(event) {
-  event.preventDefault();
-  $("users-error").textContent = "";
-  const branches = $("u-branches").value.split(",").map((b) => b.trim()).filter(Boolean);
-  try {
-    await api("/api/v1/users", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_name: $("u-name").value.trim(), password: $("u-password").value, role: $("u-role").value, branches }),
-    });
-    $("user-form").reset();
-    await loadUsers();
-  } catch (e) {
-    $("users-error").textContent = e.message;
-  }
 }
 
 start().catch((e) => {

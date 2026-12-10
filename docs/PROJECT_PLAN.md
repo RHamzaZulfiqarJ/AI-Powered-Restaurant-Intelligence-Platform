@@ -894,7 +894,7 @@ Each module ends with a **module test report** (Section 15.3) and a progress upd
 | Acceptance | KPIs match hand-calculated values |
 | Deliverables | User's project; module report |
 
-#### Module 3.15 — Layout Editor *(user UI + Python commands; former 3.9)*
+#### Module 3.15 — Layout Editor *(former 3.9; built here at the user's request, with a Settings page, 2026-12-10)*
 | Field | Detail |
 |---|---|
 | Objective | Correct or override the automatic layout of 3.5 in the browser (I-17) |
@@ -1157,7 +1157,7 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 3.12 Public API, login, live hub, video (`server/`) | **Completed** (approved 2026-12-10; cookie login, roles and branches; `/api/v1`; SignalR `/hubs/live`; video behind the login; real pipeline end to end) — [report](../reports/module_reports/3.12_public_api.md) |
 | 3.13 Dashboard (`server/RestaurantServer/wwwroot`) | **Completed** (approved 2026-12-10; sign-in, live summary, video, table map, table cards with timers, health, today's history, users; tested in headless Edge at 3 widths; live with your phone camera 2026-12-10, the whole chain 3.7–3.13 working) — [report](../reports/module_reports/3.13_dashboard.md) |
 | 3.14 Analytics & alerts (`Api/Analytics.cs`, `Api/Alerts.cs`, `analytics.html`) | **Completed** (approved 2026-12-10; KPIs match hand-calculated values; alerts raised and cleared, including a real outage end to end; existing database kept) — [report](../reports/module_reports/3.14_analytics_alerts.md) |
-| 3.15 Layout editor | Pending |
+| 3.15 Layout editor and Settings (`editor.html`, `settings.html`, `Api/Layouts.cs`, `Api/Settings.cs`) | **Completed** (approved 2026-12-10; a table moved through the server changes the live output of the real pipeline; invalid layouts refused with a reason; alert settings changed in the browser) — [report](../reports/module_reports/3.15_layout_editor_settings.md) |
 | 3.16 System integration & demo | Pending |
 | Phase 4 items | Future |
 

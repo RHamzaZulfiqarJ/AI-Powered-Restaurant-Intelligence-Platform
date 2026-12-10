@@ -142,6 +142,30 @@ public sealed class CameraHealthRecord : StoredMessage
 }
 
 /// <summary>An alert (Module 3.14): raised when a condition starts, cleared when it ends.</summary>
+/// <summary>A command sent to a pipeline from the server (Module 3.15): who, what, the outcome.</summary>
+public sealed class CommandLogRecord
+{
+    public long Id { get; set; }
+    public string PipelineId { get; set; } = "";
+    public string CameraId { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string? UserName { get; set; }
+    public DateTimeOffset At { get; set; }
+    public string Status { get; set; } = ""; // done, refused, timeout, link_closed, not_connected
+    public string? Code { get; set; }
+    public string? Message { get; set; }
+    public string? LayoutHash { get; set; }
+}
+
+/// <summary>A setting changed in the browser (Module 3.15): only values that differ from appsettings.json.</summary>
+public sealed class SettingRecord
+{
+    public string Key { get; set; } = "";
+    public string ValueJson { get; set; } = "{}";
+    public DateTimeOffset UpdatedAt { get; set; }
+    public string? UpdatedBy { get; set; }
+}
+
 public sealed class AlertRecord
 {
     public long Id { get; set; }
@@ -170,6 +194,8 @@ public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
     public DbSet<PartySizeChangeRecord> PartySizeChanges => Set<PartySizeChangeRecord>();
     public DbSet<CameraHealthRecord> CameraHealth => Set<CameraHealthRecord>();
     public DbSet<AlertRecord> Alerts => Set<AlertRecord>();
+    public DbSet<CommandLogRecord> CommandLog => Set<CommandLogRecord>();
+    public DbSet<SettingRecord> Settings => Set<SettingRecord>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder conventions)
     {
@@ -198,6 +224,9 @@ public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
         model.Entity<HourlyMetricRecord>().HasIndex(x => x.Hour);
         model.Entity<LayoutVersionRecord>().HasIndex(x => new { x.PipelineId, x.CameraId, x.CreatedAt });
         model.Entity<AlertRecord>().ToTable("Alerts");
+        model.Entity<CommandLogRecord>().ToTable("CommandLog");
+        model.Entity<CommandLogRecord>().HasIndex(x => new { x.PipelineId, x.CameraId, x.At });
+        model.Entity<SettingRecord>().ToTable("Settings").HasKey(x => x.Key);
         model.Entity<AlertRecord>().HasIndex(x => new { x.ConditionKey, x.ClearedAt });
         model.Entity<AlertRecord>().HasIndex(x => x.RaisedAt);
     }

@@ -28,6 +28,7 @@ builder.Services.AddSignalR().AddJsonProtocol(o =>
 builder.Services.AddHttpForwarder();
 builder.Services.AddOpenApi();
 builder.Services.Configure<AlertOptions>(builder.Configuration.GetSection("Alerts"));
+builder.Services.AddSingleton<AlertSettings>(); // Module 3.15: changed on the Settings page
 builder.Services.AddSingleton<AlertMonitor>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<AlertMonitor>());
 builder.Services.AddDbContext<ServerDbContext>(options =>
@@ -46,6 +47,7 @@ using (var scope = app.Services.CreateScope())
         app.Logger.LogInformation("Added table {Table} to the existing database", table);
     }
     Database.CheckSchema(database);
+    app.Services.GetRequiredService<AlertSettings>().Load(database);
     await Auth.BootstrapAsync(scope.ServiceProvider, app.Configuration, app.Logger);
 }
 
@@ -74,6 +76,8 @@ app.MapAuth();     // Module 3.12: users, the public API, live updates, video
 app.MapPublicApi();
 app.MapAlerts();      // Module 3.14
 app.MapAnalytics();
+app.MapLayouts();     // Module 3.15
+app.MapSettings();
 app.MapHub<LiveHub>(LiveHub.Path);
 app.MapVideo();
 if (app.Configuration.GetValue("Server:EnableDevApi", false))

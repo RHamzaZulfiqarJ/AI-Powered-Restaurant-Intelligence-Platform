@@ -10,10 +10,14 @@
 <body>
 <header class="top">
   <h1>Restaurant monitor</h1>
+  <nav class="pages" aria-label="Pages">
+    <a href="/" aria-current="page">Live</a>
+    <a href="/analytics.html">Analytics</a>
+    <a href="/editor.html">Layout</a>
+    <a href="/settings.html">Settings</a>
+  </nav>
   <span class="pill" id="connection" role="status">Connecting…</span>
-  <a class="nav" href="/analytics.html">Analytics</a>
   <span class="muted small" id="who"></span>
-  <button type="button" id="users-button" class="hidden">Users</button>
   <button type="button" id="signout">Sign out</button>
 </header>
 
@@ -70,20 +74,6 @@
     </section>
   </div>
 
-  <section class="card hidden" id="users" aria-label="Users">
-    <h2><span>Users</span><button type="button" id="users-close">Close</button></h2>
-    <div class="body">
-      <table class="users"><thead><tr><th>User</th><th>Role</th><th>Branches</th><th></th></tr></thead><tbody id="users-list"></tbody></table>
-      <form class="inline" id="user-form">
-        <label>User name<input id="u-name" required autocomplete="off"></label>
-        <label>Password (10+, upper, lower, digit, symbol)<input id="u-password" type="password" required autocomplete="new-password"></label>
-        <label>Role<select id="u-role"><option>viewer</option><option>manager</option><option>admin</option></select></label>
-        <label>Branches (comma-separated, * for all)<input id="u-branches" autocomplete="off"></label>
-        <button class="primary" type="submit">Add user</button>
-      </form>
-      <p class="alert" id="users-error" role="alert"></p>
-    </div>
-  </section>
 </main>
 
 <script src="/lib/signalr/signalr.min.js"></script>

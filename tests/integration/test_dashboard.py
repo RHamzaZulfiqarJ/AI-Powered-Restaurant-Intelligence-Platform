@@ -217,9 +217,6 @@ def test_dashboard_signs_in_fills_and_follows_live_updates(built: Path, tmp_path
                     ".map(id => document.getElementById(id).textContent)"
                 )
                 assert all(v and v != NO_VALUE for v in summary), summary
-                assert browser.js(
-                    "!document.getElementById('users-button').classList.contains('hidden')"
-                )
 
                 # live updates arrive: the table cards change while the recording plays
                 def cards() -> str:
@@ -269,11 +266,6 @@ def test_dashboard_signs_in_fills_and_follows_live_updates(built: Path, tmp_path
                     features=[{"name": "prefers-color-scheme", "value": "light"}],
                 )
                 browser.screenshot(SHOTS / "dashboard-desktop-light.png", *WIDTHS["desktop"])
-
-                # the users panel (admin)
-                browser.js("document.getElementById('users-button').click()")
-                browser.wait("document.querySelectorAll('#users-list tr').length >= 1")
-                browser.screenshot(SHOTS / "users-desktop.png", *WIDTHS["desktop"])
                 assert browser.errors == [], browser.errors
         finally:
             stop.set()

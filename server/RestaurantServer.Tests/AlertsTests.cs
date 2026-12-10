@@ -21,7 +21,7 @@ public sealed class ManualClock(DateTimeOffset start) : TimeProvider
     public void Advance(TimeSpan by) => Now += by;
 }
 
-/// <summary>The server with the alert timer off and a hand-moved clock: each check is run by the test.</summary>
+/// <summary>The server with a hand-moved clock; the timer never fires during a test, each check is run by the test.</summary>
 public sealed class AlertFactory : ServerFactory
 {
     public ManualClock Clock { get; } = new(new DateTimeOffset(2026, 12, 9, 13, 15, 0, TimeSpan.Zero));
@@ -29,7 +29,7 @@ public sealed class AlertFactory : ServerFactory
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
-        builder.UseSetting("Alerts:Enabled", "false");
+        builder.UseSetting("Alerts:CheckIntervalSeconds", "86400"); // checks only when the test runs one
         builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
     }
 

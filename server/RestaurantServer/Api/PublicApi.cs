@@ -96,15 +96,13 @@ public static partial class PublicApi
         });
 
         api.MapGet("/tables", async (string? camera_id, ClaimsPrincipal user, CameraDirectory cameras, ServerDbContext db,
-            CancellationToken ct) =>
+            LinkRegistry links, CancellationToken ct) =>
         {
             var output = new JsonArray();
             foreach (var cam in (await cameras.AllAsync(ct)).Where(c => Access.CanSee(user, c)
                          && (camera_id is null || c.CameraId == camera_id)))
             {
-                var layout = await db.LayoutVersions.AsNoTracking()
-                    .Where(x => x.PipelineId == cam.PipelineId && x.CameraId == cam.CameraId)
-                    .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).FirstOrDefaultAsync(ct);
+                var layout = await Layouts.CurrentAsync(db, links, cam, ct); // the one in use (3.15)
                 if (layout is not null)
                 {
                     output.Add(DescribeLayout(cam, layout));
@@ -219,7 +217,8 @@ public static partial class PublicApi
         }).RequireAuthorization(Auth.Operators);
 
         api.MapPost("/cameras/{cameraId}/commands", async (string cameraId, string? pipeline_id, CameraCommandRequest request,
-            ClaimsPrincipal user, CameraDirectory cameras, LinkRegistry links, ILoggerFactory logs, CancellationToken ct) =>
+            ClaimsPrincipal user, CameraDirectory cameras, LinkRegistry links, ILoggerFactory logs, ServerDbContext db,
+            TimeProvider clock, CancellationToken ct) =>
         {
             var (camera, problem) = await ResolveCameraAsync(cameras, user, cameraId, pipeline_id);
             if (camera is null)
@@ -242,22 +241,45 @@ public static partial class PublicApi
             };
             logs.CreateLogger("RestaurantServer.Commands").LogInformation(
                 "{User} sends {Command} to {Pipeline}/{Camera}", user.Identity?.Name, request.Name, camera.PipelineId, camera.CameraId);
+            // every command is recorded: who changed a layout, and with what result (Module 3.15)
+            var entry = new CommandLogRecord
+            {
+                PipelineId = camera.PipelineId, CameraId = camera.CameraId, Name = request.Name,
+                UserName = user.Identity?.Name, At = clock.GetUtcNow(),
+            };
+            IResult answer;
             try
             {
-                return Json(await links.SendCommandAsync(camera.PipelineId, command, TimeSpan.FromSeconds(60), ct));
+                var result = await links.SendCommandAsync(camera.PipelineId, command, TimeSpan.FromSeconds(60), ct);
+                (entry.Status, entry.Code, entry.Message) = (result.Status, result.Code, result.Message);
+                if (result.Result is { ValueKind: JsonValueKind.Object } r && r.TryGetProperty("layout_hash", out var h)
+                    && h.ValueKind == JsonValueKind.String)
+                {
+                    entry.LayoutHash = h.GetString();
+                }
+                answer = Json(result);
             }
             catch (TimeoutException)
             {
-                return EventsEndpoint.Error(504, "timeout", "The pipeline did not answer within 60 s");
+                (entry.Status, entry.Message) = ("timeout", "The pipeline did not answer within 60 s");
+                answer = EventsEndpoint.Error(504, "timeout", entry.Message);
             }
             catch (LinkClosedException ex)
             {
-                return EventsEndpoint.Error(409, "link_closed", ex.Message);
+                (entry.Status, entry.Message) = ("link_closed", ex.Message);
+                answer = EventsEndpoint.Error(409, "link_closed", ex.Message);
             }
             catch (InvalidOperationException ex)
             {
-                return EventsEndpoint.Error(409, "pipeline_not_connected", ex.Message);
+                (entry.Status, entry.Message) = ("not_connected", ex.Message);
+                answer = EventsEndpoint.Error(409, "pipeline_not_connected", ex.Message);
             }
+            if (request.Name != "reference_picture") // pictures are not changes
+            {
+                db.CommandLog.Add(entry);
+                await db.SaveChangesAsync(CancellationToken.None);
+            }
+            return answer;
         });
     }
 

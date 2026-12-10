@@ -43,7 +43,6 @@ Open `http://localhost:5100/` and sign in. The page shows:
 | Table cards | Each table's state with colour, icon and word, time in that state, session time and party / capacity; the timers tick every second |
 | Camera health | Pipeline and camera connection, processing rate, delay, age of the last live state |
 | Today | Sessions, average and longest stay, table use per hour (chart), the latest state changes |
-| Users | Admins only: list, add, remove users |
 
 How it gets its data:
 - **Live updates:** the page receives them through SignalR as they happen. While that connection is down it asks every 5 s, and it reconnects by itself.
@@ -81,7 +80,40 @@ The files are plain HTML, CSS and JavaScript in `RestaurantServer/wwwroot/` (no 
 - `GET /api/v1/alerts?active=true|false&limit=`: active alerts, or the history (newest first).
 - `POST /api/v1/alerts/{id}/acknowledge`: admins, and managers of the camera's branch. Acknowledging records who has seen the alert; the alert stays until its condition ends.
 
-**Existing database:** on start, tables added by a newer version (here `Alerts`) are created in the existing SQLite file, and its history is kept. A file whose existing tables lack newer columns stops the server with an instruction.
+## Layout editor and Settings (Module 3.15)
+
+Every page has the same links at the top: **Live · Analytics · Layout · Settings**.
+
+**Layout editor** (`/editor.html`): correct or replace the tables found automatically. You see the camera picture (faces blurred) with the tables, seats and zones over it.
+
+| Action | How |
+|---|---|
+| Select | Click a table; click again for one of its seats; or choose it in the list on the right |
+| Move, reshape | Drag the shape; drag a corner; drag a ＋ to add a corner; Delete removes a corner or the selection; arrow keys nudge (Shift: 10×) |
+| Add | **+ Table** or **+ Zone**, then drag on the picture. A new table gets 4 seats; change the number in the panel |
+| Settings of the selection | Right panel: ID, name, group, capacity, number of seats, seat type, zone kind |
+| Undo / redo | ↶ ↷ (Ctrl+Z, Ctrl+Y) |
+| Compare | "Show automatic layout" outlines the tables found automatically |
+| Save | Ctrl+S or **Save**: the pipeline checks the layout and uses it at once. The page waits until the live state reports it ("in use ✓") |
+| More | New camera picture · Back to the automatic layout · Re-detect tables (each asks once more, in place) |
+
+- **Checked before sending:** the page uses the same rules as the pipeline (IDs, at least 3 corners, inside the picture, no crossing edges, at least 1 seat, seats not overlapping, no repeated IDs). Save stays off while there is a problem, and each problem is listed next to its item. The pipeline checks again; a refusal shows its reason.
+- **Who may change it:** admins, and managers of the camera's branch. Others see the layout read-only.
+- **Change history:** every command sent to a pipeline is recorded (table `CommandLog`: who, when, result). The editor lists the layout changes.
+- `GET /api/v1/cameras/{id}/layout`: the full layout in use (seats and zones included), the newest automatic layout, whether you may edit, and the recent changes. "In use" follows the live state: a layout used again (for example back to automatic) is not sent again by the pipeline, so the newest stored version is not always the one in use.
+
+**Settings** (`/settings.html`):
+- **Alerts:** every alert can be switched on or off, and each threshold changed. A changed value shows its default (click to return to it).
+- **Saving:** edits collect in a bar at the bottom ("3 unsaved changes · Discard · Save"). They apply at once, without a restart.
+- **Defaults:** only values that differ from `appsettings.json` are stored (table `Settings`), so a changed default there still applies. "Reset all to defaults" removes them.
+- **Users (admins):** list, add, remove. This was a panel on the dashboard before.
+- **API:**
+  - `GET /api/v1/settings/alerts`: values, defaults, and how to show each setting (signed in);
+  - `PUT` a few values (admin): checked per field, 422 with the reason for each;
+  - `DELETE` for the defaults.
+  The page draws itself from that list, so a setting added on the server appears without page changes.
+
+**Existing database:** on start, tables added by a newer version (`Alerts`, `CommandLog`, `Settings`) are created in the existing SQLite file, and its history is kept. A file whose existing tables lack newer columns stops the server with an instruction.
 
 ## What it does now (Module 3.11)
 
@@ -163,6 +195,8 @@ await hub.start();
 | `PartySizeChanges` | Append-only | Locked party-size changes |
 | `CameraHealth` | Append-only | Camera status every ~10 s |
 | `Alerts` | Server's own | Alerts raised, cleared and acknowledged (3.14) |
+| `CommandLog` | Server's own | Commands sent to pipelines: who, when, result (3.15) |
+| `Settings` | Server's own | Settings changed in the browser, only the values that differ from appsettings.json (3.15) |
 
 - **Every row** carries `PipelineId`, `MessageId`, `CameraId` and `ReceivedAt`.
 - **Upsert rows** also carry `UpsertKey` and `Revision`.
@@ -184,20 +218,22 @@ await hub.start();
 | `Api/Video.cs` | Video proxy (YARP forwarder) |
 | `Api/Alerts.cs` | Alert rules (`AlertMonitor`, a background service) and the alert routes |
 | `Api/Analytics.cs` | The analytics summary (`Analytics.Compute` is pure, for tests) |
-| `wwwroot/` | Dashboard, analytics page, sign-in; `js/common.js` shared by the pages |
+| `Api/Layouts.cs` | The editor's layout route; which layout is in use |
+| `Api/Settings.cs` | Alert settings (`AlertSettings`): fields, checks, storage, routes |
+| `wwwroot/` | Dashboard, analytics, layout editor, settings, sign-in; `js/common.js` shared by the pages; `js/layout-model.js` the editor's layout rules (tested with Node) |
 
 ## Testing
 
 ```powershell
 cd server
-dotnet test                                   # 61 tests: contract, storage, link, login, API, hub, video, pages, alerts, analytics
+dotnet test                                   # 69 tests: contract, storage, link, login, API, hub, video, pages, alerts, analytics, editor, settings
 cd ..
 # against the running server, with the Python tools (contract §13):
 $env:RAI_SERVER_KEY = "<the key>"
 & $py scripts/contract/check_contract.py --server http://localhost:5100 --pipeline-id restaurant-01
 & $py scripts/contract/simulate_pipeline.py --server http://localhost:5100 --pipeline-id restaurant-01 --speed 10
 # everything above, automatically (starts the server per test; needs the .NET SDK):
-& $py -m pytest -m integration tests/integration/test_aspnet_server.py tests/integration/test_dashboard.py tests/integration/test_alerts_analytics.py
+& $py -m pytest -m integration tests/integration/test_aspnet_server.py tests/integration/test_dashboard.py tests/integration/test_alerts_analytics.py tests/integration/test_editor_settings.py
 ```
 
 ## Extending it
