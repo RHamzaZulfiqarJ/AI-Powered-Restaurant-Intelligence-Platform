@@ -1,0 +1,88 @@
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace RestaurantServer.Tests;
+
+/// <summary>The server in process, with a fresh SQLite file and a test key.</summary>
+public sealed class ServerFactory : WebApplicationFactory<Program>
+{
+    public const string Key = "test-key";
+    public const string Pipeline = "restaurant-01";
+
+    public string DatabasePath { get; } =
+        Path.Combine(Path.GetTempPath(), $"restaurant-server-test-{Guid.NewGuid():N}.db");
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Development");
+        builder.UseSetting($"Pipelines:{Pipeline}:Key", Key);
+        builder.UseSetting("Pipelines:other:Key", "other-key");
+        builder.UseSetting("ConnectionStrings:Restaurant", $"Data Source={DatabasePath}");
+    }
+
+    public HttpClient Pipeline_(string key = Key)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        return client;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        foreach (var suffix in new[] { "", "-wal", "-shm" })
+        {
+            try { File.Delete(DatabasePath + suffix); } catch (IOException) { }
+        }
+    }
+}
+
+public static class Contracts
+{
+    /// <summary>contracts/v1 of the repository (found from the test's folder upwards).</summary>
+    public static string Folder
+    {
+        get
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "contracts", "v1")))
+            {
+                dir = dir.Parent;
+            }
+            return Path.Combine(dir?.FullName ?? throw new DirectoryNotFoundException("contracts/v1"), "contracts", "v1");
+        }
+    }
+
+    public static string Example(string name) => File.ReadAllText(Path.Combine(Folder, "examples", name));
+
+    /// <summary>The example batch with fresh ids (and run id), so tests never collide.</summary>
+    public static JsonObject FreshBatch(string pipeline = ServerFactory.Pipeline)
+    {
+        var batch = JsonNode.Parse(Example("event-batch.json"))!.AsObject();
+        batch["pipeline_id"] = pipeline;
+        var camera = $"cam-{Guid.NewGuid():N}"[..12];
+        foreach (var message in batch["messages"]!.AsArray())
+        {
+            message!["id"] = Guid.NewGuid().ToString();
+            message["camera_id"] = camera;
+            if (message["run_id"] is not null)
+            {
+                message["run_id"] = camera + "-run";
+            }
+        }
+        return batch;
+    }
+
+    public static StringContent Json(JsonNode node) =>
+        new(node.ToJsonString(), Encoding.UTF8, "application/json");
+
+    public static async Task<JsonObject> ReadObject(HttpResponseMessage response) =>
+        JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsObject();
+
+    public static JsonElement Element(string json) => JsonDocument.Parse(json).RootElement.Clone();
+}

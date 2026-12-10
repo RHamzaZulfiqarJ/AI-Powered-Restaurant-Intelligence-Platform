@@ -71,3 +71,9 @@ data/layout_overrides/*
 # Text encoder Ultralytics downloads for open-vocabulary prompts (YOLOE, Module 3.5)
 mobileclip*.ts
 *.ts.zip
+
+# --- ASP.NET Core server (Module 3.11) ----------------------------------------
+server/**/bin/
+server/**/obj/
+server/.vs/
+server/**/TestResults/

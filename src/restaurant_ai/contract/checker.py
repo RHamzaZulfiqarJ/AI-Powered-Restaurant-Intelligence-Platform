@@ -93,6 +93,8 @@ class ContractChecker:
             data = json.loads(m.model_dump_json())
             data["camera_id"] = self.camera
             data["id"] = str(uuid.uuid4())
+            if "run_id" in data:  # unique per check run, as a real pipeline's runs are
+                data["run_id"] = f"{self.camera}-run"
             if "layout" in data:
                 data["layout"]["camera_id"] = self.camera
             out.append(data)

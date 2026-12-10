@@ -282,7 +282,7 @@ The user builds an **ASP.NET Core server from scratch**. It owns everything publ
 | Live state | Python → ASP.NET Core | One WebSocket that **Python opens** to ASP.NET Core (outbound only, so a camera machine behind a router works), carrying the `/ws/live` message (3.9) |
 | Commands (layout override, reset layout, reference picture, camera start/stop) | ASP.NET Core → Python | Down the same WebSocket, each with an id and a reply (3.10) |
 | Video | Python → browser | Python keeps rendering the blurred MJPEG; ASP.NET Core passes it on behind its login (local network in the MVP) |
-| Public API, users and roles, system-of-record database, dashboard, analytics, alerts, editor UI | ASP.NET Core | Modules 3.11–3.15, built by the user against the contract |
+| Public API, users and roles, system-of-record database, dashboard, analytics, alerts, editor UI | ASP.NET Core (`server/`) | Module 3.11 built as a starter at the user's request (2026-12-09); 3.12–3.15 built by the user on top of it |
 | Local FastAPI | Python | Stays as the pipeline's **local** server: diagnostics, health, MJPEG source, standalone mode; bound to this machine |
 | Service-to-service security | Both | A shared key per pipeline (in `.env` on both sides) in the MVP; certificates later |
 
@@ -842,7 +842,7 @@ Each module ends with a **module test report** (Section 15.3) and a progress upd
 | Acceptance | A layout sent as a command is used by the live pipeline without a restart |
 | Deliverables | Command handlers, contract section, module report |
 
-#### Module 3.11 — ASP.NET Core: Ingest & Storage *(user)*
+#### Module 3.11 — ASP.NET Core: Ingest & Storage *(starter built here at the user's request, 2026-12-09)*
 | Field | Detail |
 |---|---|
 | Objective | Receive the pipeline's events and live state and store them as the system of record |
@@ -1153,7 +1153,8 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 3.8 Simulator & contract kit | **Completed** (approved 2026-12-09; recording made on the CPU; simulator with 6 scenarios; 14-check checker; reference server; checker finds all 8 planted faults) — [report](../reports/module_reports/3.8_contract_kit.md) |
 | 3.9 Pipeline bridge | **Completed** (approved 2026-12-09; change log by database triggers, existing history queued; sender resumes from the confirmed position; live link; off until your server exists) — [report](../reports/module_reports/3.9_pipeline_bridge.md) |
 | 3.10 Command channel | **Completed** (approved 2026-12-09; all contract commands on the running cameras; layout from the server reaches the live output end to end; live check optional) — [report](../reports/module_reports/3.10_command_channel.md) |
-| 3.11 – 3.15 ASP.NET Core server, dashboard, analytics, editor (user) | Pending |
+| 3.11 ASP.NET Core ingest & storage (`server/`) | **Completed** (approved 2026-12-10; .NET 10, EF Core + SQLite; passes all 14 contract checks and every simulator scenario with an exact database match; real pipeline → server with a layout command) — [report](../reports/module_reports/3.11_server_ingest.md) |
+| 3.12 – 3.15 Public API & auth, dashboard, analytics, editor (user, on `server/`) | Pending |
 | 3.16 System integration & demo | Pending |
 | Phase 4 items | Future |
 

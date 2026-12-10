@@ -1,0 +1,308 @@
+"""Module 3.11 — acceptance of the ASP.NET Core server (``server/``) against the contract.
+
+Opt-in (needs the .NET SDK): ``pytest -m integration tests/integration/test_aspnet_server.py``.
+
+Each test starts the real server (the built DLL, a fresh SQLite database, a test key)
+and drives it with the 3.8 tools and the 3.9/3.10 bridge:
+
+* ``check_contract`` — all 14 checks, the command check included;
+* the simulator — every scenario; the server's database must then hold exactly the
+  recording's data (append-only ids, newest revision per key);
+* the real pipeline — a camera service and the bridge send to the server; a layout
+  command from the server reaches the live state.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import shutil
+import socket
+import sqlite3
+import subprocess
+import threading
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+
+from restaurant_ai.bridge.bridge import Bridge
+from restaurant_ai.bridge.commands import CommandHandler
+from restaurant_ai.bridge.config import BridgeConfig
+from restaurant_ai.contract.checker import CheckResult, ContractChecker, passed
+from restaurant_ai.contract.recording import Recording
+from restaurant_ai.contract.simulator import SCENARIOS, Simulator, SimulatorConfig
+from restaurant_ai.contract.v1 import APPEND_ONLY
+from restaurant_ai.core.paths import project_root
+
+pytestmark = [pytest.mark.integration, pytest.mark.dotnet]
+
+KEY, PIPELINE = "acceptance-key", "restaurant-01"
+SERVER = project_root() / "server"
+PROJECT = SERVER / "RestaurantServer"
+DLL = PROJECT / "bin" / "Debug" / "net10.0" / "RestaurantServer.dll"
+RECORDING = project_root() / "contracts" / "recordings" / "stock_4385.jsonl"
+APPEND_TABLES = {
+    "layout_version": "LayoutVersions",
+    "state_change": "StateChanges",
+    "party_size_change": "PartySizeChanges",
+    "camera_health": "CameraHealth",
+}
+UPSERT_TABLES = {
+    "camera": "Cameras",
+    "run": "Runs",
+    "session": "Sessions",
+    "hourly_metrics": "HourlyMetrics",
+}
+
+
+@pytest.fixture(scope="module")
+def built() -> Path:
+    if shutil.which("dotnet") is None:
+        pytest.skip("the .NET SDK is not installed")
+    done = subprocess.run(
+        ["dotnet", "build", str(SERVER / "RestaurantServer.slnx"), "-v", "q"],
+        capture_output=True,
+        text=True,
+        timeout=600,
+    )
+    assert done.returncode == 0, done.stdout[-2000:] + done.stderr[-2000:]
+    assert DLL.exists()
+    return DLL
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port: int = s.getsockname()[1]
+        return port
+
+
+@contextmanager
+def aspnet(tmp: Path) -> Iterator[tuple[str, Path]]:
+    """The server on a free port with a fresh database; yields (url, database file)."""
+    port, db = free_port(), tmp / "server.db"
+    env = os.environ | {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": f"http://127.0.0.1:{port}",
+        f"Pipelines__{PIPELINE}__Key": KEY,
+        "ConnectionStrings__Restaurant": f"Data Source={db}",
+    }
+    log = (tmp / "server.log").open("w", encoding="utf-8")
+    proc = subprocess.Popen(["dotnet", str(DLL)], cwd=PROJECT, env=env, stdout=log, stderr=log)
+    url = f"http://127.0.0.1:{port}"
+    try:
+        deadline = time.monotonic() + 60
+        while True:
+            assert proc.poll() is None, (tmp / "server.log").read_text(encoding="utf-8")
+            try:
+                if httpx.get(url, timeout=1).status_code == 200:
+                    break
+            except httpx.HTTPError:
+                pass
+            assert time.monotonic() < deadline, "server did not start"
+            time.sleep(0.2)
+        yield url, db
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(15)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        log.close()
+
+
+def stored(db: Path) -> tuple[set[str], dict[str, set[str]]]:
+    """Append-only message ids, and the message id of each upsert record, per type."""
+    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        appended = {
+            r[0]
+            for t in APPEND_TABLES.values()
+            for r in conn.execute(f"SELECT MessageId FROM {t} WHERE PipelineId = ?", (PIPELINE,))
+        }
+        upserts = {
+            kind: {
+                r[0]
+                for r in conn.execute(
+                    f"SELECT MessageId FROM {t} WHERE PipelineId = ?",
+                    (PIPELINE,),
+                )
+            }
+            for kind, t in UPSERT_TABLES.items()
+        }
+        return appended, upserts
+    finally:
+        conn.close()
+
+
+def expected(recording: Recording) -> tuple[set[str], dict[str, set[str]]]:
+    keys = {
+        "camera": ("camera_id",),
+        "run": ("run_id",),
+        "session": ("camera_id", "table_id", "started_at"),
+        "hourly_metrics": ("camera_id", "table_id", "hour"),
+    }
+    appended: set[str] = set()
+    newest: dict[tuple[Any, ...], Any] = {}
+    for e in recording.events:
+        m = e.event
+        assert m is not None
+        if m.type in APPEND_ONLY:
+            appended.add(m.id)
+            continue
+        key = (m.type, *(str(getattr(m, k)) for k in keys[m.type]))
+        if key not in newest or m.revision > newest[key].revision:  # type: ignore[union-attr]
+            newest[key] = m
+    upserts: dict[str, set[str]] = {kind: set() for kind in UPSERT_TABLES}
+    for (kind, *_), m in newest.items():
+        upserts[kind].add(m.id)
+    return appended, upserts
+
+
+# ------------------------------------------------------------------ the checker
+
+
+def test_all_contract_checks_pass(built: Path, tmp_path: Path) -> None:
+    with aspnet(tmp_path) as (url, _):
+        first = ContractChecker(url, KEY, PIPELINE).run()
+        assert passed(first), [(r.id, r.detail) for r in first if r.ok is False]
+        again = ContractChecker(url, KEY, PIPELINE).run()  # repeatable on the same database
+        assert passed(again), [(r.id, r.detail) for r in again if r.ok is False]
+
+        # L05: the server sends a command (dev route) while the checker waits for one
+        checker = ContractChecker(url, KEY, PIPELINE, wait_command_s=30)
+        at_l05 = threading.Event()
+        results: list[CheckResult] = []
+
+        def progress(r: CheckResult) -> None:
+            if r.id == "L04":
+                at_l05.set()
+
+        thread = threading.Thread(target=lambda: results.extend(checker.run(progress=progress)))
+        thread.start()
+        assert at_l05.wait(120)
+        answer: dict[str, Any] = {}
+        for _ in range(100):
+            r = httpx.post(
+                f"{url}/api/dev/pipelines/{PIPELINE}/commands", json={"name": "status"}, timeout=60
+            )
+            answer = r.json()
+            if r.status_code == 200:
+                break
+            time.sleep(0.1)
+        thread.join(60)
+        l05 = next(r for r in results if r.id == "L05")
+        assert l05.ok is True, l05.detail
+        assert answer["status"] == "refused" and answer["code"] == "check"  # the checker's answer
+
+
+# ------------------------------------------------------------------ the simulator
+
+
+@pytest.mark.parametrize("scenario", sorted(SCENARIOS))
+def test_simulator_scenarios_leave_exactly_the_recording(
+    built: Path, tmp_path: Path, scenario: str
+) -> None:
+    recording = Recording.load(RECORDING)
+    with aspnet(tmp_path) as (url, db):
+        config = SimulatorConfig(url, KEY, PIPELINE, speed=60, scenario=scenario)
+        report = asyncio.run(Simulator(recording, config, progress=lambda _: None).run())
+        assert report.ok, (report.fatal, report.expectations)
+        live = httpx.get(f"{url}/api/dev/pipelines/{PIPELINE}/live", timeout=5)
+        assert (
+            live.status_code == 200 and live.json()["state"]["cameras"][0]["camera_id"] == "cam01"
+        )
+        got_appended, got_upserts = stored(db)
+    want_appended, want_upserts = expected(recording)
+    assert got_appended == want_appended  # nothing lost, nothing doubled
+    assert got_upserts == want_upserts  # the newest revision of every record
+
+
+# ------------------------------------------------------------------ the real pipeline
+
+
+def test_real_pipeline_to_the_server(built: Path, tmp_path: Path) -> None:
+    """A camera service (fake detector, synthetic video) and the bridge send to the
+    server; a layout command from the server reaches the pipeline's live state."""
+    from tests.unit.test_api import make_context
+    from tests.unit.test_commands import base_layout, make_service, one_table, wait_for
+
+    service = make_service(tmp_path)
+    ctx = make_context(tmp_path / "db.sqlite", base_layout(), {"cam01": service})  # the service's
+    new = one_table(base_layout())
+    try:
+        wait_for(lambda: service.live_state() is not None)
+        with aspnet(tmp_path) as (url, db):
+            cfg = BridgeConfig(
+                version=1,
+                enabled=True,
+                server_url=url,
+                pipeline_id=PIPELINE,
+                poll_interval_s=0.05,
+                live_interval_s=0.05,
+            )
+            bridge = Bridge(
+                cfg,
+                ctx,
+                KEY,
+                timezone="UTC",
+                commands=CommandHandler(ctx, overrides_dir=tmp_path / "overrides"),
+            )
+            answer: dict[str, Any] = {}
+
+            async def main() -> None:
+                await bridge.start()
+                try:
+                    assert await bridge.wait_idle(30), bridge.stats()
+                    body = {
+                        "name": "set_layout_override",
+                        "camera_id": "cam01",
+                        "args": {"layout": json.loads(new.model_dump_json())},
+                    }
+                    for _ in range(100):
+                        r = await asyncio.to_thread(
+                            httpx.post,
+                            f"{url}/api/dev/pipelines/{PIPELINE}/commands",
+                            json=body,
+                            timeout=60,
+                        )
+                        answer.update(r.json())
+                        if r.status_code == 200:
+                            break
+                        await asyncio.sleep(0.1)
+                    for _ in range(200):  # the live state follows
+                        live = (
+                            await asyncio.to_thread(
+                                httpx.get, f"{url}/api/dev/pipelines/{PIPELINE}/live", timeout=5
+                            )
+                        ).json()
+                        cam = live.get("state", {}).get("cameras", [{}])[0]
+                        if cam.get("layout_hash") == new.content_hash():
+                            break
+                        await asyncio.sleep(0.05)
+                    assert await bridge.wait_idle(30)
+                finally:
+                    await bridge.stop()
+
+            asyncio.run(main())
+            pipelines = httpx.get(f"{url}/api/dev/pipelines", timeout=5).json()
+            live = httpx.get(f"{url}/api/dev/pipelines/{PIPELINE}/live", timeout=5).json()
+        assert answer["status"] == "done", answer
+        assert answer["result"]["layout_hash"] == new.content_hash()
+        cam = live["state"]["cameras"][0]
+        assert cam["layout_hash"] == new.content_hash() and len(cam["tables"]) == 1
+        counts = next(p for p in pipelines if p["pipeline_id"] == PIPELINE)["stored"]
+        assert counts["camera"] == 1 and counts["layout_version"] >= 2  # the override's version too
+        conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        hashes = {r[0] for r in conn.execute("SELECT LayoutHash FROM LayoutVersions")}
+        conn.close()
+        assert new.content_hash() in hashes
+        assert bridge.stats()["rejected"] == 0
+    finally:
+        service.stop()

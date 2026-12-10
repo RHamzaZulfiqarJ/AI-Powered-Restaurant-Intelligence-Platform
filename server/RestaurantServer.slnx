@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="RestaurantServer.Tests/RestaurantServer.Tests.csproj" />
+  <Project Path="RestaurantServer/RestaurantServer.csproj" />
+</Solution>

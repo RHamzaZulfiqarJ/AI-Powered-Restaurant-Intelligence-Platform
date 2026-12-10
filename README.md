@@ -8,14 +8,14 @@ Computer-vision pipeline that turns restaurant cameras into table-level occupanc
 
 Tables are found automatically, so no drawing is needed for a new restaurant.
 
-This repository is the **Python pipeline**. The public server (users, dashboard, analytics, alerts) is a separate **ASP.NET Core** application that receives the pipeline's data through the [pipeline contract](docs/pipeline_contract.md) (plan §4.3).
+This repository holds the **Python pipeline** and, in [`server/`](server/README.md), the **ASP.NET Core server** that receives the pipeline's data through the [pipeline contract](docs/pipeline_contract.md) (plan §4.3). The server stores the data now (Module 3.11); users, dashboard, analytics and alerts are built on it next.
 
 - **Plan, architecture and status:** [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) (status tracker in §20)
 - **Pipeline contract** (for the ASP.NET Core side): [docs/pipeline_contract.md](docs/pipeline_contract.md), schemas in [contracts/v1/](contracts/v1/)
 - **Local API** (diagnostics, live video, live push): [docs/api.md](docs/api.md)
 - **Module test reports:** [reports/module_reports/](reports/module_reports/)
 
-> **Status:** Phases 1–2 and Modules 3.1–3.10 completed (the Python side of Phase 3); next: the ASP.NET Core server (3.11–3.15) and integration (3.16). Testing uses public stock footage only until a restaurant deployment.
+> **Status:** Phases 1–2 and Modules 3.1–3.11 completed (the Python pipeline and the ASP.NET Core server's ingest); next: the public API, dashboard, analytics and editor (3.12–3.15) and integration (3.16). Testing uses public stock footage only until a restaurant deployment.
 
 ---
 

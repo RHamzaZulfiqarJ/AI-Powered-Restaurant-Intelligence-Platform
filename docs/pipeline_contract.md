@@ -298,7 +298,7 @@ The pipeline reports its contract version in every batch (`contract`) and in `he
 
 ## 13. Testing your server
 
-Module 3.8 provides four tools, so you can build and test the server without a camera, a GPU or the pipeline:
+Module 3.8 provides four tools, so you can build and test the server without a camera, a GPU or the pipeline. The ASP.NET Core server in [`server/`](../server/README.md) (Module 3.11) passes all of them:
 
 | Tool | What it does |
 |---|---|

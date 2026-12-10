@@ -64,6 +64,7 @@ markers = [
     "integration: multi-component tests (may use video files)",
     "performance: benchmarks; not run by default in CI",
     "slow: takes more than a few seconds",
+    "dotnet: needs the .NET SDK (the ASP.NET Core server in server/)",
 ]
 filterwarnings = ["error::DeprecationWarning:restaurant_ai.*"]
 
