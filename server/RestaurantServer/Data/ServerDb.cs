@@ -4,9 +4,34 @@
 // (pipeline, natural key) and keep the newest revision (contract §6). The database
 // enforces both with unique indexes, so a concurrent resend can never add a row.
 
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace RestaurantServer.Data;
+
+/// <summary>A user of the server (Module 3.12). Branches: the branch ids the user may see,
+/// comma-separated; "*" for all (admins see all regardless).</summary>
+public sealed class AppUser : IdentityUser
+{
+    public string Branches { get; set; } = "";
+
+    public IReadOnlyList<string> BranchList =>
+        Branches.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
+
+public static class Roles
+{
+    public const string Admin = "admin";
+    public const string Manager = "manager";
+    public const string Viewer = "viewer";
+    public static readonly string[] All = [Admin, Manager, Viewer];
+}
+
+/// <summary>SQLite cannot compare or sort DateTimeOffset in queries: store UTC ticks.</summary>
+public sealed class UtcTicksConverter() : ValueConverter<DateTimeOffset, long>(
+    v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
 
 /// <summary>Columns every stored message has.</summary>
 public abstract class StoredMessage
@@ -116,7 +141,8 @@ public sealed class CameraHealthRecord : StoredMessage
     public double? LatencyMs { get; set; }
 }
 
-public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options) : DbContext(options)
+public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
+    : IdentityDbContext<AppUser>(options)
 {
     public DbSet<CameraRecord> Cameras => Set<CameraRecord>();
     public DbSet<RunRecord> Runs => Set<RunRecord>();
@@ -127,8 +153,17 @@ public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options) :
     public DbSet<PartySizeChangeRecord> PartySizeChanges => Set<PartySizeChangeRecord>();
     public DbSet<CameraHealthRecord> CameraHealth => Set<CameraHealthRecord>();
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder conventions)
+    {
+        if (Database.IsSqlite())
+        {
+            conventions.Properties<DateTimeOffset>().HaveConversion<UtcTicksConverter>();
+        }
+    }
+
     protected override void OnModelCreating(ModelBuilder model)
     {
+        base.OnModelCreating(model); // Identity tables
         Upsert<CameraRecord>(model, "Cameras");
         Upsert<RunRecord>(model, "Runs");
         Upsert<SessionRecord>(model, "Sessions");
@@ -139,6 +174,11 @@ public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options) :
         Appended<CameraHealthRecord>(model, "CameraHealth");
         model.Entity<StateChangeRecord>().HasIndex(x => new { x.PipelineId, x.CameraId, x.TableId });
         model.Entity<SessionRecord>().HasIndex(x => new { x.PipelineId, x.CameraId, x.TableId });
+        model.Entity<SessionRecord>().HasIndex(x => x.StartedAt);
+        model.Entity<StateChangeRecord>().HasIndex(x => x.At);
+        model.Entity<PartySizeChangeRecord>().HasIndex(x => new { x.PipelineId, x.CameraId, x.TableId });
+        model.Entity<HourlyMetricRecord>().HasIndex(x => x.Hour);
+        model.Entity<LayoutVersionRecord>().HasIndex(x => new { x.PipelineId, x.CameraId, x.CreatedAt });
     }
 
     private static void Upsert<T>(ModelBuilder model, string table) where T : UpsertRecord

@@ -12,6 +12,8 @@ public sealed class ServerFactory : WebApplicationFactory<Program>
 {
     public const string Key = "test-key";
     public const string Pipeline = "restaurant-01";
+    public const string AdminUser = "admin";
+    public const string AdminPassword = "Admin-pass-123!";
 
     public string DatabasePath { get; } =
         Path.Combine(Path.GetTempPath(), $"restaurant-server-test-{Guid.NewGuid():N}.db");
@@ -22,6 +24,8 @@ public sealed class ServerFactory : WebApplicationFactory<Program>
         builder.UseSetting($"Pipelines:{Pipeline}:Key", Key);
         builder.UseSetting("Pipelines:other:Key", "other-key");
         builder.UseSetting("ConnectionStrings:Restaurant", $"Data Source={DatabasePath}");
+        builder.UseSetting("Bootstrap:AdminUser", AdminUser);
+        builder.UseSetting("Bootstrap:AdminPassword", AdminPassword);
     }
 
     public HttpClient Pipeline_(string key = Key)
@@ -49,7 +53,7 @@ public static class Contracts
     {
         get
         {
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            var dir = new DirectoryInfo(Path.GetDirectoryName(SourceFile())!); // works from any build folder
             while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "contracts", "v1")))
             {
                 dir = dir.Parent;
@@ -57,6 +61,8 @@ public static class Contracts
             return Path.Combine(dir?.FullName ?? throw new DirectoryNotFoundException("contracts/v1"), "contracts", "v1");
         }
     }
+
+    private static string SourceFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
 
     public static string Example(string name) => File.ReadAllText(Path.Combine(Folder, "examples", name));
 

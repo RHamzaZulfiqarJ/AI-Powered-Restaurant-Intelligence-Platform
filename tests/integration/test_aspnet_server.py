@@ -45,7 +45,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.dotnet]
 KEY, PIPELINE = "acceptance-key", "restaurant-01"
 SERVER = project_root() / "server"
 PROJECT = SERVER / "RestaurantServer"
-DLL = PROJECT / "bin" / "Debug" / "net10.0" / "RestaurantServer.dll"
+ADMIN, ADMIN_PASSWORD = "admin", "Acceptance-pass-1!"
 RECORDING = project_root() / "contracts" / "recordings" / "stock_4385.jsonl"
 APPEND_TABLES = {
     "layout_version": "LayoutVersions",
@@ -62,18 +62,30 @@ UPSERT_TABLES = {
 
 
 @pytest.fixture(scope="module")
-def built() -> Path:
+def built(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The server built into a folder of its own (a server you are running keeps its
+    files locked in server/RestaurantServer/bin)."""
     if shutil.which("dotnet") is None:
         pytest.skip("the .NET SDK is not installed")
+    artifacts = tmp_path_factory.mktemp("aspnet-build")
     done = subprocess.run(
-        ["dotnet", "build", str(SERVER / "RestaurantServer.slnx"), "-v", "q"],
+        [
+            "dotnet",
+            "build",
+            str(SERVER / "RestaurantServer.slnx"),
+            "-v",
+            "q",
+            "--artifacts-path",
+            str(artifacts),
+        ],
         capture_output=True,
         text=True,
         timeout=600,
     )
     assert done.returncode == 0, done.stdout[-2000:] + done.stderr[-2000:]
-    assert DLL.exists()
-    return DLL
+    dll = artifacts / "bin" / "RestaurantServer" / "debug" / "RestaurantServer.dll"
+    assert dll.exists()
+    return dll
 
 
 def free_port() -> int:
@@ -84,17 +96,23 @@ def free_port() -> int:
 
 
 @contextmanager
-def aspnet(tmp: Path) -> Iterator[tuple[str, Path]]:
+def aspnet(tmp: Path, dll: Path, **settings: str) -> Iterator[tuple[str, Path]]:
     """The server on a free port with a fresh database; yields (url, database file)."""
     port, db = free_port(), tmp / "server.db"
-    env = os.environ | {
-        "ASPNETCORE_ENVIRONMENT": "Development",
-        "ASPNETCORE_URLS": f"http://127.0.0.1:{port}",
-        f"Pipelines__{PIPELINE}__Key": KEY,
-        "ConnectionStrings__Restaurant": f"Data Source={db}",
-    }
+    env = (
+        os.environ
+        | {
+            "ASPNETCORE_ENVIRONMENT": "Development",
+            "ASPNETCORE_URLS": f"http://127.0.0.1:{port}",
+            f"Pipelines__{PIPELINE}__Key": KEY,
+            "ConnectionStrings__Restaurant": f"Data Source={db}",
+            "Bootstrap__AdminUser": ADMIN,
+            "Bootstrap__AdminPassword": ADMIN_PASSWORD,
+        }
+        | settings
+    )
     log = (tmp / "server.log").open("w", encoding="utf-8")
-    proc = subprocess.Popen(["dotnet", str(DLL)], cwd=PROJECT, env=env, stdout=log, stderr=log)
+    proc = subprocess.Popen(["dotnet", str(dll)], cwd=PROJECT, env=env, stdout=log, stderr=log)
     url = f"http://127.0.0.1:{port}"
     try:
         deadline = time.monotonic() + 60
@@ -169,7 +187,7 @@ def expected(recording: Recording) -> tuple[set[str], dict[str, set[str]]]:
 
 
 def test_all_contract_checks_pass(built: Path, tmp_path: Path) -> None:
-    with aspnet(tmp_path) as (url, _):
+    with aspnet(tmp_path, built) as (url, _):
         first = ContractChecker(url, KEY, PIPELINE).run()
         assert passed(first), [(r.id, r.detail) for r in first if r.ok is False]
         again = ContractChecker(url, KEY, PIPELINE).run()  # repeatable on the same database
@@ -210,7 +228,7 @@ def test_simulator_scenarios_leave_exactly_the_recording(
     built: Path, tmp_path: Path, scenario: str
 ) -> None:
     recording = Recording.load(RECORDING)
-    with aspnet(tmp_path) as (url, db):
+    with aspnet(tmp_path, built) as (url, db):
         config = SimulatorConfig(url, KEY, PIPELINE, speed=60, scenario=scenario)
         report = asyncio.run(Simulator(recording, config, progress=lambda _: None).run())
         assert report.ok, (report.fatal, report.expectations)
@@ -238,7 +256,7 @@ def test_real_pipeline_to_the_server(built: Path, tmp_path: Path) -> None:
     new = one_table(base_layout())
     try:
         wait_for(lambda: service.live_state() is not None)
-        with aspnet(tmp_path) as (url, db):
+        with aspnet(tmp_path, built) as (url, db):
             cfg = BridgeConfig(
                 version=1,
                 enabled=True,
@@ -306,3 +324,110 @@ def test_real_pipeline_to_the_server(built: Path, tmp_path: Path) -> None:
         assert bridge.stats()["rejected"] == 0
     finally:
         service.stop()
+
+
+# ------------------------------------------------------------------ Module 3.12
+
+
+def test_public_api_and_video_with_the_real_pipeline(built: Path, tmp_path: Path) -> None:
+    """The real pipeline (camera service, its local API for video, the bridge) and the
+    server: login, branch-filtered live state and history, video behind the login with
+    faces blurred by the pipeline."""
+    from tests.unit.test_api import make_context
+    from tests.unit.test_commands import base_layout, make_service, wait_for
+
+    from restaurant_ai.api import create_app
+    from restaurant_ai.contract.reference_server import running
+
+    service = make_service(tmp_path)
+    ctx = make_context(tmp_path / "db.sqlite", base_layout(), {"cam01": service})
+    try:
+        wait_for(lambda: service.live_state() is not None)
+        wait_for(lambda: _state_changes(tmp_path / "db.sqlite") > 0, 60)  # the guest sat down
+        with (
+            running(create_app(ctx)) as local_api,
+            aspnet(tmp_path, built, **{f"Pipelines__{PIPELINE}__VideoUrl": local_api}) as (url, _),
+        ):
+            cfg = BridgeConfig(
+                version=1,
+                enabled=True,
+                server_url=url,
+                pipeline_id=PIPELINE,
+                poll_interval_s=0.05,
+                live_interval_s=0.05,
+            )
+            bridge = Bridge(
+                cfg,
+                ctx,
+                KEY,
+                timezone="UTC",
+                commands=CommandHandler(ctx, overrides_dir=tmp_path / "o"),
+            )
+            outside = httpx.Client(base_url=url, timeout=30)
+            web = httpx.Client(base_url=url, timeout=30)
+
+            async def deliver() -> None:
+                await bridge.start()
+                try:
+                    assert await bridge.wait_idle(30), bridge.stats()
+                    await asyncio.sleep(0.5)  # a live message or two
+                finally:
+                    await bridge.stop()
+
+            asyncio.run(deliver())
+            assert outside.get("/api/v1/live").status_code == 401
+            assert outside.get("/video/cam01").status_code == 401
+            r = web.post(
+                "/api/v1/auth/login", json={"user_name": ADMIN, "password": ADMIN_PASSWORD}
+            )
+            assert r.status_code == 200, r.text
+            cameras = web.get("/api/v1/cameras").json()
+            assert [c["camera_id"] for c in cameras] == ["cam01"]
+            live = web.get("/api/v1/live").json()
+            assert live["cameras"][0]["camera_id"] == "cam01"
+            assert live["cameras"][0]["layout_hash"] == base_layout().content_hash()
+            changes = web.get("/api/v1/history/state-changes", params={"camera_id": "cam01"}).json()
+            assert changes["count"] >= 1
+            assert {c["to_state"] for c in changes["items"]} & {"occupied", "away", "unknown"}
+            tables = web.get("/api/v1/tables", params={"camera_id": "cam01"}).json()
+            assert len(tables[0]["tables"]) == len(base_layout().tables)
+            with web.stream("GET", "/video/cam01", params={"max_frames": 2}) as stream:
+                assert stream.status_code == 200
+                assert stream.headers["content-type"].startswith("multipart/x-mixed-replace")
+                body = b"".join(stream.iter_bytes())
+            assert body.count(b"--frame") == 2 and b"\xff\xd8" in body  # two JPEG frames
+            snapshot = web.get("/video/cam01/snapshot.jpg")
+            assert snapshot.status_code == 200 and snapshot.content[:2] == b"\xff\xd8"
+            web.post(
+                "/api/v1/users",
+                json={
+                    "user_name": "elsewhere",
+                    "password": "Viewer-pass-12!",
+                    "role": "viewer",
+                    "branches": ["other-branch"],
+                },
+            )
+            viewer = httpx.Client(base_url=url, timeout=30)
+            assert (
+                viewer.post(
+                    "/api/v1/auth/login",
+                    json={"user_name": "elsewhere", "password": "Viewer-pass-12!"},
+                ).status_code
+                == 200
+            )
+            assert viewer.get("/api/v1/cameras").json() == []
+            assert viewer.get("/video/cam01").status_code == 404
+    finally:
+        service.stop()
+
+
+def _state_changes(db: Path) -> int:
+    if not db.exists():
+        return 0
+    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        return int(conn.execute("SELECT COUNT(*) FROM occupancy_events").fetchone()[0])
+    except sqlite3.OperationalError:
+        return 0
+    finally:
+        conn.close()

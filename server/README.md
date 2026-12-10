@@ -2,7 +2,12 @@
 
 The server side of the restaurant system. It receives and stores everything the Python camera pipeline sends, following the [pipeline contract](../docs/pipeline_contract.md), and is where the public API, logins, dashboard, analytics and editor are built (plan §4.3, modules 3.12–3.15).
 
-**Status:** Module 3.11 (receiving and storing). It passes all 14 contract checks and every simulator scenario. What is still to build is listed under [Extending it](#extending-it).
+**Status:**
+
+- **Module 3.11:** receiving and storing.
+- **Module 3.12:** logins, the public API, live updates to browsers, video behind the login.
+
+It passes all 14 contract checks and every simulator scenario. What is still to build is listed under [Extending it](#extending-it).
 
 ## Running it
 
@@ -10,15 +15,21 @@ Requirements: the .NET 10 SDK (`dotnet --list-sdks`).
 
 ```powershell
 cd server
-# 1. Give the pipeline a key (once; stored in your user profile, never in the repo)
+# 1. Secrets (once; stored in your user profile, never in the repo)
 dotnet user-secrets --project RestaurantServer set "Pipelines:restaurant-01:Key" "<a long random string>"
-# 2. Run
+dotnet user-secrets --project RestaurantServer set "Bootstrap:AdminUser" "admin"
+dotnet user-secrets --project RestaurantServer set "Bootstrap:AdminPassword" "<at least 10 characters>"
+# 2. Where the pipeline's video is (its local API, main.py)
+dotnet user-secrets --project RestaurantServer set "Pipelines:restaurant-01:VideoUrl" "http://localhost:8000"
+# 3. Run
 dotnet run --project RestaurantServer          # http://localhost:5100
 ```
 
 - **Pipeline side:** put the same key in the pipeline's `.env` as `RAI_SERVER_KEY`. In `config/bridge.json`, set `"enabled": true` and `"server_url": "http://<this machine>:5100"`. Then run `python main.py` as usual.
 - **Production:** set the key as an environment variable (`Pipelines__restaurant-01__Key`) and `ASPNETCORE_ENVIRONMENT=Production`. Serve over HTTPS whenever the pipeline runs on another machine.
 - **More pipelines:** add one key per pipeline id (`Pipelines:<id>:Key`).
+- **The first admin:** created on the first start from `Bootstrap:AdminUser` / `Bootstrap:AdminPassword`, while there is no user yet. Other users are created by an admin (`POST /api/v1/users`).
+- **Upgrading from 3.11:** delete the development database `RestaurantServer/data/restaurant.db` once. It is recreated with the login tables. History the pipeline had already delivered to it is not sent again (the pipeline forgets what a server confirmed); only new events arrive. That is fine for a development database.
 
 ## What it does now (Module 3.11)
 
@@ -31,7 +42,61 @@ dotnet run --project RestaurantServer          # http://localhost:5100
 | `GET /api/dev/pipelines/{id}/state-changes?limit=` | The latest state changes |
 | `POST /api/dev/pipelines/{id}/commands` | Send a command, e.g. `{"name": "reference_picture", "camera_id": "ipcam"}` (contract §8) |
 
-The development routes have no login; module 3.12 replaces them.
+The development routes have no login, and are on only in Development.
+
+## The public API (Module 3.12)
+
+**Signing in.** `POST /api/v1/auth/login` with `{"user_name", "password"}` sets a secure cookie (HttpOnly, SameSite=Strict, 12 h, sliding). The dashboard served by this server then simply calls the routes below.
+
+- `POST /api/v1/auth/logout` ends the session; `GET /api/v1/auth/me` shows the user, roles and branches.
+- After 5 wrong passwords the account is locked for 5 minutes.
+
+**Roles and branches:**
+
+| Role | May |
+|---|---|
+| `admin` | Everything, for every branch; manage users |
+| `manager` | Read its branches; send commands to their cameras; see pipeline status |
+| `viewer` | Read its branches |
+
+- A user is given branch ids (`"*"` = all). Cameras belong to the branch their pipeline reports (`branch_id` in `config/cameras.json`).
+- A camera of another branch answers 404, as if it did not exist.
+
+**Routes** (all need a signed-in user; JSON in snake_case; errors as `{"error": {"code", "message"}}`):
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/api/v1/cameras`, `/api/v1/cameras/{camera_id}` | Cameras of your branches: name, branch, pipeline connected, camera status, time of the last live state |
+| GET | `/api/v1/live?camera_id=` | The live state of your cameras (the pipeline's `/ws/live` content per camera: people, capacity %, tables with state, timers, party) and totals |
+| GET | `/api/v1/tables?camera_id=` | Each camera's current table layout: tables with capacity, seats and polygon |
+| GET | `/api/v1/history/sessions?status=` | Sessions that started in the range |
+| GET | `/api/v1/history/state-changes?shown_only=` | State changes (default: shown changes only) |
+| GET | `/api/v1/history/party-sizes` | Locked party-size changes |
+| GET | `/api/v1/history/hourly` | Per table and UTC hour: in-use time, sessions, guest time, seat use |
+| GET | `/api/v1/pipelines` | (admin, manager) Pipelines: connected, software version, age of the last live state |
+| POST | `/api/v1/cameras/{camera_id}/commands` | (admin, manager of the branch) `{"name": "reset_auto_layout" \| "set_layout_override" \| ..., "args": {...}}` → the pipeline's result (contract §8) |
+| GET/POST/DELETE | `/api/v1/users`, `/api/v1/users/{user_name}` | (admin) List, create (`user_name`, `password` ≥ 10 characters, `role`, `branches`), delete |
+| GET | `/video/{camera_id}`, `/video/{camera_id}/snapshot.jpg` | The pipeline's MJPEG (faces blurred) and a snapshot, passed on behind the login; your cookie is not passed on |
+
+- **History filters:** `camera_id`, `table_id`, `pipeline_id`, `from` (inclusive), `to` (exclusive, ISO 8601 with a time zone) and `limit` (default 500, at most 5000). Results come oldest first, as `{count, limit, truncated, items}`.
+- **Same camera id in several pipelines:** add `?pipeline_id=`.
+
+**Live updates in the browser:** SignalR hub `/hubs/live` (signed in), with two messages:
+
+| Message | Content |
+|---|---|
+| `live` | `{pipeline_id, received_at, camera}`: a camera's new live state, the moment it arrives, only for your branches |
+| `pipeline` | `{pipeline_id, linked, at}`: a pipeline connected, or its link ended (the basis of the 3.14 "link lost" alert) |
+
+In JavaScript, with the `@microsoft/signalr` client:
+
+```js
+const hub = new signalR.HubConnectionBuilder().withUrl("/hubs/live").withAutomaticReconnect().build();
+hub.on("live", m => render(m.camera));     // the session cookie is sent automatically
+await hub.start();
+```
+
+**OpenAPI** (Development): `/openapi/v1.json`.
 
 **Database:** SQLite at `RestaurantServer/data/restaurant.db` (git-ignored), created on the first start. The tables are:
 
@@ -59,12 +124,17 @@ The development routes have no login; module 3.12 replaces them.
 | `Link/` | The WebSocket route; `LinkRegistry` (links, live state, commands) |
 | `Data/ServerDb.cs` | EF Core entities, unique indexes, provider choice |
 | `Dev/DevApi.cs` | Development routes |
+| `Api/Auth.cs` | Identity, the cookie, roles, the first admin, login and user routes |
+| `Api/Access.cs` | Camera directory (camera → branch) and the access rules |
+| `Api/PublicApi.cs` | `/api/v1` routes and history filters |
+| `Api/Live.cs` | SignalR hub and the broadcaster (called when a live state arrives) |
+| `Api/Video.cs` | Video proxy (YARP forwarder) |
 
 ## Testing
 
 ```powershell
 cd server
-dotnet test                                   # 26 tests: contract examples, storage rules, link
+dotnet test                                   # 37 tests: contract, storage, link, login, API, hub, video
 cd ..
 # against the running server, with the Python tools (contract §13):
 $env:RAI_SERVER_KEY = "<the key>"
@@ -80,12 +150,13 @@ What modules 3.12–3.15 add:
 
 | Module | What to build |
 |---|---|
-| **3.12** | Login and roles (ASP.NET Core Identity or JWT); the public REST API (the pipeline's local API, `docs/openapi.json`, is the reference); SignalR to push the live state to browsers (`LinkRegistry.SetLive` is the place to publish from); the MJPEG video passed on behind the login (e.g. YARP) |
+| **3.12** | Done: login, roles, branches, public API, SignalR, video |
 | **3.13** | The dashboard |
 | **3.14** | Analytics and alerts from the stored tables (alert when a pipeline's link is lost: no live message for 15 s) |
 | **3.15** | The layout editor: it sends `set_layout_override` (see the dev route) |
 
 **Before production:**
 - **Schema changes:** switch from `EnsureCreated` to EF Core migrations (`dotnet ef migrations add Initial`) before the schema changes.
-- **HTTPS:** serve over HTTPS.
+- **HTTPS:** serve over HTTPS. The login cookie is then marked Secure automatically.
+- **Video address:** the pipeline's local API (port 8000) has no login, so let only this server reach it (firewall).
 - **Development routes:** keep them off (`Server:EnableDevApi` false).

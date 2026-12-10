@@ -10,12 +10,14 @@
 
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using RestaurantServer.Api;
 using RestaurantServer.Contract;
 using RestaurantServer.Data;
 
 namespace RestaurantServer.Ingest;
 
-public sealed class EventIngestor(ServerDbContext db, TimeProvider clock, ILogger<EventIngestor> log)
+public sealed class EventIngestor(
+    ServerDbContext db, TimeProvider clock, CameraDirectory cameras, ILogger<EventIngestor> log)
 {
     private static readonly HashSet<string> TableStates =
         ["empty", "occupied", "away", "needs_cleaning", "unknown", "needs_verification"];
@@ -82,6 +84,13 @@ public sealed class EventIngestor(ServerDbContext db, TimeProvider clock, ILogge
         }
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct); // answer only once stored (§4)
+        foreach (var (key, record) in upsertsInBatch)
+        {
+            if (record is CameraRecord c)
+            {
+                cameras.Set(new CameraEntry(c.PipelineId, c.CameraId, c.BranchId, c.Name));
+            }
+        }
         return new BatchResult(stored, duplicates, rejected);
     }
 

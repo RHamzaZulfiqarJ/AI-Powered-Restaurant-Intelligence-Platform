@@ -95,6 +95,9 @@ public sealed class LinkRegistry(ILogger<LinkRegistry> log)
 
     public LiveSnapshot? GetLive(string pipelineId) => _live.GetValueOrDefault(pipelineId);
 
+    public IEnumerable<(string PipelineId, LiveSnapshot Snapshot)> AllLive() =>
+        _live.OrderBy(kv => kv.Key).Select(kv => (kv.Key, kv.Value));
+
     /// <summary>Send a command and wait for its result (contract §8).</summary>
     public async Task<CommandResultMessage> SendCommandAsync(
         string pipelineId, CommandMessage command, TimeSpan timeout, CancellationToken ct)

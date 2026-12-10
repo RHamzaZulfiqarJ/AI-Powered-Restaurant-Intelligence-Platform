@@ -2,6 +2,7 @@
 
 using System.Net.WebSockets;
 using System.Text.Json;
+using RestaurantServer.Api;
 using RestaurantServer.Contract;
 using RestaurantServer.Ingest;
 
@@ -16,7 +17,8 @@ public static class LinkEndpoint
         app.Map("/pipeline/v1/link", HandleAsync);
 
     private static async Task HandleAsync(
-        HttpContext context, PipelineKeys keys, LinkRegistry registry, ILoggerFactory logs)
+        HttpContext context, PipelineKeys keys, LinkRegistry registry, LiveBroadcaster broadcaster,
+        ILoggerFactory logs)
     {
         var log = logs.CreateLogger("RestaurantServer.Link");
         if (!context.WebSockets.IsWebSocketRequest)
@@ -69,6 +71,7 @@ public static class LinkEndpoint
         }
         log.LogInformation("Pipeline {Pipeline} connected ({Software}, {Cameras} cameras)",
             pipeline, hello.SoftwareVersion, hello.Cameras.Count);
+        await broadcaster.PublishPipelineAsync(pipeline, linked: true);
         try
         {
             await link.SendAsync(new WelcomeMessage(ContractVersion.Current, DateTimeOffset.UtcNow), aborted);
@@ -79,7 +82,10 @@ public static class LinkEndpoint
                 {
                     break;
                 }
-                Handle(pipeline, text, registry, log);
+                if (Handle(pipeline, text, registry, log) is { } live)
+                {
+                    await broadcaster.PublishLiveAsync(pipeline, live.State, live.ReceivedAt);
+                }
             }
             await CloseAsync(socket, WebSocketCloseStatus.NormalClosure, "bye");
         }
@@ -90,10 +96,15 @@ public static class LinkEndpoint
         finally
         {
             registry.Remove(link);
+            if (!registry.IsLinked(pipeline)) // not replaced by a newer link
+            {
+                await broadcaster.PublishPipelineAsync(pipeline, linked: false);
+            }
         }
     }
 
-    private static void Handle(string pipeline, string text, LinkRegistry registry, ILogger log)
+    /// <summary>Handles one message; returns the live state if it was one.</summary>
+    private static LiveSnapshot? Handle(string pipeline, string text, LinkRegistry registry, ILogger log)
     {
         try
         {
@@ -104,7 +115,7 @@ public static class LinkEndpoint
             {
                 case "live" when root.TryGetProperty("state", out var state):
                     registry.SetLive(pipeline, state);
-                    break;
+                    return registry.GetLive(pipeline);
                 case "command_result":
                     var result = root.Deserialize<CommandResultMessage>(ContractJson.Options);
                     if (result is not null)
@@ -120,6 +131,7 @@ public static class LinkEndpoint
         {
             log.LogWarning("Pipeline {Pipeline} sent an unreadable message: {Error}", pipeline, ex.Message);
         }
+        return null;
     }
 
     private static async Task CloseAsync(WebSocket socket, WebSocketCloseStatus status, string reason)

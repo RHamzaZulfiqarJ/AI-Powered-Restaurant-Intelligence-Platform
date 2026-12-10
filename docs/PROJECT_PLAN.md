@@ -855,7 +855,7 @@ Each module ends with a **module test report** (Section 15.3) and a progress upd
 | Acceptance | All contract checks pass; after the outage scenario the database equals the simulator's data |
 | Deliverables | User's ASP.NET Core project; module report written together |
 
-#### Module 3.12 — ASP.NET Core: Public API, Auth, Live Hub & Video *(user)*
+#### Module 3.12 — ASP.NET Core: Public API, Auth, Live Hub & Video *(built here at the user's request, 2026-12-10)*
 | Field | Detail |
 |---|---|
 | Objective | The API that browsers and other systems use |
@@ -1154,7 +1154,8 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 3.9 Pipeline bridge | **Completed** (approved 2026-12-09; change log by database triggers, existing history queued; sender resumes from the confirmed position; live link; off until your server exists) — [report](../reports/module_reports/3.9_pipeline_bridge.md) |
 | 3.10 Command channel | **Completed** (approved 2026-12-09; all contract commands on the running cameras; layout from the server reaches the live output end to end; live check optional) — [report](../reports/module_reports/3.10_command_channel.md) |
 | 3.11 ASP.NET Core ingest & storage (`server/`) | **Completed** (approved 2026-12-10; .NET 10, EF Core + SQLite; passes all 14 contract checks and every simulator scenario with an exact database match; real pipeline → server with a layout command) — [report](../reports/module_reports/3.11_server_ingest.md) |
-| 3.12 – 3.15 Public API & auth, dashboard, analytics, editor (user, on `server/`) | Pending |
+| 3.12 Public API, login, live hub, video (`server/`) | **Completed** (approved 2026-12-10; cookie login, roles and branches; `/api/v1`; SignalR `/hubs/live`; video behind the login; real pipeline end to end) — [report](../reports/module_reports/3.12_public_api.md) |
+| 3.13 – 3.15 Dashboard, analytics & alerts, editor | Pending |
 | 3.16 System integration & demo | Pending |
 | Phase 4 items | Future |
 
