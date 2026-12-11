@@ -154,7 +154,7 @@ public sealed class AlertMonitor(
                 {
                     var since = live is null ? "since the server started" : $"for {Minutes(silent)}";
                     conditions.Add(new($"link_lost|{pipeline}", "link_lost", "critical", pipeline, null, null,
-                        $"Pipeline {pipeline}: no connection {since}"));
+                        $"Camera system {pipeline}: no connection {since}"));
                 }
                 continue;
             }
@@ -166,7 +166,7 @@ public sealed class AlertMonitor(
                     && Lasted($"camera_offline|{pipeline}|{cameraId}", now, o.CameraOfflineSeconds, seen) is { } offline)
                 {
                     conditions.Add(new($"camera_offline|{pipeline}|{cameraId}", "camera_offline", "critical", pipeline,
-                        cameraId, null, $"Camera {cameraId}: {status} for {Minutes(offline)}"));
+                        cameraId, null, $"Camera {cameraId}: no picture for {Minutes(offline)}"));
                 }
                 if (o.OverCapacityEnabled && camera.TryGetProperty("capacity", out var cap) && cap.ValueKind == JsonValueKind.Object
                     && Text(cap, "status") == "over_capacity"

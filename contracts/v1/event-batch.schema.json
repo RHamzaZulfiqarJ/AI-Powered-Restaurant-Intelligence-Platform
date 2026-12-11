@@ -1072,9 +1072,9 @@
   },
   "properties": {
     "contract": {
-      "default": "1.0",
+      "default": "1.1",
       "examples": [
-        "1.0"
+        "1.1"
       ],
       "title": "Contract",
       "type": "string"

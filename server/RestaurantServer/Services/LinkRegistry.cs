@@ -58,6 +58,9 @@ public sealed class LinkRegistry(ILogger<LinkRegistry> log, TimeProvider clock)
 
     public bool IsLinked(string pipelineId) => _links.ContainsKey(pipelineId);
 
+    /// <summary>The pipelines connected now.</summary>
+    public IReadOnlyList<string> LinkedIds => _links.Keys.Order(StringComparer.Ordinal).ToList();
+
     public PipelineLink? Get(string pipelineId) => _links.GetValueOrDefault(pipelineId);
 
     /// <summary>Register a new link; returns the older one it replaces (to be closed 4410).</summary>

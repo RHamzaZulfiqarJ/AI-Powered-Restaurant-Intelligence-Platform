@@ -247,7 +247,7 @@
           "type": "string"
         },
         "contract": {
-          "default": "1.0",
+          "default": "1.1",
           "title": "Contract",
           "type": "string"
         },

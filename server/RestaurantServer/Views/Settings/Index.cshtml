@@ -1,17 +1,22 @@
-@* Settings (moved from wwwroot/settings.html; the page script fills it from /api/v1) *@
+@* Settings (the page script fills it from /api/v1): cameras and their health (moved here from
+   the Live page in 3.17), alerts, users. *@
 @{
     ViewData["Title"] = "Settings";
     ViewData["Page"] = "settings";
 }
 
 <main class="narrow">
+  <section class="card" aria-labelledby="cameras-title">
+    <h2><span id="cameras-title">Cameras</span></h2>
+    <div class="body"><div class="cam-health" id="camera-health"><p class="muted">Loading…</p></div></div>
+  </section>
+
   <section class="card" aria-labelledby="alerts-title">
     <h2><span id="alerts-title">Alerts</span><span class="muted small" id="alerts-updated"></span></h2>
     <div class="body">
       <p class="note hidden" id="alerts-view-only">Only admins can change settings.</p>
       <div class="settings" id="alert-settings"></div>
-      <p class="muted small">Changes apply at the next check, without a restart. Values not changed here follow
-        <code>appsettings.json</code>.</p>
+      <p class="muted small">Changes apply within a minute.</p>
       <button type="button" class="link" id="alerts-reset" data-confirm="Sure? All alert settings go back to their defaults">Reset all to defaults</button>
     </div>
   </section>
@@ -22,9 +27,9 @@
       <table class="users"><thead><tr><th>User</th><th>Role</th><th>Branches</th><th></th></tr></thead><tbody id="users-list"></tbody></table>
       <form class="form-row" id="user-form">
         <label>User name<input id="u-name" required autocomplete="off"></label>
-        <label>Password (10+, upper, lower, digit, symbol)<input id="u-password" type="password" required autocomplete="new-password"></label>
+        <label>Password<input id="u-password" type="password" required autocomplete="new-password" placeholder="10+ characters, Aa1!" title="At least 10 characters with an upper and a lower case letter, a digit and a symbol"></label>
         <label>Role<select id="u-role"><option>viewer</option><option>manager</option><option>admin</option></select></label>
-        <label>Branches (comma-separated, * for all)<input id="u-branches" autocomplete="off"></label>
+        <label>Branches<input id="u-branches" autocomplete="off" placeholder="b1, b2 or * for all"></label>
         <button class="primary" type="submit">Add user</button>
       </form>
       <p class="alert" id="users-error" role="alert"></p>

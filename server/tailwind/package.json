@@ -8,6 +8,7 @@
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.5",
+    "geist": "1.10.0",
     "tailwindcss": "4.3.5"
   }
 }

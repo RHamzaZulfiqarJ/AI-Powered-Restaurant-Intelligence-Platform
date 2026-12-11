@@ -12,7 +12,12 @@ Carried out on the running camera services:
 * ``reference_picture``: a fresh frame, faces blurred, nothing drawn, at most
   1280 px wide, as base64 JPEG;
 * ``stop_camera`` / ``start_camera``: graceful stop (final history written) / a new
-  camera service (the models are loaded).
+  camera service (the models are loaded);
+* ``camera_sources`` (Module 3.17): the network cameras of ``config/cameras.json``,
+  running or not, with what may be shown of their address (host and port only);
+* ``set_camera_address`` (Module 3.17): a new address for a network camera; tried
+  first (one frame), then written to ``.env`` and the camera restarted (or started,
+  with ``start``). A full address never appears in a result, a message or the log.
 
 Layout changes run on the camera's processor thread (``run_in_processor``), so they
 never interrupt a frame. Slow work runs in worker threads; the event loop never waits.
@@ -23,6 +28,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import logging
+import os
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -35,6 +41,8 @@ from pydantic import ValidationError
 
 from restaurant_ai.api.context import ApiContext, ServiceLike
 from restaurant_ai.api.errors import ApiError
+from restaurant_ai.camera import address
+from restaurant_ai.camera.config import RtspSourceConfig
 from restaurant_ai.contract.v1 import Command, CommandResult
 from restaurant_ai.layout_discovery import AUTO_SOURCE
 from restaurant_ai.table_mapping.model import CameraLayout
@@ -47,6 +55,7 @@ PICTURE_QUALITY = 85
 PICTURE_WAIT_S = 5.0
 FRESH_S = 2.0
 SERVER_SOURCE = "set by the server"
+PROBE_TIMEOUT_S = 10.0
 
 
 class Refusal(Exception):  # noqa: N818  # an answer, not a failure
@@ -65,13 +74,19 @@ class CommandHandler:
         *,
         start_service: ServiceFactory | None = None,
         overrides_dir: Path | None = None,
+        probe: address.Probe | None = None,
+        env_file: Path | None = None,
     ) -> None:
         """``start_service(camera_id)`` builds and starts a camera service (default: the
         factory, which loads the models); ``overrides_dir`` defaults to
-        ``data/layout_overrides``."""
+        ``data/layout_overrides``; ``probe(url, timeout_s)`` tries a camera address
+        (default: read one frame); ``env_file`` defaults to the project's ``.env``."""
         self.context = context
         self.start_service = start_service or _start_with_factory(context)
         self.overrides_dir = overrides_dir
+        self.probe = probe or address.probe
+        self.env_file = env_file
+        self._address_lock = asyncio.Lock()
 
     async def handle(self, c: Command) -> CommandResult:
         if c.expires_at is not None and datetime.now(UTC) > c.expires_at:
@@ -122,7 +137,12 @@ class CommandHandler:
     async def _carry_out(self, c: Command) -> dict[str, Any]:
         if c.name == "status":
             return {"cameras": self._status(c)}
+        if c.name == "camera_sources":
+            return {"cameras": self._sources()}
         camera_id = self._camera(c)
+        if c.name == "set_camera_address":
+            async with self._address_lock:
+                return await self._set_address(camera_id, c.args)
         if c.name == "set_layout_override":
             return await self._set_override(camera_id, c.args)
         if c.name == "clear_layout_override":
@@ -155,6 +175,77 @@ class CommandHandler:
                 }
             )
         return out
+
+    def _sources(self) -> list[dict[str, Any]]:
+        out = []
+        for cam in self.context.cameras.cameras:
+            if not isinstance(cam.source, RtspSourceConfig):
+                continue
+            url = address.current(cam.source.url_env)
+            service = self.context.services.get(cam.camera_id)
+            health = service.health() if service is not None else {}
+            status = health.get("status", "not_running")
+            shown = address.shown(url) if url is not None else None
+            out.append(
+                {
+                    "camera_id": cam.camera_id,
+                    "name": cam.name,
+                    "branch_id": cam.branch_id,
+                    "running": status not in ("not_running", "stopped", "failed"),
+                    "camera_status": health.get("camera_status"),
+                    "address": None if shown is None else shown.text,
+                    "scheme": None if shown is None else shown.scheme,
+                }
+            )
+        return out
+
+    async def _set_address(self, camera_id: str, args: dict[str, Any]) -> dict[str, Any]:
+        source = self.context.camera(camera_id).source
+        if not isinstance(source, RtspSourceConfig):
+            raise Refusal("not_network_camera", f"{camera_id} is not a network camera")
+        typed = args.get("address")
+        if not isinstance(typed, str):
+            raise Refusal("invalid_address", "Enter the camera's address")
+        try:
+            url = address.resolve(typed, address.current(source.url_env))
+        except address.AddressError as exc:
+            raise Refusal("invalid_address", str(exc)) from None
+        where = address.shown(url).text
+        if args.get("test", True) is not False:
+            # the transport the camera service uses (sources.py), so the test is like the real thing
+            os.environ.setdefault(
+                "OPENCV_FFMPEG_CAPTURE_OPTIONS", f"rtsp_transport;{source.transport}"
+            )
+            ok = await asyncio.to_thread(self.probe, url, PROBE_TIMEOUT_S)
+            if not ok:
+                raise Refusal(
+                    "no_picture",
+                    f"No picture from {where}. Check that the camera is on, on the same "
+                    "network, and that the address is right.",
+                )
+        await asyncio.to_thread(address.store, source.url_env, url, self.env_file)
+        logger.info("%s: camera address changed to %s by the server", camera_id, where)
+        service = self.context.services.get(camera_id)
+        running = service is not None and service.health().get("status") not in (
+            "stopped",
+            "failed",
+        )
+        restarted = started = False
+        if running:
+            await self._stop(camera_id)
+            await self._start(camera_id)
+            restarted = True
+        elif args.get("start") is True:
+            await self._start(camera_id)
+            started = True
+        new = self.context.services.get(camera_id)
+        status = new.health().get("camera_status") if new is not None else None
+        return {
+            "address": where,
+            "restarted": restarted,
+            "started": started,
+            "camera_status": status,
+        }
 
     async def _set_override(self, camera_id: str, args: dict[str, Any]) -> dict[str, Any]:
         try:

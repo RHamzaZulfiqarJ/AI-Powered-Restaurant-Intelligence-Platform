@@ -155,13 +155,27 @@ def edge(tmp: Path) -> Iterator[Browser]:
 
 
 def feed(
-    url: str, stop: threading.Event, scenario: str = "normal", speed: float = 10
+    url: str,
+    stop: threading.Event,
+    scenario: str = "normal",
+    speed: float = 10,
+    *,
+    network_camera: bool = False,
 ) -> threading.Thread:
-    """The simulator plays the recording (default at 10x) until ``stop``."""
+    """The simulator plays the recording (default at 10x) until ``stop``; with
+    ``network_camera``, it also has a network camera whose address can change (3.17)."""
     recording = Recording.load(project_root() / "contracts" / "recordings" / "stock_4385.jsonl")
 
     def run() -> None:
-        config = SimulatorConfig(url, KEY, PIPELINE, speed=speed, linger_s=120, scenario=scenario)
+        config = SimulatorConfig(
+            url,
+            KEY,
+            PIPELINE,
+            speed=speed,
+            linger_s=120,
+            scenario=scenario,
+            network_camera=network_camera,
+        )
         simulator = Simulator(recording, config, progress=lambda _: None)
 
         async def main() -> None:
@@ -220,7 +234,7 @@ def test_dashboard_signs_in_fills_and_follows_live_updates(built: Path, tmp_path
                 browser.wait(f"document.getElementById('s-people').textContent !== '{NO_VALUE}'")
                 browser.wait("document.querySelectorAll('#map polygon').length > 0")
                 summary = browser.js(
-                    "['s-people','s-capacity','s-inuse','s-free','s-guests']"
+                    "['s-people','s-capacity','s-inuse','s-free']"
                     ".map(id => document.getElementById(id).textContent)"
                 )
                 assert all(v and v != NO_VALUE for v in summary), summary
@@ -242,19 +256,18 @@ def test_dashboard_signs_in_fills_and_follows_live_updates(built: Path, tmp_path
                     time.sleep(0.5)
                     changed = cards() != first
                 assert changed, "the dashboard did not follow live updates"
-                timer = browser.js("document.querySelector('#tables .timer-state').textContent")
-                assert timer.endswith(("s", "min")), timer
-
-                # history and health
-                browser.wait(
-                    f"document.getElementById('h-sessions').textContent !== '{NO_VALUE}'", 30
+                timers = browser.js(
+                    "[...document.querySelectorAll('#tables .when')].map(w => w.textContent)"
                 )
-                browser.wait("document.querySelectorAll('#chart rect').length === 24")
-                browser.wait("document.querySelectorAll('#health dd').length === 6")
+                assert any(t.endswith(("s", "min")) for t in timers), timers
+
+                # 3.17: only what a restaurant needs; camera details are on Settings
+                for gone in ("health", "chart", "h-sessions", "s-guests", "map-source"):
+                    assert browser.js(f"document.getElementById('{gone}') === null"), gone
 
                 # accessibility basics: every state has a word, images have text
                 states = browser.js(
-                    "[...document.querySelectorAll('#tables .state')].map(s => s.textContent)"
+                    "[...document.querySelectorAll('#tables .state b')].map(s => s.textContent)"
                 )
                 assert all(len(s.split(" ", 1)) == 2 for s in states), states
                 assert browser.js("[...document.images].every(i => i.alt)")

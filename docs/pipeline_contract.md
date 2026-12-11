@@ -210,6 +210,8 @@ The server sends `{"type": "command", "command_id", "name", "camera_id", "args",
 | `reference_picture` | required | `clean` (default `true`: nothing drawn) | `jpeg_base64`, `width`, `height` (at most 1280 px wide), `captured_at`, `faces_blurred`: `true` | `no_frame`, `camera_not_running`, `unknown_camera` |
 | `stop_camera` | required | — | `camera_status`: `stopped` (the history is written before it stops) | `unknown_camera` |
 | `start_camera` | required | — | `camera_status`; `already_running` | `unknown_camera` |
+| `camera_sources` (1.1) | — | — | `cameras`: [{`camera_id`, `name`, `branch_id`, `running`, `camera_status`, `address` (`host:port` only, or `null` if not set), `scheme`}] for every configured **network** camera, running or not | — |
+| `set_camera_address` (1.1) | required | `address`: an IP address or host (`192.168.1.40`, `192.168.1.40:8080`: the scheme, login, path and query of the current address are kept) or a full `rtsp://`, `rtsps://`, `http://` or `https://` address; `test` (default `true`: one frame must be read within 10 s first); `start` (default `false`: start the camera if it is not running) | `address` (`host:port`), `restarted`, `started`, `camera_status` | `invalid_address`, `no_picture` (nothing changed), `not_network_camera`, `unknown_camera` |
 
 Any command can also be refused with `expired`, or answered `failed` (code `error`) if something unexpected went wrong on the pipeline.
 
@@ -221,6 +223,8 @@ Any command can also be refused with `expired`, or answered `failed` (code `erro
 - **A new layout** (set or cleared) is also sent as a `layout_version` event, and the next `live` message carries its `layout_hash` together with its tables.
 - **`reset_auto_layout`** is refused for a camera that uses a drawn layout (`not_automatic`).
 - **`start_camera`** loads the models: it takes several seconds.
+- **A camera address (1.1)** is kept where it always was, in the pipeline's `.env` (the camera's `url_env`); only that line changes. A running camera is restarted with it. The full address (which may hold a password) is never sent back, logged or stored by the server: results and messages show `host:port` only. Answers can take up to about 30 s (the 10 s test, then a restart).
+- **Contract 1.1** adds `camera_sources` and `set_camera_address`; a 1.0 pipeline refuses them (`invalid_command`). Everything else is unchanged.
 - **Order:** commands are carried out one after the other, in the order they arrive.
 
 These details are optional result fields and refusal codes, added within version 1.0: `result` is free-form, and a client ignores fields it does not know (§3).

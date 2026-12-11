@@ -8,7 +8,7 @@ namespace RestaurantServer.Contract;
 
 public static class ContractVersion
 {
-    public const string Current = "1.0";
+    public const string Current = "1.1"; // 1.1 (Module 3.17): camera_sources, set_camera_address
     public const int Major = 1;
 
     /// <summary>The major version of a "1.0"-style string, or null.</summary>
@@ -214,7 +214,7 @@ public sealed record CommandMessage
     public static readonly IReadOnlySet<string> Names = new HashSet<string>
     {
         "status", "set_layout_override", "clear_layout_override", "reset_auto_layout",
-        "reference_picture", "start_camera", "stop_camera",
+        "reference_picture", "start_camera", "stop_camera", "camera_sources", "set_camera_address",
     };
 }
 

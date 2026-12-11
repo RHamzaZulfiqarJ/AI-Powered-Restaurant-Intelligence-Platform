@@ -20,7 +20,7 @@ They talk through the [pipeline contract](docs/pipeline_contract.md).
 - **Interfaces:** [contract](docs/pipeline_contract.md) ([schemas](contracts/v1/)); [server API](docs/server_api.md); [pipeline's local API](docs/api.md); [databases](docs/database.md)
 - **Demonstration:** [docs/demo.md](docs/demo.md) · **Module test reports:** [reports/module_reports/](reports/module_reports/)
 
-> **Status:** Phases 1–3 completed (Modules 1.1–3.16, approved 2026-12-11). Testing used public stock footage only; accuracy on restaurant CCTV is measured at deployment.
+> **Status:** Phases 1–3 completed (Modules 1.1–3.17, approved 2026-12-11). Testing used public stock footage only; accuracy on restaurant CCTV is measured at deployment.
 
 ---
 

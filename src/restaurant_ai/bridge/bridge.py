@@ -397,5 +397,7 @@ class Bridge:
             )
         result = await self.commands.handle(command)
         self._answers[cid] = result
+        if result.status == "done" and command.name in ("start_camera", "set_camera_address"):
+            self._cameras_sent = False  # a camera the server may not know yet: send them again
         self.state["commands"] += 1
         return result

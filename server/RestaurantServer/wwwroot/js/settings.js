@@ -1,6 +1,7 @@
-// Settings (Module 3.15): alert settings drawn from the server's list of fields (a setting
-// added on the server appears here by itself), edited as a draft and saved together;
-// users (admin), moved here from the dashboard. Helpers in common.js.
+// Settings (Module 3.15): the cameras and their health (moved here from the Live page in
+// 3.17: the details are folded away); alert settings drawn from the server's list of fields
+// (a setting added on the server appears here by itself), edited as a draft and saved
+// together; users (admin), moved here from the dashboard. Helpers in common.js.
 "use strict";
 
 const T = { me: null, info: null, draft: {}, errors: {} };
@@ -17,7 +18,37 @@ async function start() {
     $("user-form").addEventListener("submit", addUser);
     await loadUsers();
   }
+  loadCameraHealth().catch((e) => { if (e.message !== "signed out") $("camera-health").replaceChildren(el("p", { class: "alert", text: e.message })); });
   await loadAlerts();
+}
+
+// ------------------------------------------------------------------ cameras (3.17)
+
+const CAMERA_WORDS = {
+  connected: ["ok", "On"], starting: ["warn", "Starting"], reconnecting: ["warn", "Reconnecting"],
+  offline: ["bad", "No picture"], failed: ["bad", "No picture"], stopped: ["", "Off"],
+};
+
+async function loadCameraHealth() {
+  const cameras = await api("/api/v1/cameras");
+  const rows = await Promise.all(cameras.map(async (c) => {
+    const q = `?pipeline_id=${encodeURIComponent(c.pipeline_id)}&limit=1`;
+    const [latest] = await api(`/api/v1/cameras/${encodeURIComponent(c.camera_id)}/health${q}`).catch(() => []);
+    const [kind, word] = !c.pipeline_linked ? ["bad", "Camera system not connected"]
+      : CAMERA_WORDS[c.camera_status] || ["", c.camera_status ? c.camera_status.replace("_", " ") : "Unknown"];
+    const facts = [
+      ["Camera system", c.pipeline_linked ? `connected (${c.pipeline_id})` : `not connected (${c.pipeline_id})`],
+      ["Camera id", c.camera_id],
+      ["Processing", latest && latest.fps != null ? `${latest.fps.toFixed(1)} frames/s` : "–"],
+      ["Delay", latest && latest.latency_ms != null ? `${Math.round(latest.latency_ms)} ms per frame` : "–"],
+      ["Last update", c.live_received_at ? new Date(c.live_received_at).toLocaleString([], { dateStyle: "short", timeStyle: "medium" }) : "–"],
+    ];
+    return el("div", {},
+      el("div", { class: "head" }, el("strong", { text: c.name || c.camera_id }), el("span", { class: `pill ${kind}`, text: word })),
+      el("details", {}, el("summary", { text: "Details" }),
+        el("dl", { class: "facts" }, ...facts.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })]))));
+  }));
+  $("camera-health").replaceChildren(...(rows.length ? rows : [el("p", { class: "muted", text: "No cameras yet." })]));
 }
 
 // ------------------------------------------------------------------ alerts

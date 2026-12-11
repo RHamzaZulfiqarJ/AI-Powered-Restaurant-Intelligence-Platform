@@ -17,6 +17,7 @@ It opens the server and the pipeline in two windows and the dashboard in the bro
 | 4 | **Analytics**: period, heatmap, party sizes | Figures come from the stored history: meals, average stay, turnover, table and seat use, cleaning wait |
 | 5 | **Layout**: move a table, Save | The pipeline checks the layout and uses it at once ("in use"); **More → Back to the automatic layout** undoes it |
 | 6 | **Settings**: switch an alert off and on | Every threshold can be changed without a restart |
+| 6b | **Camera address** (Live), and the theme menu (Light / Dark / System) | A network camera that moved to another IP is fixed from the browser: the new address is tried first and kept on the camera computer only |
 | 7 | **An outage**: close the server window, wait 30 s, start it again | The pipeline keeps working and holds everything back; the dashboard reconnects by itself; the lost-link alert clears |
 | 8 | **The check**: `& $py scripts\integration\compare_history.py` | Everything the pipeline recorded is on the server, exactly once, in its latest form |
 | 9 | **SSMS**: `(localdb)\MSSQLLocalDB` → RestaurantMonitor | The same data in SQL Server tables |

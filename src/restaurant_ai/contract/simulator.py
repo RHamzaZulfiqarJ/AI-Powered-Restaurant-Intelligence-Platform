@@ -37,6 +37,7 @@ from websockets.exceptions import ConnectionClosed, InvalidStatus
 
 from restaurant_ai import __version__
 from restaurant_ai.api.models import CameraOccupancy, LiveMessage, Totals
+from restaurant_ai.camera import address
 from restaurant_ai.contract import convert
 from restaurant_ai.contract.recording import Entry, Recording
 from restaurant_ai.contract.v1 import (
@@ -67,6 +68,10 @@ LiveKind = Literal["snapshot", "update", "heartbeat"]
 WINDOW = (0.3, 0.5)  # outage / offline, as fractions of the recording
 
 
+NETWORK_ID = "ipcam"  # the simulated network camera (SimulatorConfig.network_camera)
+NETWORK_URL = "rtsp://sim:not-a-password@192.168.1.23:554/stream1"
+
+
 @dataclass
 class SimulatorConfig:
     base_url: str
@@ -78,6 +83,9 @@ class SimulatorConfig:
     heartbeat_s: float = 5.0
     max_backoff_s: float = 30.0
     linger_s: float = 0.0  # keep the link open this long after the end (for commands)
+    # 3.17: also report a stopped network camera "ipcam" whose address can be changed
+    # (camera_sources / set_camera_address); 192.0.2.x addresses give no picture
+    network_camera: bool = False
 
 
 @dataclass
@@ -129,6 +137,7 @@ class Simulator:
         self.events = [e for e in self.recording.entries if e.event is not None]
         self.lives = [e for e in self.recording.entries if e.live is not None]
         self.extra: list[dict[str, Any]] = []  # events made while running (layout overrides)
+        self.network_url = NETWORK_URL  # the simulated network camera's address (3.17)
         self.sent_upto = 0
         self.events_done = asyncio.Event()
         self.finished = asyncio.Event()
@@ -439,6 +448,39 @@ class Simulator:
         self.live_dirty.set()
         return result
 
+    def _network_cameras(self) -> list[dict[str, Any]]:
+        if not self.cfg.network_camera:
+            return []
+        branch = self.recording.header.cameras[0].branch_id
+        return [
+            {
+                "camera_id": NETWORK_ID,
+                "name": "Phone camera",
+                "branch_id": branch,
+                "running": False,
+                "camera_status": None,
+                "address": address.shown(self.network_url).text,
+                "scheme": "rtsp",
+            }
+        ]
+
+    def _set_address(
+        self,
+        c: Command,
+        done: Callable[..., CommandResult],
+        refused: Callable[[str, str], CommandResult],
+    ) -> CommandResult:
+        typed = c.args.get("address")
+        try:
+            url = address.resolve(typed if isinstance(typed, str) else "", self.network_url)
+        except address.AddressError as exc:
+            return refused("invalid_address", str(exc))
+        where = address.shown(url)
+        if c.args.get("test", True) is not False and where.host.startswith("192.0.2."):
+            return refused("no_picture", f"No picture from {where.text}.")
+        self.network_url = url
+        return done(address=where.text, restarted=False, started=False, camera_status=None)
+
     def _carry_out(self, c: Command) -> CommandResult:
         def done(**result: Any) -> CommandResult:
             return CommandResult(command_id=c.command_id, status="done", result=result)
@@ -468,6 +510,10 @@ class Simulator:
                     if c.camera_id in (None, cid)
                 ]
             )
+        if c.name == "camera_sources":
+            return done(cameras=self._network_cameras())
+        if c.name == "set_camera_address" and self.cfg.network_camera and c.camera_id == NETWORK_ID:
+            return self._set_address(c, done, refused)
         if c.camera_id not in cams:
             return refused("unknown_camera", f"No camera {c.camera_id!r} on this pipeline")
         camera = c.camera_id
@@ -500,6 +546,8 @@ class Simulator:
             return done(layout_hash=None)
         if c.name == "reference_picture":
             return done(**_picture(self.pipeline_time()))
+        if c.name == "set_camera_address":
+            return refused("not_network_camera", f"{camera} is not a network camera")
         if c.name in ("start_camera", "stop_camera"):
             self.camera_status[camera] = "connected" if c.name == "start_camera" else "stopped"
             return done(camera_status=self.camera_status[camera])

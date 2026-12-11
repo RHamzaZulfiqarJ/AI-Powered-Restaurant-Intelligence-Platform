@@ -225,7 +225,7 @@ public class AlertsTests
         Assert.Empty(await server.AlertsAsync());
         server.Clock.Advance(TimeSpan.FromSeconds(6));
         await server.Monitor.EvaluateAsync();
-        Assert.Equal("Pipeline restaurant-01: no connection for 16 s", Assert.Single(await server.AlertsAsync()).Message);
+        Assert.Equal("Camera system restaurant-01: no connection for 16 s", Assert.Single(await server.AlertsAsync()).Message);
     }
 
     [Fact]

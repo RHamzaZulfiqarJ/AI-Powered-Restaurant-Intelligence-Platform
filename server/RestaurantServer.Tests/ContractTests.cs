@@ -11,7 +11,7 @@ public class ContractTests
     public void Example_batch_reads_into_the_eight_message_types()
     {
         var batch = JsonSerializer.Deserialize<EventBatch>(Contracts.Example("event-batch.json"), ContractJson.Options)!;
-        Assert.Equal("1.0", batch.Contract);
+        Assert.Equal("1.1", batch.Contract);
         Assert.Equal(
             ["CameraMessage", "LayoutVersionMessage", "RunMessage", "StateChangeMessage",
              "PartySizeChangeMessage", "SessionMessage", "HourlyMetricsMessage", "CameraHealthMessage"],

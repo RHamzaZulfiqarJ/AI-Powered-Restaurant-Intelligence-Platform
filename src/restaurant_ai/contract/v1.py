@@ -35,7 +35,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from restaurant_ai.api.models import LiveMessage
 from restaurant_ai.table_mapping.model import CameraLayout
 
-CONTRACT_VERSION = "1.0"
+CONTRACT_VERSION = "1.1"  # 1.1: camera_sources, set_camera_address
 MAJOR = 1
 
 TableStateName = Literal[
@@ -260,6 +260,8 @@ CommandName = Literal[
     "reference_picture",
     "start_camera",
     "stop_camera",
+    "camera_sources",
+    "set_camera_address",
 ]
 
 

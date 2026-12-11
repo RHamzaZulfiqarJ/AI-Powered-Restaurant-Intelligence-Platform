@@ -1,4 +1,5 @@
-@* Live (moved from wwwroot/index.html; the page script fills it from /api/v1) *@
+@* Live (Module 3.17: only what a restaurant needs at a glance; the page script fills it from
+   /api/v1 and SignalR). Camera details are on Settings, figures over time on Analytics. *@
 @{
     ViewData["Title"] = "Live";
     ViewData["Page"] = "live";
@@ -11,58 +12,66 @@
   <section class="alerts hidden" id="alerts" aria-label="Alerts"></section>
 
   <section class="summary" aria-label="Now">
-    <div class="stat"><div class="label">People now</div><div class="value" id="s-people">–</div><div class="sub" id="s-people-sub"></div></div>
-    <div class="stat"><div class="label">Capacity in use</div><div class="value" id="s-capacity">–</div><div class="meter" id="s-meter"><span id="s-meter-bar"></span></div></div>
-    <div class="stat"><div class="label">Tables in use</div><div class="value" id="s-inuse">–</div><div class="sub" id="s-inuse-sub"></div></div>
-    <div class="stat"><div class="label">Free tables</div><div class="value" id="s-free">–</div><div class="sub" id="s-free-sub"></div></div>
-    <div class="stat"><div class="label">Guests seated</div><div class="value" id="s-guests">–</div><div class="sub" id="s-pipelines"></div></div>
+    <div class="stat"><div class="label">People now</div><div class="value" id="s-people">–</div></div>
+    <div class="stat"><div class="label">Free tables</div><div class="value" id="s-free">–</div></div>
+    <div class="stat"><div class="label">Tables in use</div><div class="value" id="s-inuse">–</div></div>
+    <div class="stat"><div class="label">How full</div><div class="value" id="s-capacity">–</div><div class="meter" id="s-meter"><span id="s-meter-bar"></span></div></div>
   </section>
 
-  <nav class="tabs" id="tabs" aria-label="Cameras"></nav>
-  <p class="muted" id="no-cameras" hidden>No cameras yet. They appear when a pipeline of your branches connects.</p>
+  <div class="toolbar-row">
+    <nav class="tabs" id="tabs" aria-label="Cameras"></nav>
+  </div>
+  <p class="note" id="no-cameras" hidden>No cameras yet. They appear here as soon as the camera system connects.</p>
 
   <div class="grid" id="camera-view">
     <div class="stack">
       <section class="card">
-        <h2><span id="video-title">Live video</span><span class="muted small">faces blurred</span></h2>
-        <div class="video" id="video"><div class="msg">Choose a camera.</div></div>
+        <h2><span id="video-title">Live video</span>
+          <button type="button" class="sm hidden" id="address-open" title="Change a network camera's address">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+            Camera address
+          </button>
+        </h2>
+        <div class="media"><div class="video" id="video"><div class="msg">Choose a camera.</div></div></div>
       </section>
       <section class="card">
-        <h2><span>Table map</span><span class="muted small" id="map-source"></span></h2>
-        <div class="map" id="map"></div>
-        <div class="legend" id="legend"></div>
+        <h2>Table map</h2>
+        <div class="media">
+          <div class="map" id="map"></div>
+          <div class="legend" id="legend"></div>
+        </div>
       </section>
     </div>
     <section class="card">
-      <h2><span>Tables</span><span class="muted small" id="tables-updated"></span></h2>
+      <h2>Tables</h2>
       <div class="body"><div class="tables" id="tables"></div></div>
     </section>
   </div>
-
-  <div class="panels">
-    <section class="card">
-      <h2><span>Camera health</span></h2>
-      <div class="body"><dl class="facts" id="health"></dl></div>
-    </section>
-    <section class="card">
-      <h2><span>Today</span><span class="muted small" id="history-updated"></span></h2>
-      <div class="body">
-        <div class="history-stats">
-          <div class="stat"><div class="label">Sessions</div><div class="value" id="h-sessions">–</div></div>
-          <div class="stat"><div class="label">Average stay</div><div class="value" id="h-average">–</div></div>
-          <div class="stat"><div class="label">Longest stay</div><div class="value" id="h-longest">–</div></div>
-        </div>
-        <div class="chart" id="chart"></div>
-        <p class="muted small" id="chart-summary"></p>
-        <h3 class="small muted">Latest changes</h3>
-        <ul class="changes" id="changes"></ul>
-      </div>
-    </section>
-  </div>
-
 </main>
+
+<dialog class="sheet" id="address-dialog" aria-labelledby="address-title">
+  <form method="dialog" id="address-form" novalidate>
+    <h2 id="address-title">Camera address</h2>
+    <p class="lead">Change where a network camera is reached, for example after its IP address changed.</p>
+    <ul class="cam-list" id="address-cameras" aria-label="Network cameras"></ul>
+    <label>IP address
+      <input id="address-input" autocomplete="off" spellcheck="false" inputmode="url" placeholder="192.168.1.40">
+      <span class="hint-text" id="address-hint">Only the IP (and port) changes; the rest of the address stays the same.</span>
+    </label>
+    <label class="check"><input type="checkbox" id="address-full"> Enter the full address instead (it starts with rtsp or http)</label>
+    <label class="check" id="address-start-row"><input type="checkbox" id="address-start"> Turn this camera on after saving</label>
+    <p class="result" id="address-result" role="status" aria-live="polite"></p>
+    <div class="row">
+      <button type="button" class="link" id="address-anyway" hidden>Save without testing</button>
+      <span class="spacer"></span>
+      <button type="button" id="address-cancel">Cancel</button>
+      <button type="submit" class="primary" id="address-save">Test and save</button>
+    </div>
+  </form>
+</dialog>
 
 @section Scripts {
 <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+<script src="~/js/camera-address.js" asp-append-version="true"></script>
 <script src="~/js/dashboard.js" asp-append-version="true"></script>
 }

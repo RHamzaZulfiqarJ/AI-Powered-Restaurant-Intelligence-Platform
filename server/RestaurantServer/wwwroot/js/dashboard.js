@@ -1,9 +1,10 @@
-// Restaurant monitor (Modules 3.13, 3.14). Helpers in common.js.
+// Restaurant monitor, the Live page (Modules 3.13, 3.14; kept to what a restaurant needs at
+// a glance in 3.17). Helpers in common.js; the camera address dialog in camera-address.js.
 //
-// Data: the public API (/api/v1, signed in) for the starting state, history and health;
-// SignalR (/hubs/live) for live states the moment the pipeline sends them. Timers tick
-// in the page between messages; every message corrects them. Everything from the
-// server is inserted as text (never as HTML).
+// Data: the public API (/api/v1, signed in) for the starting state; SignalR (/hubs/live)
+// for live states the moment the pipeline sends them. Timers tick in the page between
+// messages; every message corrects them. Everything from the server is inserted as text
+// (never as HTML).
 "use strict";
 
 // ------------------------------------------------------------------ constants
@@ -17,8 +18,6 @@ const STATES = {
   needs_verification: { icon: "!", text: "Check" },
 };
 const IN_USE = new Set(["occupied", "away"]);
-const HISTORY_MS = 60_000;
-const HEALTH_MS = 15_000;
 const SNAPSHOT_MS = 60_000;
 const POLL_MS = 5_000; // while the live connection is down
 const ALERTS_MS = 30_000; // alerts also come live; this catches anything missed
@@ -58,9 +57,8 @@ async function start() {
   await loadLive();
   await loadAlerts().catch(() => {});
   connectHub();
+  CameraAddress.init(() => loadCameras().catch(() => {})).then(renderToolbar);
   setInterval(tick, 1000);
-  setInterval(() => loadHistory().catch(() => {}), HISTORY_MS);
-  setInterval(() => loadHealth().catch(() => {}), HEALTH_MS);
   setInterval(refreshSnapshot, SNAPSHOT_MS);
   setInterval(() => { if (!S.hubUp) loadLive().catch(() => {}); }, POLL_MS);
   setInterval(() => loadAlerts().catch(() => {}), ALERTS_MS);
@@ -98,8 +96,6 @@ async function selectCamera(k) {
   renderVideo(camera);
   await loadLayout(camera);
   renderLive();
-  loadHistory().catch(() => {});
-  loadHealth().catch(() => {});
 }
 
 async function loadLayout(camera) {
@@ -157,25 +153,28 @@ async function startHub(hub) {
 
 function renderStatus() {
   const pill = $("connection");
-  const pipelines = [...S.linked.entries()];
-  const lost = pipelines.filter(([, linked]) => !linked).map(([id]) => id);
-  pill.className = "pill " + (!S.hubUp ? "warn" : lost.length ? "bad" : "ok");
-  pill.textContent = !S.hubUp ? "Reconnecting…" : lost.length ? `Pipeline lost: ${lost.join(", ")}` : "Live";
-  $("s-pipelines").textContent = pipelines.length
-    ? `${pipelines.length - lost.length} of ${pipelines.length} pipelines connected`
-    : "";
+  const lost = [...S.linked.values()].filter((linked) => !linked).length;
+  pill.className = "pill " + (!S.hubUp ? "warn" : lost ? "bad" : "ok");
+  pill.textContent = !S.hubUp ? "Reconnecting…" : lost ? "Cameras offline" : "Live";
+  pill.title = !S.hubUp ? "Reconnecting to the server" : lost ? "The camera system is not connected" : "Up to date";
 }
 
 function renderTabs() {
   const tabs = $("tabs");
   tabs.replaceChildren();
   tabs.classList.toggle("hidden", S.cameras.length < 2);
+  renderToolbar();
   for (const c of S.cameras) {
     const k = key(c.pipeline_id, c.camera_id);
     const button = el("button", { type: "button", "aria-selected": String(k === S.current), text: c.name || c.camera_id });
     button.addEventListener("click", () => selectCamera(k));
     tabs.append(button);
   }
+}
+
+/** The camera tabs' row: hidden with one camera. */
+function renderToolbar() {
+  $("tabs").parentElement.classList.toggle("hidden", $("tabs").classList.contains("hidden"));
 }
 
 function renderLive() {
@@ -187,7 +186,7 @@ function renderLive() {
 
 /** Totals over every camera the user can see. */
 function renderSummary() {
-  let people = 0, count = 0, capacity = 0, tables = 0, inUse = 0, guests = 0, unknown = 0, cams = 0;
+  let people = 0, count = 0, capacity = 0, tables = 0, inUse = 0, unknown = 0, cams = 0;
   for (const { camera } of S.live.values()) {
     if (camera.status !== "live") continue;
     cams += 1;
@@ -199,30 +198,26 @@ function renderSummary() {
     if (camera.totals) {
       tables += camera.totals.tables;
       inUse += camera.totals.in_use;
-      guests += camera.totals.guests;
       unknown += camera.totals.unknown;
     }
   }
   $("s-people").textContent = cams ? String(people) : "–";
-  $("s-people-sub").textContent = cams ? `${cams} camera${cams === 1 ? "" : "s"} live` : "no live camera";
   const percent = capacity ? Math.round((count / capacity) * 100) : null;
   $("s-capacity").textContent = percent == null ? "–" : `${percent} %`;
   $("s-meter-bar").style.width = `${Math.min(100, percent || 0)}%`;
   $("s-meter").className = "meter" + (percent >= 100 ? " full" : percent >= 90 ? " high" : "");
-  $("s-meter").setAttribute("aria-label", percent == null ? "capacity unknown" : `${percent} percent of capacity`);
-  $("s-inuse").textContent = cams ? String(inUse) : "–";
-  $("s-inuse-sub").textContent = cams ? `of ${tables} tables` : "";
+  $("s-meter").setAttribute("aria-label", percent == null ? "unknown" : `${percent} percent of the seats`);
+  $("s-inuse").replaceChildren(...(cams ? [String(inUse), el("span", { class: "of", text: `/ ${tables}` })] : ["–"]));
   $("s-free").textContent = cams ? String(Math.max(0, tables - inUse - unknown)) : "–";
-  $("s-free-sub").textContent = unknown ? `${unknown} not visible` : "";
-  $("s-guests").textContent = cams ? String(guests) : "–";
 }
 
 function renderVideo(camera) {
   const box = $("video");
   box.replaceChildren();
-  const img = el("img", { alt: `Live video of ${camera.name || camera.camera_id}, faces blurred` });
+  const img = el("img", { alt: `Live video of ${camera.name || camera.camera_id}` });
   img.addEventListener("error", () => {
-    box.replaceChildren(el("div", { class: "msg", text: "Video unavailable. The pipeline's video address may not be set, or the camera is offline." }));
+    box.replaceChildren(el("div", { class: "msg" }, el("strong", { text: "No video right now" }),
+      el("span", { text: "The camera may be off or reconnecting." })));
   }, { once: true });
   img.src = `/video/${encodeURIComponent(camera.camera_id)}?pipeline_id=${encodeURIComponent(camera.pipeline_id)}`;
   box.append(img);
@@ -252,11 +247,9 @@ function renderMap() {
   const layout = camera ? S.layouts.get(S.current) : null;
   box.replaceChildren();
   if (!layout || !layout.tables.length) {
-    box.append(el("p", { class: "muted body", text: camera ? "No tables found yet: they are discovered automatically." : "" }));
-    $("map-source").textContent = "";
+    box.append(el("p", { class: "empty-note", text: camera ? "No tables yet. They are found by themselves after a while." : "" }));
     return;
   }
-  $("map-source").textContent = layout.source === "automatic" ? "found automatically" : "drawn by hand";
   const ref = layout.reference || { width: 16, height: 9 };
   const h = ref.height / ref.width; // the picture's shape, width 1
   const root = svg("svg", { viewBox: `0 0 1 ${h}`, role: "img", "aria-label": "Table map in the camera's view" });
@@ -293,33 +286,30 @@ function renderLegend() {
   }
 }
 
-/** One card per table, with timers. */
+/** One row per table: its state in words, how many guests, and for how long. */
 function renderCards() {
   const box = $("tables");
   const { entry } = liveTables();
   box.replaceChildren();
   if (!entry) {
-    box.append(el("p", { class: "muted", text: "Waiting for the camera's live state…" }));
-    $("tables-updated").textContent = "";
+    box.append(el("p", { class: "empty-note", text: "Waiting for the camera…" }));
     return;
   }
   const camera = entry.camera;
   if (camera.status !== "live") {
-    box.append(el("p", { class: "muted", text: `Camera ${camera.status.replace("_", " ")}.` }));
+    box.append(el("p", { class: "empty-note", text: "This camera is not sending a picture right now." }));
     return;
   }
   if (!camera.tables.length) {
-    box.append(el("p", { class: "muted", text: "No tables found yet: they are discovered automatically." }));
+    box.append(el("p", { class: "empty-note", text: "No tables yet. They are found by themselves after a while." }));
   }
   for (const t of camera.tables) {
     const look = STATES[t.state] || STATES.unknown;
-    const card = el("article", { class: `tcard st-${t.state}`, "data-table": t.table });
-    card.append(
-      el("div", { class: "name" }, el("span", { text: t.table }), el("span", { class: "muted small", text: `${t.party ?? 0}/${t.capacity}` })),
-      el("div", { class: "state", text: `${look.icon} ${look.text}` }),
-      el("div", { class: "row" }, el("span", { text: "for" }), el("span", { class: "timer-state", text: "" })),
-      el("div", { class: "row" }, el("span", { text: "session" }), el("span", { class: "timer-session", text: "" })),
-    );
+    const guests = IN_USE.has(t.state) && t.party ? ` · ${t.party} ${t.party === 1 ? "guest" : "guests"}` : "";
+    const card = el("article", { class: `tcard st-${t.state}`, "data-table": t.table },
+      el("div", {}, el("div", { class: "name", text: t.table }),
+        el("div", { class: "state" }, el("b", { text: `${look.icon} ${look.text}` }), guests)),
+      el("div", { class: "when", text: "" }));
     box.append(card);
   }
   tick();
@@ -333,108 +323,15 @@ function tick() {
   for (const card of document.querySelectorAll("#tables .tcard")) {
     const t = byId.get(card.dataset.table);
     if (!t) continue;
-    card.querySelector(".timer-state").textContent = duration(t.state_seconds + extra);
-    let session = null;
+    let seconds = t.state_seconds + extra; // in use: since the guests sat down
     if (t.session_start && entry.camera.timestamp && IN_USE.has(t.state)) {
-      session = (Date.parse(entry.camera.timestamp) - Date.parse(t.session_start)) / 1000 + extra;
+      seconds = (Date.parse(entry.camera.timestamp) - Date.parse(t.session_start)) / 1000 + extra;
     }
-    card.querySelector(".timer-session").textContent = session == null ? "–" : duration(session);
+    card.querySelector(".when").textContent = t.state === "unknown" ? "" : duration(seconds);
   }
-  const age = Math.round(extra);
-  $("tables-updated").textContent = age <= 1 ? "just now" : `updated ${duration(age)} ago`;
-}
-
-// ------------------------------------------------------------------ health and history
-
-async function loadHealth() {
-  const camera = currentCamera();
-  if (!camera) return;
-  const rows = await api(`/api/v1/cameras/${encodeURIComponent(camera.camera_id)}/health?pipeline_id=${encodeURIComponent(camera.pipeline_id)}&limit=1`);
-  const latest = rows[0];
-  const entry = S.live.get(S.current);
-  const facts = [
-    ["Pipeline", S.linked.get(camera.pipeline_id) ? "connected" : "not connected"],
-    ["Camera", latest ? latest.status : (entry && entry.camera.camera_status) || "–"],
-    ["Processing", latest && latest.fps != null ? `${latest.fps.toFixed(1)} frames/s` : "–"],
-    ["Delay", latest && latest.latency_ms != null ? `${Math.round(latest.latency_ms)} ms per frame` : "–"],
-    ["Last live state", entry ? `${duration(elapsed(entry))} ago` : "none yet"],
-    ["Last health report", latest ? clock(latest.at) : "–"],
-  ];
-  $("health").replaceChildren(...facts.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })]));
-}
-
-async function loadHistory() {
-  const camera = currentCamera();
-  if (!camera) return;
-  const midnight = new Date();
-  midnight.setHours(0, 0, 0, 0);
-  const since = encodeURIComponent(midnight.toISOString());
-  const q = `${cameraQuery(camera)}&from=${since}&limit=5000`;
-  const [sessions, hourly, changes] = await Promise.all([
-    api(`/api/v1/history/sessions?${q}`),
-    api(`/api/v1/history/hourly?${q}`),
-    api(`/api/v1/history/state-changes?${q}`),
-  ]);
-  const stays = sessions.items.filter((s) => s.duration_seconds != null && !s.short).map((s) => s.duration_seconds);
-  $("h-sessions").textContent = String(sessions.count);
-  $("h-average").textContent = stays.length ? duration(stays.reduce((a, b) => a + b, 0) / stays.length) : "–";
-  $("h-longest").textContent = stays.length ? duration(Math.max(...stays)) : "–";
-  renderChart(hourly.items);
-  const list = $("changes");
-  list.replaceChildren();
-  for (const c of changes.items.slice(-8).reverse()) {
-    const look = STATES[c.to_state] || STATES.unknown;
-    list.append(el("li", {},
-      el("time", { datetime: c.at, text: clock(c.at) }),
-      el("span", { text: c.table_id }),
-      el("span", { class: `chip st-${c.to_state}`, text: `${look.icon} ${look.text}` }),
-      el("span", { class: "muted", text: c.reason })));
-  }
-  if (!changes.items.length) list.append(el("li", { class: "muted", text: "No changes today." }));
-  $("history-updated").textContent = `as of ${clock(new Date().toISOString())}`;
-}
-
-/** Minutes of table use per hour of today (all tables of the camera). */
-function renderChart(items) {
-  const minutes = new Array(24).fill(0);
-  for (const m of items) minutes[new Date(m.hour).getHours()] += m.in_use_seconds / 60;
-  const max = Math.max(60, ...minutes);
-  const W = 480, H = 150, top = 10, left = 26, bottom = 18, step = (W - left) / 24;
-  const plot = H - bottom - top; // the bars' height range
-  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Minutes of table use per hour today" });
-  for (const fraction of [0.5, 1]) {
-    const y = top + plot * (1 - fraction);
-    root.append(svg("line", { x1: left, x2: W, y1: y, y2: y, class: "grid-line" }));
-    const label = svg("text", { x: 0, y: y + 3, class: "axis" });
-    label.textContent = `${Math.round(max * fraction)}`;
-    root.append(label);
-  }
-  minutes.forEach((value, hour) => {
-    const height = plot * (value / max);
-    const bar = svg("rect", { x: left + hour * step + 1, y: H - bottom - height, width: step - 2, height, class: "bar" });
-    const title = svg("title");
-    title.textContent = `${String(hour).padStart(2, "0")}:00 — ${Math.round(value)} min`;
-    bar.append(title);
-    root.append(bar);
-    if (hour % 3 === 0) {
-      const tick = svg("text", { x: left + hour * step, y: H - 4, class: "axis" });
-      tick.textContent = String(hour).padStart(2, "0");
-      root.append(tick);
-    }
-  });
-  $("chart").replaceChildren(root);
-  const busiest = minutes.indexOf(Math.max(...minutes));
-  $("chart-summary").textContent = minutes.some((m) => m > 0)
-    ? `Table use per hour, in minutes (all tables). Busiest: ${String(busiest).padStart(2, "0")}:00 with ${Math.round(minutes[busiest])} min.`
-    : "No table use recorded today yet.";
 }
 
 // ------------------------------------------------------------------ alerts (Module 3.14)
-
-const SEVERITY = {
-  critical: { icon: "‼", text: "Critical" },
-  warning: { icon: "!", text: "Warning" },
-};
 
 async function loadAlerts() {
   const alerts = await api("/api/v1/alerts?active=true");
@@ -452,15 +349,14 @@ function renderAlerts() {
   const bar = $("alerts");
   bar.classList.toggle("hidden", list.length === 0);
   bar.replaceChildren(...list.map((a) => {
-    const look = SEVERITY[a.severity] || SEVERITY.warning;
     const item = el("div", { class: `alert-item sev-${a.severity}${a.acknowledged_at ? " acked" : ""}`, role: "alert" },
-      el("span", { class: "sev", text: `${look.icon} ${look.text}` }),
+      el("span", { class: "sr-only", text: a.severity === "critical" ? "Urgent: " : "Note: " }), // the dot's meaning
       el("span", { class: "msg", text: a.message }),
-      el("time", { class: "muted small", datetime: a.raised_at, text: `since ${clock(a.raised_at)}` }));
+      el("time", { datetime: a.raised_at, text: `since ${clock(a.raised_at)}` }));
     if (a.acknowledged_at) {
       item.append(el("span", { class: "muted small", text: `seen by ${a.acknowledged_by || "?"}` }));
     } else if (canAcknowledge()) {
-      const button = el("button", { type: "button", text: "Acknowledge" });
+      const button = el("button", { type: "button", class: "sm", text: "Got it" });
       button.addEventListener("click", async () => {
         button.disabled = true;
         try {

@@ -27,11 +27,11 @@ public sealed class AlertSettings(IOptions<AlertOptions> defaults, ILogger<Alert
     public static readonly IReadOnlyList<SettingField> Fields =
     [
         new("enabled", "Alerts on", "Switch every alert on or off", "bool", Group: "General"),
-        new("check_interval_seconds", "Check every", "How often the server looks at the live states", "number",
+        new("check_interval_seconds", "Check every", "How often alerts are checked", "number",
             "s", 1, 300, 1, "General"),
-        new("link_lost_enabled", "Pipeline connection lost", "Nothing arrives from a pipeline", "bool", Group: "link_lost"),
+        new("link_lost_enabled", "Camera system disconnected", "Nothing arrives from the camera computer", "bool", Group: "link_lost"),
         new("link_lost_seconds", "after", "", "number", "s", 5, 3600, 1, "link_lost", "link_lost_enabled"),
-        new("camera_offline_enabled", "Camera offline", "A camera is not connected", "bool", Group: "camera_offline"),
+        new("camera_offline_enabled", "Camera offline", "A camera sends no picture", "bool", Group: "camera_offline"),
         new("camera_offline_seconds", "after", "", "number", "s", 10, 3600, 5, "camera_offline", "camera_offline_enabled"),
         new("needs_cleaning_enabled", "Table waits for cleaning", "A table stays in Needs cleaning", "bool",
             Group: "needs_cleaning"),

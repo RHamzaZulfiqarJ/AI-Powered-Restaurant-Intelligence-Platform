@@ -24,7 +24,9 @@
             "reset_auto_layout",
             "reference_picture",
             "start_camera",
-            "stop_camera"
+            "stop_camera",
+            "camera_sources",
+            "set_camera_address"
           ],
           "title": "Name",
           "type": "string"

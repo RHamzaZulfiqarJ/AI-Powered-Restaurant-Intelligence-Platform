@@ -24,7 +24,7 @@ copy .env.example .env          # then fill in: camera URLs, RAI_SERVER_KEY
 rai-verify-env --require-gpu
 ```
 
-- **Cameras:** `config/cameras.json` names each camera and its source; RTSP addresses go in `.env` only (`url_env`).
+- **Cameras:** `config/cameras.json` names each camera and its source; RTSP addresses go in `.env` only (`url_env`). A network camera's address can later be changed from the dashboard (**Live → Camera address**, admin or manager): the pipeline tries it, writes that one line of `.env` and restarts the camera.
 - **The server:** `config/bridge.json`: `"enabled": true`, `"server_url": "http://<server>:5100"`; the key in `.env` as `RAI_SERVER_KEY` (the same key as the server's `Pipelines:<id>:Key`).
 - **Models:** the weights in `models/` (checked against `models/manifest.json`).
 
@@ -65,7 +65,7 @@ Options: `-AtStartup` starts with Windows before anyone signs in (asks for your 
 .\scripts\service\status.ps1          # tasks, both services answering, last log lines
 ```
 
-- **Dashboard:** the header shows **Live** when connected; the alert bar shows lost links, cameras offline, tables waiting for cleaning.
+- **Dashboard:** the header shows **Live** when connected (**Cameras offline** when the pipeline is not); the alert bar shows lost links, cameras offline, tables waiting for cleaning. **Settings → Cameras** shows each camera's state, with the processing rate and delay under **Details**.
 - **Pipeline:** `http://localhost:8000/api/metrics/performance`: processing rate per camera, latencies, memory, the bridge (`backlog` should stay near 0).
 - **Server:** `http://localhost:5100/api/v1/pipelines` (admin or manager): each pipeline's link and the age of its live state.
 
@@ -95,7 +95,9 @@ Writes `reports\benchmarks\system_benchmark.md`: processing rate, detection and 
 |---|---|
 | Server stops at start: "Database provider 'Sqlite' is not supported" | Remove an old `Database:Provider` setting; copy old data with `import-sqlite` |
 | Server cannot reach the database | `sqllocaldb info MSSQLLocalDB`; or set `ConnectionStrings:Restaurant` |
-| "Pipeline lost" on the dashboard | Is `main.py` running? `logs\pipeline.log`; `config/bridge.json` address and `RAI_SERVER_KEY` |
+| "Cameras offline" on the dashboard | Is `main.py` running? `logs\pipeline.log`; `config/bridge.json` address and `RAI_SERVER_KEY` |
 | Batches refused (401) | The key in `.env` and the server's `Pipelines:<id>:Key` differ |
 | No video on the dashboard | `Pipelines:<id>:VideoUrl` must point at the pipeline's local API |
+| A network camera moved to another IP address | **Live → Camera address**: type the new IP, **Test and save** |
+| No **Camera address** button | Only admins and managers see it, and only for network cameras of a connected pipeline of contract 1.1 (Module 3.17) or newer |
 | Styles look wrong after a change | `cd server/tailwind; npm install; npm run build` |

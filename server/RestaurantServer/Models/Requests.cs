@@ -15,3 +15,7 @@ public sealed record CameraCommandRequest(string Name, Dictionary<string, JsonEl
 
 /// <summary>POST /api/dev/pipelines/{id}/commands (development only)</summary>
 public sealed record DevCommandRequest(string Name, string? CameraId, Dictionary<string, JsonElement>? Args);
+
+/// <summary>PUT /api/v1/network-cameras/{pipeline}/{camera} (admin or manager of the branch). The address
+/// is passed to the pipeline only: never stored, logged or sent back (Module 3.17).</summary>
+public sealed record CameraAddressRequest(string? Address, bool? Test, bool? Start);

@@ -56,7 +56,7 @@ public partial class PagesTests : IClassFixture<ServerFactory>
         var html = await client.GetStringAsync(path);
         Assert.Contains($"<a href=\"{path}\" aria-current=\"page\">", html);
         Assert.Equal(1, Regex.Count(html, "aria-current=\"page\""));
-        Assert.Contains($"{ServerFactory.AdminUser} · admin", html); // the layout shows who is signed in
+        Assert.Contains($"<strong>{ServerFactory.AdminUser}</strong>admin", html); // the account menu shows who is signed in
         Assert.DoesNotMatch("<script>(?!</script>)", html); // no inline script (the security policy)
         Assert.Contains("name=\"__RequestVerificationToken\"", html); // the sign-out form
     }

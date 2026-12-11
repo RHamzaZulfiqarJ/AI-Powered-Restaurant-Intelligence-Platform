@@ -10,6 +10,7 @@ The server side of the restaurant system. It receives and stores everything the 
 - **Module 3.14:** analytics and alerts.
 - **Module 3.15:** the layout editor and the Settings page.
 - **3.15b:** MVC structure (controllers, Razor views, clean addresses), SQL Server through EF Core migrations, and a Tailwind CSS theme in light and dark.
+- **3.17:** a minimal Live page in plain words, a network camera's address changed from the browser, and a neutral look in the manner of shadcn/ui (Geist typeface; Light / Dark / System).
 
 It passes all 14 contract checks and every simulator scenario. What is still to build is listed under [Extending it](#extending-it).
 
@@ -52,15 +53,17 @@ Open `http://localhost:5100/` and sign in. The page shows:
 
 | Part | What |
 |---|---|
-| Summary | People now, % of capacity, tables in use and free, guests seated, pipelines connected |
-| Camera view | The live video (faces blurred) and a **table map** drawn over the camera picture, coloured by state |
-| Table cards | Each table's state with colour, icon and word, time in that state, session time and party / capacity; the timers tick every second |
-| Camera health | Pipeline and camera connection, processing rate, delay, age of the last live state |
-| Today | Sessions, average and longest stay, table use per hour (chart), the latest state changes |
+| Alerts | In plain words, with "Got it" for admins and managers |
+| Four figures | People now, free tables, tables in use (of all), how full (people per seat) |
+| Camera view | Camera tabs (with more than one camera), the live video (faces blurred) and a **table map** drawn over the camera picture, coloured by state |
+| Tables | Each table's state with colour, icon and word, the number of guests, and for how long (since they sat down while in use); the times tick every second |
+| Camera address | Admins and managers: change a network camera's IP or full address. The pipeline tries it first (one frame within 10 s); nothing changes if there is no picture ("Save without testing" is offered). The full address, which may hold a password, stays in the pipeline's `.env` |
+
+Camera health (processing rate, delay, last update) is on **Settings → Cameras**, folded under Details; figures over time are on **Analytics** (Period: Today). The header has a theme menu (Light, Dark, System: the computer's setting; remembered per browser, applied before the page is drawn) and an account menu (who is signed in, Sign out).
 
 How it gets its data:
 - **Live updates:** the page receives them through SignalR as they happen. While that connection is down it asks every 5 s, and it reconnects by itself.
-- **Self-contained:** the page loads nothing from the internet. The SignalR client is a local file, `wwwroot/lib/signalr/`, with its version and checksum.
+- **Self-contained:** the page loads nothing from the internet. The SignalR client (`wwwroot/lib/signalr/`) and the Geist fonts (`wwwroot/lib/geist/`, SIL Open Font License) are local files, with their versions and checksums.
 - **Strict policy:** only this server's scripts, styles and connections are allowed.
 
 The pages are Razor views (`RestaurantServer/Views`) in one shared layout, with plain JavaScript in `wwwroot/js` and the Tailwind-built stylesheet `wwwroot/css/app.css`.

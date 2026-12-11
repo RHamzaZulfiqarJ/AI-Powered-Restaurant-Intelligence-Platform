@@ -18,7 +18,7 @@
     <span class="muted small" id="f-status" role="status"></span>
   </form>
 
-  <section class="summary" aria-label="Figures">
+  <section class="summary five" aria-label="Figures">
     <div class="stat"><div class="label">Meals</div><div class="value" id="a-sessions">–</div><div class="sub" id="a-sessions-sub"></div></div>
     <div class="stat"><div class="label">Average stay</div><div class="value" id="a-average">–</div><div class="sub" id="a-median"></div></div>
     <div class="stat"><div class="label">Table turnover</div><div class="value" id="a-turnover">–</div><div class="sub" id="a-turnover-sub"></div></div>
@@ -58,9 +58,12 @@
     <div class="body"><div class="scroll"><table class="data" id="alert-history"></table></div></div>
   </section>
 
-  <p class="muted small">How the figures are worked out: a meal is a table session that ended normally and lasted longer
-    than a short stop; turnover is meals per hour that a table was in view; table use is the share of that time a table
-    was taken; seat use compares guests with the seats at the table.</p>
+  <details class="muted small">
+    <summary>How these figures are worked out</summary>
+    <p>A meal is a table session that ended normally and lasted longer than a short stop; turnover is meals per hour
+      that a table was in view; table use is the share of that time a table was taken; seat use compares guests with
+      the seats at the table.</p>
+  </details>
 </main>
 
 @section Scripts {

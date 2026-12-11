@@ -1,6 +1,6 @@
 {
   "type": "hello",
-  "contract": "1.0",
+  "contract": "1.1",
   "pipeline_id": "restaurant-01",
   "software_version": "0.3.6",
   "started_at": "2026-12-09T13:00:00Z",

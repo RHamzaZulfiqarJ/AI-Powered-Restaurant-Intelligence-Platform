@@ -35,7 +35,7 @@ def main() -> int:
     parser.add_argument(
         "--name",
         help="status, set_layout_override, clear_layout_override, "
-        "reset_auto_layout, reference_picture, start_camera, stop_camera",
+        "reset_auto_layout, reference_picture, start_camera, stop_camera, camera_sources",
     )
     parser.add_argument("--camera")
     parser.add_argument("--layout", type=Path, help="layout file for set_layout_override")

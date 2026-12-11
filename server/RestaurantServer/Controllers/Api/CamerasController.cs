@@ -102,7 +102,9 @@ public sealed class CamerasController(CameraDirectory cameras, LinkRegistry link
         {
             return ApiResults.Error(400, "invalid_request", "Send { name, args }");
         }
-        if (!CommandMessage.Names.Contains(request.Name) || request.Name == "status")
+        // status and camera_sources are for the server; addresses go through /api/v1/network-cameras only
+        if (!CommandMessage.Names.Contains(request.Name) || request.Name is "status" or "camera_sources"
+            || request.Name == NetworkCamerasController.SetAddress)
         {
             return ApiResults.Error(422, "invalid_request", $"Unknown camera command '{request.Name}'");
         }

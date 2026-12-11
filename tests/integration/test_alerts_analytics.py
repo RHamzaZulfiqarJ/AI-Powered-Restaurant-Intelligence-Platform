@@ -97,7 +97,7 @@ def test_an_outage_raises_link_lost_and_reconnecting_clears_it(built: Path, tmp_
             stop.set()
             feeder.join(30)
         log = (tmp_path / "server.log").read_text(encoding="utf-8")
-        assert "Alert raised: Pipeline restaurant-01: no connection" in log
+        assert "Alert raised: Camera system restaurant-01: no connection" in log
         assert "Alert cleared" in log
         assert_matches_the_database(summary, db)
 
@@ -150,7 +150,8 @@ def test_the_pages_show_the_alert_and_the_analytics(built: Path, tmp_path: Path)
                 # the outage: the alert bar appears, can be acknowledged, then goes away
                 browser.wait("!!document.querySelector('#alerts .alert-item.sev-critical')", 60)
                 text = browser.js("document.getElementById('alerts').textContent")
-                assert "Critical" in text and "no connection" in text, text
+                # 3.17: a coloured dot, and a word for screen readers
+                assert "Urgent" in text and "no connection" in text, text
                 browser.screenshot(SHOTS / "alert-desktop.png", *WIDTHS["desktop"])
                 browser.js("document.querySelector('#alerts .alert-item button').click()")
                 browser.wait("document.getElementById('alerts').textContent.includes('seen by')")

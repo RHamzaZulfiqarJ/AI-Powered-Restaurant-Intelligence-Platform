@@ -49,7 +49,7 @@ public class LinkTests : IClassFixture<ServerFactory>
         await Send(ws, Hello());
         var (welcome, _) = await Receive(ws);
         Assert.Equal("welcome", (string)welcome!["type"]!);
-        Assert.Equal("1.0", (string)welcome["contract"]!);
+        Assert.Equal("1.1", (string)welcome["contract"]!);
 
         await ws.SendAsync(Encoding.UTF8.GetBytes(Contracts.Example("link-live.json")), WebSocketMessageType.Text, true, CancellationToken.None);
         var dev = _server.CreateClient();
