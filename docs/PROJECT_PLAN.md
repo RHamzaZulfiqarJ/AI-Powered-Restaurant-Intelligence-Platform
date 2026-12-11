@@ -1159,7 +1159,7 @@ Roadmap (this file) · architecture · AI pipeline · dataset documentation · m
 | 3.14 Analytics & alerts (`Api/Analytics.cs`, `Api/Alerts.cs`, `analytics.html`) | **Completed** (approved 2026-12-10; KPIs match hand-calculated values; alerts raised and cleared, including a real outage end to end; existing database kept) — [report](../reports/module_reports/3.14_analytics_alerts.md) |
 | 3.15 Layout editor and Settings (`editor.html`, `settings.html`, `Api/Layouts.cs`, `Api/Settings.cs`) | **Completed** (approved 2026-12-10; a table moved through the server changes the live output of the real pipeline; invalid layouts refused with a reason; alert settings changed in the browser) — [report](../reports/module_reports/3.15_layout_editor_settings.md) |
 | 3.15b MVC structure, SQL Server, theme (`server/`) | **Completed** (approved 2026-12-10, your request before 3.16; controllers and Razor views with clean addresses; SQL Server LocalDB with EF Core migrations, decision D-12 for development; one-time copy of the SQLite history; Tailwind CSS light/dark theme; every earlier test passes unchanged) — [report](../reports/module_reports/3.15b_mvc_sqlserver_theme.md) |
-| 3.16 System integration & demo | Pending |
+| 3.16 System integration & demo | **Completed** (approved 2026-12-11; 5 outage drills with an exact comparison of server and pipeline, 3 runs; two run-revision bugs fixed; comparison tool; auto-start of both services; benchmark and demonstration tools; final documents) — [report](../reports/module_reports/3.16_system_integration.md) |
 | Phase 4 items | Future |
 
 **Next step after approval:** Module 1.1 — Environment Setup.

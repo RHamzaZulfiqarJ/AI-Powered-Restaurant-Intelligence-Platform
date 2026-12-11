@@ -8,14 +8,19 @@ Computer-vision pipeline that turns restaurant cameras into table-level occupanc
 
 Tables are found automatically, so no drawing is needed for a new restaurant.
 
-This repository holds the **Python pipeline** and, in [`server/`](server/README.md), the **ASP.NET Core server** that receives the pipeline's data through the [pipeline contract](docs/pipeline_contract.md) (plan §4.3). The server stores the data now (Module 3.11); users, dashboard, analytics and alerts are built on it next.
+This repository holds two services:
+- the **Python pipeline**, which watches the cameras;
+- in [`server/`](server/README.md), the **ASP.NET Core server** (MVC, SQL Server), which stores everything and serves the dashboard, analytics, layout editor and settings to staff.
 
-- **Plan, architecture and status:** [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) (status tracker in §20)
-- **Pipeline contract** (for the ASP.NET Core side): [docs/pipeline_contract.md](docs/pipeline_contract.md), schemas in [contracts/v1/](contracts/v1/)
-- **Local API** (diagnostics, live video, live push): [docs/api.md](docs/api.md)
-- **Module test reports:** [reports/module_reports/](reports/module_reports/)
+They talk through the [pipeline contract](docs/pipeline_contract.md).
 
-> **Status:** Phases 1–2 and Modules 3.1–3.11 completed (the Python pipeline and the ASP.NET Core server's ingest); next: the public API, dashboard, analytics and editor (3.12–3.15) and integration (3.16). Testing uses public stock footage only until a restaurant deployment.
+- **Start here:** [docs/architecture.md](docs/architecture.md), then [docs/installation.md](docs/installation.md) (set-up, auto-start, health, after an outage)
+- **Final report:** [reports/phase_reports/final.md](reports/phase_reports/final.md); plan and status: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+- **AI pipeline and data:** [docs/ai_pipeline.md](docs/ai_pipeline.md), [docs/dataset.md](docs/dataset.md), [docs/scenario_matrix.md](docs/scenario_matrix.md)
+- **Interfaces:** [contract](docs/pipeline_contract.md) ([schemas](contracts/v1/)); [server API](docs/server_api.md); [pipeline's local API](docs/api.md); [databases](docs/database.md)
+- **Demonstration:** [docs/demo.md](docs/demo.md) · **Module test reports:** [reports/module_reports/](reports/module_reports/)
+
+> **Status:** Phases 1–3 completed (Modules 1.1–3.16, approved 2026-12-11). Testing used public stock footage only; accuracy on restaurant CCTV is measured at deployment.
 
 ---
 
@@ -27,6 +32,8 @@ This repository holds the **Python pipeline** and, in [`server/`](server/README.
 | Miniconda | 24+ |
 | Python | 3.12 (managed by conda) |
 | NVIDIA driver | Supporting CUDA 13.0+ (optional: CPU works, slower) |
+| .NET SDK | 10+ (the server) |
+| SQL Server | LocalDB or any SQL Server (the server's database) |
 
 ## Installation
 
@@ -75,7 +82,11 @@ Then open `http://127.0.0.1:8000/live` (live video and table states) or `/docs` 
 2. Put the pipeline's key in `.env` as `RAI_SERVER_KEY`.
 3. Run `main.py` as usual.
 
-While the server is unreachable, events wait in the local database and are sent when it returns. `/api/metrics/performance` shows the bridge under `bridge`: link state, backlog, errors. See [docs/pipeline_contract.md](docs/pipeline_contract.md).
+While the server is unreachable, events wait in the local database and are sent when it returns. `/api/metrics/performance` shows the bridge under `bridge`: link state, backlog, errors.
+
+**The server:** see [server/README.md](server/README.md) (`cd server; dotnet run --project RestaurantServer`, then `http://localhost:5100`).
+
+**Both, started by Windows:** `.\scripts\service\install_autostart.ps1` ([docs/installation.md](docs/installation.md)).
 
 ## Development workflow
 
@@ -93,13 +104,16 @@ ruff check . && ruff format --check . && mypy
 config/            JSON configuration (cameras, models, thresholds, layouts) + schemas
 contracts/v1/      pipeline contract: JSON Schemas and example messages (generated)
 data/              footage, cached detections, history database, labels (mostly git-ignored)
-docs/              plan, pipeline contract, local API, database
+docs/              architecture, installation, AI pipeline, dataset, scenarios, APIs, databases, plan
 models/            model weights (git-ignored; SHA-256 in models/manifest.json)
 notebooks/         Phase 1–2 evidence notebooks
 reports/           module reports, phase reports, benchmarks
 scripts/
   evaluate/        replays and scorers per module (mostly CPU, on cached detections)
-  measure/         stream, push and soak measurements of a running system
+  measure/         stream, push, soak and whole-system benchmarks of a running system
+  integration/     compare the server's data with the pipeline's history
+  service/         auto-start of both services (Task Scheduler), status
+  demo/            start everything for a demonstration
   run/             produce detection logs and run the service on a clip (GPU)
   layout/          optional hand-drawn layouts: reference picture, editor, render
   export/          regenerate the API docs, config schemas and contract files
@@ -109,6 +123,7 @@ src/restaurant_ai/ the pipeline package (camera, detection, tracking, posture,
                    contract, ...)
 tests/             unit and integration tests
 main.py            starts the camera services and the local API
+server/            the ASP.NET Core server (MVC, SQL Server) and its tests; tailwind/ styles
 ```
 
 ## Security & privacy

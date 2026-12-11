@@ -144,46 +144,82 @@ def drop_database(database: str) -> None:
     )
 
 
-@contextmanager
-def aspnet(tmp: Path, dll: Path, **settings: str) -> Iterator[tuple[str, ServerDb]]:
-    """The server on a free port with a fresh database; yields (url, its database)."""
-    port, name = free_port(), f"RestaurantTest_{uuid.uuid4().hex}"
-    env = (
-        os.environ
-        | {
-            "ASPNETCORE_ENVIRONMENT": "Testing",  # not Development: no developer user secrets
-            "Server__EnableDevApi": "true",
-            "ASPNETCORE_URLS": f"http://127.0.0.1:{port}",
-            f"Pipelines__{PIPELINE}__Key": KEY,
-            "ConnectionStrings__Restaurant": connection_string(name),
-            "Bootstrap__AdminUser": ADMIN,
-            "Bootstrap__AdminPassword": ADMIN_PASSWORD,
-        }
-        | settings
-    )
-    log = (tmp / "server.log").open("w", encoding="utf-8")
-    proc = subprocess.Popen(["dotnet", str(dll)], cwd=PROJECT, env=env, stdout=log, stderr=log)
-    url = f"http://127.0.0.1:{port}"
-    try:
+class ServerProcess:
+    """The built server as a process, on a fixed port and database, so it can be stopped
+    (killed, as a crash would) and started again with everything it had (3.16 drills)."""
+
+    def __init__(self, tmp: Path, dll: Path, **settings: str) -> None:
+        self.tmp, self.dll = tmp, dll
+        self.port, self.name = free_port(), f"RestaurantTest_{uuid.uuid4().hex}"
+        self.url = f"http://127.0.0.1:{self.port}"
+        self.db = ServerDb(self.url, self.name)
+        self.env = (
+            os.environ
+            | {
+                "ASPNETCORE_ENVIRONMENT": "Testing",  # not Development: no developer user secrets
+                "Server__EnableDevApi": "true",
+                "ASPNETCORE_URLS": self.url,
+                f"Pipelines__{PIPELINE}__Key": KEY,
+                "ConnectionStrings__Restaurant": connection_string(self.name),
+                "Bootstrap__AdminUser": ADMIN,
+                "Bootstrap__AdminPassword": ADMIN_PASSWORD,
+            }
+            | settings
+        )
+        self.proc: subprocess.Popen[bytes] | None = None
+        self.starts = 0
+
+    @property
+    def log_path(self) -> Path:
+        return self.tmp / "server.log"
+
+    def start(self) -> None:
+        self.starts += 1
+        log = self.log_path.open("a", encoding="utf-8")
+        log.write(f"\n===== start {self.starts}\n")
+        log.flush()
+        self.proc = subprocess.Popen(
+            ["dotnet", str(self.dll)], cwd=PROJECT, env=self.env, stdout=log, stderr=log
+        )
+        log.close()  # the process keeps its own handle
         deadline = time.monotonic() + 60
         while True:
-            assert proc.poll() is None, (tmp / "server.log").read_text(encoding="utf-8")
+            assert self.proc.poll() is None, self.log_path.read_text(encoding="utf-8")
             try:
-                if httpx.get(f"{url}/account/login", timeout=1).status_code == 200:
-                    break
+                if httpx.get(f"{self.url}/account/login", timeout=1).status_code == 200:
+                    return
             except httpx.HTTPError:
                 pass
             assert time.monotonic() < deadline, "server did not start"
             time.sleep(0.2)
-        yield url, ServerDb(url, name)
-    finally:
-        proc.terminate()
+
+    def stop(self, kill: bool = True) -> None:
+        """Stop the process (on Windows ``terminate`` is a kill too: no clean shutdown)."""
+        if self.proc is None or self.proc.poll() is not None:
+            return
+        if kill:
+            self.proc.kill()
+        else:
+            self.proc.terminate()
         try:
-            proc.wait(15)
+            self.proc.wait(15)
         except subprocess.TimeoutExpired:
-            proc.kill()
-        log.close()
-        drop_database(name)
+            self.proc.kill()
+
+    def close(self) -> None:
+        self.stop()
+        drop_database(self.name)
+
+
+@contextmanager
+def aspnet(tmp: Path, dll: Path, **settings: str) -> Iterator[tuple[str, ServerDb]]:
+    """The server on a free port with a fresh database; yields (url, its database)."""
+    server = ServerProcess(tmp, dll, **settings)
+    try:
+        server.start()
+        yield server.url, server.db
+    finally:
+        server.close()
 
 
 def stored(db: ServerDb) -> tuple[set[str], dict[str, set[str]]]:

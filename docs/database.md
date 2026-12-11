@@ -1,5 +1,7 @@
 # History Database (Module 3.1)
 
+> This is the **pipeline's** own history (SQLite). The **server's** database (SQL Server) is described [below](#the-servers-database-sql-server).
+
 SQLite file, one per site (`--db`, default `<out-dir>/history.sqlite` for CLI runs). Code: `src/restaurant_ai/database/`. Only `Repository` contains SQL, so the store can later move to PostgreSQL / SQL Server without changes to the CV pipeline.
 
 ## Conventions
@@ -71,3 +73,28 @@ The stored transitions rebuild any table's timeline for any period (`table_timel
 - **Backup:** copy the file while nothing writes, or use `sqlite3 history.sqlite ".backup backup.sqlite"` while running (WAL-safe).
 - **Inspect:** any SQLite browser; all times are UTC.
 - **Reset a camera's history:** delete the file (CLI runs) — there is no partial reset by design.
+
+## The server's database (SQL Server)
+
+The ASP.NET Core server keeps everything the pipelines send, plus its own data, in SQL Server (LocalDB `RestaurantMonitor` on `(localdb)\MSSQLLocalDB` in development; open it in SSMS). The schema comes from EF Core migrations (`server/RestaurantServer/Data/Migrations`), applied when the server starts. Code: `server/RestaurantServer/Data/ServerDb.cs`.
+
+| Table | Kind | What | Unique key |
+|---|---|---|---|
+| `Cameras` | Upsert | Camera details (branch, name, time zone, source type) | pipeline + camera |
+| `Runs` | Upsert | Periods of processing | pipeline + run |
+| `Sessions` | Upsert | Dining sessions (newest revision kept) | pipeline + camera/table/start |
+| `HourlyMetrics` | Upsert | Per table and hour: in use, unobserved, guest-seconds | pipeline + camera/table/hour |
+| `LayoutVersions` | Append-only | Table layouts as they came into use | pipeline + message id |
+| `StateChanges` | Append-only | Table state changes | pipeline + message id |
+| `PartySizeChanges` | Append-only | Locked party-size changes | pipeline + message id |
+| `CameraHealth` | Append-only | Camera status every few seconds | pipeline + message id |
+| `Alerts` | Server's own | Alerts raised, cleared, acknowledged | — |
+| `CommandLog` | Server's own | Commands sent to pipelines: who, when, result | — |
+| `Settings` | Server's own | Settings changed in the browser (only the differences from appsettings.json) | key |
+| `AspNet*` | Identity | Users (password hashes), roles, claims | — |
+
+- **Times** are `datetimeoffset` (UTC). **Ids** (pipeline, camera, table, message, run, layout hash, branch) are 128-character columns; the server refuses a message with a longer id (that message alone, with a reason).
+- **Nothing lost or doubled:** unique indexes make a resent message a duplicate; upserts keep the newest revision.
+- **Compare with the pipeline:** `python scripts/integration/compare_history.py` (exact match expected; changes not yet confirmed are left out).
+- **From the older SQLite server database (3.11–3.15):** `dotnet run --project RestaurantServer -- import-sqlite <file>` copies it once (ids kept, counts compared).
+- **Backup:** SSMS → the database → Tasks → Back Up…, or `sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "BACKUP DATABASE RestaurantMonitor TO DISK='C:\backup\RestaurantMonitor.bak'"`.

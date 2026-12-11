@@ -84,3 +84,7 @@ reports/screenshots/
 
 # Tailwind CSS build tools (server/tailwind); the built wwwroot/css/app.css is committed
 node_modules/
+
+# an installed server's local secrets, and the installed copy itself (scripts/service)
+appsettings.Local.json
+deploy/

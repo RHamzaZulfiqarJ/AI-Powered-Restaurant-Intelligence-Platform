@@ -373,3 +373,33 @@ def test_retention_prunes_old_history_but_keeps_open_sessions(repo: Repository) 
     assert [s["status"] for s in repo.sessions(CAM)] == ["open"]
     assert all(t.timestamp >= at(1650) for t in repo.transitions(CAM))
     assert repo.prune(CAM, at(1650)) == dict.fromkeys(deleted, 0)  # idempotent
+
+
+def test_a_run_never_goes_back_in_time(repo: Repository) -> None:
+    """3.16 drills: a no-frame tick can run a little ahead of the next frame's timestamp.
+    The run's last-seen time is its revision on the server: it must only grow."""
+    repo.start_run("run9", CAM, at(0))
+    repo.touch_run("run9", at(10.013))  # a tick, ahead of the frames
+    repo.touch_run("run9", at(10))  # the next frame, 13 ms earlier: not backwards
+    (run,) = [r for r in repo.runs(CAM) if r["id"] == "run9"]
+    assert run["last_seen_at"] == ts(at(10.013))
+
+
+@pytest.mark.parametrize("end", [10.0, 10.013])  # before, and exactly at, the last heartbeat
+def test_a_run_ends_after_it_was_last_seen(repo: Repository, end: float) -> None:
+    """The end changes the run, so its revision must be newer than the last heartbeat's
+    (an equal revision is a resend to the server, which would keep the run running)."""
+    repo.start_run("run9", CAM, at(0))
+    repo.touch_run("run9", at(10.013))
+    repo.end_run("run9", at(end))
+    (run,) = [r for r in repo.runs(CAM) if r["id"] == "run9"]
+    later = at(10.013) + timedelta(microseconds=1)
+    assert run["ended_at"] == run["last_seen_at"] == ts(later)
+
+
+def test_a_normal_end_keeps_its_time(repo: Repository) -> None:
+    repo.start_run("run9", CAM, at(0))
+    repo.touch_run("run9", at(10))
+    repo.end_run("run9", at(20))
+    (run,) = [r for r in repo.runs(CAM) if r["id"] == "run9"]
+    assert run["ended_at"] == run["last_seen_at"] == ts(at(20))

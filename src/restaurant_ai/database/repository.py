@@ -14,7 +14,7 @@ import json
 import sqlite3
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from restaurant_ai.database.connection import (
@@ -148,12 +148,32 @@ class Repository:
             )  # fmt: skip
 
     def touch_run(self, run_id: str, at: datetime) -> None:
-        """Heartbeat: the run was alive at ``at`` (bounds its coverage after a crash)."""
+        """Heartbeat: the run was alive at ``at`` (bounds its coverage after a crash).
+
+        Never backwards: a no-frame tick can run a little ahead of the next frame's
+        timestamp, and the run's revision (its last-seen time) must only grow, or the
+        server keeps the older version (3.16 drills). Stored times are fixed-width UTC
+        text, so text order is time order."""
         with self.transaction() as c:
-            c.execute("UPDATE runs SET last_seen_at = ? WHERE id = ?", (ts(at), run_id))
+            c.execute(
+                "UPDATE runs SET last_seen_at = MAX(?, COALESCE(last_seen_at, ?)) WHERE id = ?",
+                (ts(at), ts(at), run_id),
+            )
 
     def end_run(self, run_id: str, ended_at: datetime) -> None:
+        """The run ended, after it was last seen.
+
+        The end changes the run, so its revision (the end time) must be newer than the
+        last heartbeat's, which usually has the same time: a server that already has the
+        heartbeat version would take an equal revision for a resend and keep the run
+        "running" (3.16 drills). An end at or before the last heartbeat is therefore
+        placed one microsecond after it."""
         with self.transaction() as c:
+            row = c.execute("SELECT last_seen_at FROM runs WHERE id = ?", (run_id,)).fetchone()
+            if row is not None and row[0] is not None:
+                seen = parse(row[0])
+                if ended_at <= seen:
+                    ended_at = seen + timedelta(microseconds=1)
             c.execute(
                 "UPDATE runs SET ended_at = ?, last_seen_at = ? WHERE id = ?",
                 (ts(ended_at), ts(ended_at), run_id),

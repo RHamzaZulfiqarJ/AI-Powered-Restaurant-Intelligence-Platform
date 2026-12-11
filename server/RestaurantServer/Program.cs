@@ -18,6 +18,22 @@ using RestaurantServer.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    // an installed server's secrets (keys, connection string), written by
+    // scripts/service/install_autostart.ps1 next to the program; git-ignored. Placed after
+    // appsettings.json, before environment variables and the command line (which still win).
+    var sources = builder.Configuration.Sources;
+    var after = sources.ToList().FindLastIndex(s => s is Microsoft.Extensions.Configuration.Json.JsonConfigurationSource);
+    sources.Insert(after + 1, new Microsoft.Extensions.Configuration.Json.JsonConfigurationSource
+    {
+        FileProvider = builder.Environment.ContentRootFileProvider,
+        Path = "appsettings.Local.json",
+        Optional = true,
+        ReloadOnChange = false,
+    });
+}
+
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(o =>
     {

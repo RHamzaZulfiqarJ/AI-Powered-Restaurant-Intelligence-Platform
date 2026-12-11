@@ -1,4 +1,6 @@
-# REST API
+# REST API (the pipeline's local API)
+
+> This is the **pipeline's own** local API (Python, port 8000), used on the camera computer and as the source of the video. Restaurant staff use the **ASP.NET Core server**: its pages and API (`/api/v1`, sign-in, branches) are in [server_api.md](server_api.md).
 
 The API serves live table occupancy from the running camera pipeline (on request, or pushed over a WebSocket) and history from the database. It is read-only in this version: the table editor (Module 3.9) will add writing. Tables are found automatically for any camera without a hand-drawn layout ([below](#automatic-table-layout)).
 
