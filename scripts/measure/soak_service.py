@@ -16,9 +16,14 @@ health every ``--sample-s`` seconds, then stops it gracefully and checks:
 
 ``--fast`` (accelerated soak): leaks grow per frame and per job, not per wall-clock
 hour, so the service processes every replayed frame (``--fast-fps``, default 24)
-instead of 3 FPS and runs its periodic jobs every few seconds. 20 minutes then cover
-about as many frames as several production hours; the memory criteria are the same
-per production hour of frames. ``--tracemalloc`` adds Python allocation snapshots
+instead of the camera's rate and runs its periodic jobs every few seconds. 20 minutes
+then cover about as many frames as several production hours; the memory criteria are
+the same per production hour of frames.
+
+A dashboard viewer watches the live picture throughout (``--no-viewer`` to leave it
+idle), so face blurring, drawing and encoding are soaked too; at the normal rate at
+least 80 % of the processed frames must reach it (Module 4.1).
+``--tracemalloc`` adds Python allocation snapshots
 (after warm-up and at the end) and reports the source lines that grew most.
 
 A fresh database (``data/db/soak.sqlite``) keeps the soak apart from other runs.
@@ -46,6 +51,9 @@ from restaurant_ai.core.paths import data_dir, reports_dir
 from restaurant_ai.database import Repository, check_consistency
 from restaurant_ai.pipeline.config import load_service_config
 from restaurant_ai.pipeline.factory import build_service
+
+sys.path.insert(0, str(Path(__file__).parent))
+from profile_fps import Viewer, pct
 
 
 def slope(x: list[float], y: list[float]) -> float | None:
@@ -86,6 +94,7 @@ def main() -> int:
     parser.add_argument("--tracemalloc", action="store_true", help="Python allocation diff")
     parser.add_argument("--db", type=Path, default=data_dir() / "db" / "soak.sqlite")
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--no-viewer", action="store_true", help="Leave the live picture idle")
     args = parser.parse_args()
     out_path = args.out or reports_dir() / "benchmarks" / (
         "service_soak_fast" if args.fast else "service_soak"
@@ -113,6 +122,9 @@ def main() -> int:
     snap_warm: tracemalloc.Snapshot | None = None
     started = time.monotonic()
     service.start()
+    viewer = None if args.no_viewer else Viewer(service)
+    if viewer is not None:
+        viewer.start()
     try:
         while time.monotonic() - started < args.minutes * 60:
             time.sleep(args.sample_s)
@@ -149,6 +161,9 @@ def main() -> int:
                 flush=True,
             )
     finally:
+        if viewer is not None:
+            viewer.stop.set()
+            viewer.join(5)
         final_health = service.health()
         snap_end = tracemalloc.take_snapshot() if args.tracemalloc else None
         t0 = time.monotonic()
@@ -200,12 +215,18 @@ def main() -> int:
         return s is not None and g is not None and s <= args.max_slope and g <= args.max_growth
 
     live = final_health["live_frames"]
+    # live picture: pictures the viewer received per second over the whole run
+    pictures_per_s = None if viewer is None else round(len(viewer.times) / elapsed, 2)
+    picture_age_p95 = None if viewer is None or not viewer.ages else pct(viewer.ages, 95)
     criteria = {
         "throughput": None if args.fast else final_health["frames_processed"] >= 0.9 * expected,
         "no_memory_trend": within(private),
         "no_gpu_trend": within(gpu) if gpu["growth_mb"] is not None else None,
         "no_frame_errors": final_health["errors"] == 0,
         "no_live_frame_errors": live["errors"] == 0,
+        "live_picture_kept_up": None  # >= 80 % of the processing rate reached the viewer
+        if pictures_per_s is None or args.fast
+        else pictures_per_s >= 0.8 * production_fps,
         "no_db_failures": report is not None and report.failures == 0,
         "backlog_bounded": max((s["pending"] or 0) for s in samples) < config.max_backlog
         if samples
@@ -221,6 +242,8 @@ def main() -> int:
         "run_s": round(elapsed, 1),
         "passed": all(v is not False for v in criteria.values()),
         "criteria": criteria,
+        "live_pictures_per_s": pictures_per_s,
+        "live_picture_age_p95_ms": picture_age_p95,
         "frames_processed": final_health["frames_processed"],
         "expected_frames": None if args.fast else round(expected),
         "production_fps": production_fps,
@@ -262,6 +285,8 @@ def main() -> int:
         "|---|---|",
         f"| Frames processed / expected | {result['frames_processed']} / "
         f"{result['expected_frames'] or '-'} |",
+        f"| Live pictures to the viewer per s / age p95 ms | "
+        f"{result['live_pictures_per_s'] or '-'} / {result['live_picture_age_p95_ms'] or '-'} |",
         f"| Production hours of frames after warm-up | "
         f"{result['production_hours_after_warmup']} (at {production_fps:g} FPS) |",
         f"| FPS after warm-up (mean / min) | {result['fps_after_warmup']} |",

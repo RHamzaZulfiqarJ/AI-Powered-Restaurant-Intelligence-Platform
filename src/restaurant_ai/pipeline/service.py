@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import logging
 import queue
+import sys
 import threading
 import time
 from collections import deque
@@ -49,6 +50,7 @@ from restaurant_ai.camera.reader import CameraReader
 from restaurant_ai.camera.sources import VideoSource
 from restaurant_ai.camera.throttle import FrameThrottle
 from restaurant_ai.camera.types import CameraHealth, CameraStatus, Frame, Image
+from restaurant_ai.core.power import disable_power_throttling
 from restaurant_ai.database import (
     ConsistencyReport,
     Repository,
@@ -149,6 +151,14 @@ class _Stats:
     render_ms: deque[float] = field(default_factory=lambda: deque(maxlen=600))
     cycle_ms: deque[float] = field(default_factory=lambda: deque(maxlen=600))
     frame_age_ms: deque[float] = field(default_factory=lambda: deque(maxlen=600))
+    # 4.1 profiling: milliseconds per stage ("detect", "track", "render.privacy", ...)
+    stage_ms: dict[str, deque[float]] = field(default_factory=dict)
+
+    def add_stage(self, name: str, ms: float) -> None:
+        values = self.stage_ms.get(name)
+        if values is None:
+            values = self.stage_ms[name] = deque(maxlen=600)
+        values.append(ms)
 
 
 def _pct(values: deque[float], q: float) -> float | None:
@@ -210,6 +220,7 @@ class CameraService:
         self._render_thread: threading.Thread | None = None
         self._render_cond = threading.Condition()
         self._render_next: FrameOutput | None = None  # newest output not yet rendered
+        self._render_stages: dict[str, float] = {}  # the last picture's stages (render thread)
         self._render_stop = False
         self._status = ServiceStatus.STARTING
         self._live: LiveState | None = None
@@ -250,6 +261,13 @@ class CameraService:
         if self._thread is not None:
             raise RuntimeError("service already started")
         self._started_mono = time.monotonic()
+        if self.config.full_cpu_speed:
+            disable_power_throttling()  # process-wide; see restaurant_ai.core.power
+        if self.config.thread_switch_ms is not None:
+            # Process-wide. With Python's 5 ms default, the reader and render threads
+            # wait up to 5 ms for every OpenCV call while the processor runs: drawing one
+            # picture took 70-110 ms instead of ~5 (4.1 profile).
+            sys.setswitchinterval(self.config.thread_switch_ms / 1000)
         self.reader.start()
         if self.config.live_frames:
             self._render_thread = threading.Thread(
@@ -296,6 +314,14 @@ class CameraService:
         self._thread.join(timeout)
         return not self._thread.is_alive()
 
+    def reset_timings(self) -> None:
+        """Forget the timings collected so far (profiling: leave out the warm-up)."""
+        with self._lock:
+            s = self._stats
+            for values in (s.detect_ms, s.logic_ms, s.render_ms, s.cycle_ms, s.frame_age_ms):
+                values.clear()
+            s.stage_ms.clear()
+
     def live_state(self) -> LiveState | None:
         with self._lock:
             return self._live
@@ -336,6 +362,21 @@ class CameraService:
                     "render_p50": _pct(s.render_ms, 50),
                     "cycle_p95": _pct(s.cycle_ms, 95),
                     "frame_age_p95": _pct(s.frame_age_ms, 95),
+                },
+                # 4.1: every stage, frame loop and live picture (p50 / p95 / max ms, count)
+                "stages": {
+                    name: {
+                        "p50": _pct(values, 50),
+                        "p95": _pct(values, 95),
+                        "max": round(max(values), 1),
+                        "n": len(values),
+                    }
+                    for name, values in sorted(s.stage_ms.items())
+                    if values
+                },
+                "camera_read_ms": {
+                    "p50": camera.read_ms_p50,
+                    "p95": camera.read_ms_p95,
                 },
                 "checks": [c.as_dict() for c in self._checks],
                 "database_checks": self._db_report,
@@ -501,6 +542,8 @@ class CameraService:
             s.logic_ms.append(out.logic_ms)
             s.cycle_ms.append((time.perf_counter() - t0) * 1000)
             s.frame_age_ms.append(out.frame.age_ms())
+            for name, ms in out.stages.items():
+                s.add_stage(name, ms)
 
     def _render_loop(self) -> None:
         """Render thread: newest output → anonymised JPEG; never blocks the processor."""
@@ -533,6 +576,8 @@ class CameraService:
                 self._stats.rendered_clean += clean
                 if annotated:
                     self._stats.render_ms.append((time.perf_counter() - t0) * 1000)
+                    for name, ms in self._render_stages.items():
+                        self._stats.add_stage(f"render.{name}", ms)
 
     def _clean_jpeg(self, out: FrameOutput) -> bytes:
         """Faces blurred, nothing drawn, full resolution: a reference picture for drawing
@@ -548,7 +593,12 @@ class CameraService:
 
     def _jpeg(self, out: FrameOutput) -> bytes:
         header = f"{self.camera_id} | people {out.smoothed_count} | {out.frame.timestamp:%H:%M:%S}"
-        image: Image = render_frame(out, header, privacy=self.privacy, layout=self.layout)
+        t0 = time.perf_counter()
+        small = self.config.stream_max_width if self.config.draw_at_stream_size else None
+        image: Image = render_frame(
+            out, header, privacy=self.privacy, layout=self.layout, max_width=small
+        )
+        t1 = time.perf_counter()
         width = image.shape[1]
         if width > self.config.stream_max_width:
             scale = self.config.stream_max_width / width
@@ -556,9 +606,17 @@ class CameraService:
                 cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA),
                 dtype=np.uint8,
             )
+        t2 = time.perf_counter()
         ok, buf = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, self.config.jpeg_quality])
         if not ok:
             raise RuntimeError("JPEG encoding failed")
+        privacy_ms = self.privacy.last_ms if self.privacy is not None else 0.0
+        self._render_stages = {
+            "privacy": privacy_ms,
+            "draw": (t1 - t0) * 1000 - privacy_ms,
+            "resize": (t2 - t1) * 1000,
+            "encode": (time.perf_counter() - t2) * 1000,
+        }
         return bytes(buf)
 
     def _record_health(self, moment: datetime) -> None:

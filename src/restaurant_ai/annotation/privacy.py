@@ -15,6 +15,7 @@ a missed face is a privacy failure.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterable, Sequence
 from enum import StrEnum
 from typing import Protocol
@@ -142,9 +143,11 @@ class PrivacyFilter:
     ) -> None:
         self.method = method
         self.face_detector = face_detector
+        self.last_ms = 0.0  # time of the last apply() (4.1 profiling)
 
     def apply(self, image: Image, people: Sequence[Detection]) -> list[BoundingBox]:
         """Anonymise **in place**; returns every region blurred."""
+        started = time.perf_counter()
         height, width = image.shape[:2]
         regions = [r for p in people if (r := face_region(p, width, height)) is not None]
         if self.face_detector is not None:
@@ -154,4 +157,5 @@ class PrivacyFilter:
                 if padded is not None:
                     regions.append(padded)
         _apply(image, regions, self.method)
+        self.last_ms = (time.perf_counter() - started) * 1000
         return regions

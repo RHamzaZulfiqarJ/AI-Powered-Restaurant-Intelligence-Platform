@@ -15,7 +15,7 @@ All report paths below are relative to `reports/`. Configuration files are in `c
    ▼
  duplicate removal (pose-aware)                     config/dedup.json
    ▼
- tracking (ByteTrack) + dwell, 3 FPS                config/tracking.json
+ tracking (ByteTrack) + dwell, 10 FPS               config/tracking.json
    ▼
  posture: sitting / standing / unknown              config/posture.json
    ▼
@@ -65,7 +65,7 @@ The per-frame logic lives in one engine (`pipeline/engine.py`, `CameraEngine`). 
 | `webcam` | `webcam` | disabled | `index: 0` |
 | `ipcam` | `rtsp` | disabled | URL from `RAI_CAMERA_IPCAM_URL` in `.env`, TCP transport |
 
-All three use `processing_fps: 3.0`. Reconnect: 1 s initial delay, doubling up to 30 s, 10 % jitter, no attempt limit, reopen after 5 consecutive read failures.
+All three use `processing_fps: 10.0` (3.0 until Module 4.1; module_reports/4.1_processing_rate.md). Reconnect: 1 s initial delay, doubling up to 30 s, 10 % jitter, no attempt limit, reopen after 5 consecutive read failures.
 
 **Looping replays.** A recorded file is stamped with video time (`start_time + position in video`). Time keeps increasing across loops and reopens. So a replay at 8× gives the same timestamps as watching live, and timers can be tested fast (module_reports/1.3_video_ingestion.md).
 
@@ -116,6 +116,7 @@ Windows put the process on efficiency cores and made inference 3.5× slower. `RA
 - If blurring fails, no frame is published (fail closed). Analysis continues.
 - Frames are rendered only while someone watches (`render_without_viewers: false` in `service.json`).
 - Rendering runs on its own thread, so it cannot slow the analysis (module_reports/3.2_runtime_service.md).
+- The picture is shrunk to `stream_max_width` (1280) **before** faces are found and blurred, so YuNet runs on exactly what is shown (`draw_at_stream_size: true`, Module 4.1). Checked on the published picture: 2 faces left at 0.6 and 23 at 0.3, against 5 and 25 when blurring at full size and then shrinking (benchmarks/face_blur_check_display.md).
 
 **Measured** (benchmarks/face_blur_check.md, independent YuNet checker at 0.6 on 30 frames per clip):
 
@@ -125,7 +126,7 @@ Windows put the process on efficiency cores and made inference 3.5× slower. `RA
 | 12933 | 57 | 0 | 100 % |
 | 4043 | 294 | 4 | 98.6 % |
 
-Cost: about 120–160 ms per frame on CPU with YuNet (benchmarks/face_blur_check.md). Live render p50 at 1080p was 232.8 ms; at 640×480 it was 24.7 ms (benchmarks/stream_latency_cam01.md, benchmarks/stream_latency_webcam.md).
+Cost: about 120–160 ms per 1080p frame on CPU with YuNet (benchmarks/face_blur_check.md). Since Module 4.1 the live picture is blurred at 1280 wide: 41–46 ms, and the whole picture (blur, drawing, JPEG) 67 ms p50 at 10 FPS, against 232.8 ms before (benchmarks/service_soak_10fps.md, benchmarks/stream_latency_cam01.md).
 
 ## 6. Counting and capacity (Modules 1.5, 1.6)
 
@@ -143,7 +144,9 @@ Room-level count: people with confidence ≥ 0.25, smoothed with a 2 s rolling m
 
 **What it does.** ByteTrack (Ultralytics, boxes and scores only, no ReID) gives each person a `track_id`. Movement is measured on the torso keypoints, in box heights. A person is stationary after 2 s within 0.3 box heights of one place (`config/tracking.json`: `match_thresh 0.9`, `fuse_score false`, `lost_seconds 4.0`, `stationary_radius 0.3`, `stationary_window_seconds 2.0`). Camera-motion compensation exists but is off by default.
 
-**Processing rate: 3 FPS**, chosen by a study of 5 rates (benchmarks/fps_study.md):
+**Processing rate: 10 FPS** since Module 4.1 (module_reports/4.1_processing_rate.md). 3 FPS had been chosen by a study of 5 rates when each frame cost far more. Module 4.1 removed that cost (threads waiting on each other, Windows slowing the worker down, full-size face blurring) without changing a model. At 10 FPS the 30-minute soak passed with 10.0 live pictures per second, at most 0.13 s old (p95). Label-free accuracy checks at 10 FPS equal or beat 3 FPS: posture standing correct 15.6 → 44.4 %, seat occupied agreement 89.7 → 94.1 %, automatic layout places 13 → 15 of 15. One more of 68 seat labels is off by one, and table changes arrive 0.3 s later on 4385.
+
+The earlier study (benchmarks/fps_study.md):
 
 | Clip | Coverage at 3 FPS | GPU ms per camera-second |
 |---|---|---|
@@ -202,7 +205,7 @@ Overlays keep the base state underneath. Per-camera overrides are supported. All
 
 **Measured** (benchmarks/table_states_eval.md):
 - 24 / 24 transition tests pass.
-- Synthetic dining at 3 FPS: 0 false transitions per hour under light and moderate noise; up to 1.56 per hour under heavy noise.
+- Synthetic dining at 3 FPS: 0 false transitions per hour under light and moderate noise; up to 1.56 per hour under heavy noise. At 10 FPS: 0 under all three (more frames average out independent per-frame noise; benchmarks/rate/table_states_10fps.md).
 - Stock clips (timers × 0.1): all 5 derived-truth transitions reproduced, about 2–3 s late, plus 1 false (a guest half-perched at the bar).
 
 ## 13. Locked occupancy count (Module 2.8)

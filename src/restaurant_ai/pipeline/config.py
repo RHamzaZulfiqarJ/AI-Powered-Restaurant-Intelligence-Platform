@@ -31,6 +31,22 @@ class ServiceConfig(BaseModel):
     max_viewers: int = Field(default=8, ge=1, description="Simultaneous live streams per camera")
     jpeg_quality: int = Field(default=80, ge=30, le=100)
     stream_max_width: int = Field(default=1280, ge=320, le=3840)
+    draw_at_stream_size: bool = Field(
+        default=True,
+        description="Shrink to stream_max_width before blurring faces and drawing (4.1)",
+    )
+    full_cpu_speed: bool = Field(
+        default=True,
+        description="Opt out of Windows power throttling (efficiency cores when the window "
+        "is not active); made every CPU step ~3x slower part of the time (4.1)",
+    )
+    thread_switch_ms: float | None = Field(
+        default=0.5,
+        gt=0,
+        le=100,
+        description="Python thread switch interval (default 5 ms); short keeps the live "
+        "picture and camera reader from waiting on the processor (4.1). null = Python default",
+    )
     health_interval_s: float = Field(
         default=10.0, gt=0, description="Camera health written to the database"
     )

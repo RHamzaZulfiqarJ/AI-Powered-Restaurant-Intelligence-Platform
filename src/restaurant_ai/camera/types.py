@@ -68,3 +68,5 @@ class CameraHealth:
     last_frame_at: datetime | None
     measured_fps: float
     last_error: str | None
+    read_ms_p50: float | None = None  # time to read (decode) one frame (4.1)
+    read_ms_p95: float | None = None

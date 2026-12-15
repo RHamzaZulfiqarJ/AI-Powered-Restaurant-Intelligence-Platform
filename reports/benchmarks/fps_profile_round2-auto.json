@@ -1,0 +1,711 @@
+{
+  "meta": {
+    "label": "round2-auto",
+    "camera": "cam01",
+    "auto_layout": true,
+    "seconds": 60.0,
+    "warmup": 15.0,
+    "settings": [],
+    "started": "2026-12-11T18:58:39+00:00",
+    "cpu": 24,
+    "gpu": "NVIDIA RTX A2000 8GB Laptop GPU"
+  },
+  "rows": [
+    {
+      "target_fps": 3.0,
+      "reached_fps": 3.0,
+      "frames": 180,
+      "camera_fps": 23.96,
+      "camera_read_ms": {
+        "p50": 3.5,
+        "p95": 4.5
+      },
+      "cycle_p95": 200.5,
+      "frame_age_p95": 201.4,
+      "stages": {
+        "count": {
+          "p50": 0.1,
+          "p95": 0.1,
+          "max": 0.5,
+          "n": 180
+        },
+        "dedup": {
+          "p50": 0.0,
+          "p95": 0.1,
+          "max": 0.3,
+          "n": 180
+        },
+        "detect": {
+          "p50": 30.0,
+          "p95": 103.5,
+          "max": 114.2,
+          "n": 180
+        },
+        "discovery": {
+          "p50": 4.2,
+          "p95": 7.3,
+          "max": 16.9,
+          "n": 180
+        },
+        "objects": {
+          "p50": 28.4,
+          "p95": 88.4,
+          "max": 91.6,
+          "n": 48
+        },
+        "record": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n": 180
+        },
+        "render.draw": {
+          "p50": 27.0,
+          "p95": 28.8,
+          "max": 36.5,
+          "n": 180
+        },
+        "render.encode": {
+          "p50": 1.8,
+          "p95": 2.1,
+          "max": 4.2,
+          "n": 180
+        },
+        "render.privacy": {
+          "p50": 41.8,
+          "p95": 45.3,
+          "max": 52.3,
+          "n": 180
+        },
+        "render.resize": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n": 180
+        },
+        "table_model": {
+          "p50": 36.1,
+          "p95": 69.0,
+          "max": 70.4,
+          "n": 43
+        },
+        "tables": {
+          "p50": 0.1,
+          "p95": 0.1,
+          "max": 0.2,
+          "n": 180
+        },
+        "tabletop": {
+          "p50": 1.0,
+          "p95": 1.5,
+          "max": 1.6,
+          "n": 12
+        },
+        "track": {
+          "p50": 2.0,
+          "p95": 2.6,
+          "max": 3.6,
+          "n": 180
+        },
+        "view": {
+          "p50": 14.1,
+          "p95": 14.8,
+          "max": 15.6,
+          "n": 60
+        }
+      },
+      "video_fps": 3.02,
+      "video_age_p50": 109.6,
+      "video_age_p95": 271.6,
+      "render_skipped": 0,
+      "cpu_machine_pct": 3.4,
+      "cpu_cores_busy": 0.82,
+      "gpu_busy_mean": 20.8,
+      "gpu_busy_max": 95.0,
+      "gpu_mem_mb_max": 508.0,
+      "gpu_error": null,
+      "private_mb": 4488.0,
+      "errors": 0
+    },
+    {
+      "target_fps": 5.0,
+      "reached_fps": 5.02,
+      "frames": 301,
+      "camera_fps": 24.03,
+      "camera_read_ms": {
+        "p50": 3.6,
+        "p95": 4.6
+      },
+      "cycle_p95": 146.0,
+      "frame_age_p95": 146.3,
+      "stages": {
+        "count": {
+          "p50": 0.1,
+          "p95": 0.1,
+          "max": 0.7,
+          "n": 301
+        },
+        "dedup": {
+          "p50": 0.0,
+          "p95": 0.1,
+          "max": 0.2,
+          "n": 301
+        },
+        "detect": {
+          "p50": 37.2,
+          "p95": 46.9,
+          "max": 108.5,
+          "n": 301
+        },
+        "discovery": {
+          "p50": 3.5,
+          "p95": 6.5,
+          "max": 16.1,
+          "n": 301
+        },
+        "objects": {
+          "p50": 32.4,
+          "p95": 97.0,
+          "max": 97.9,
+          "n": 47
+        },
+        "record": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n": 301
+        },
+        "render.draw": {
+          "p50": 27.1,
+          "p95": 29.7,
+          "max": 31.8,
+          "n": 300
+        },
+        "render.encode": {
+          "p50": 1.8,
+          "p95": 2.2,
+          "max": 2.7,
+          "n": 300
+        },
+        "render.privacy": {
+          "p50": 42.4,
+          "p95": 46.1,
+          "max": 58.2,
+          "n": 300
+        },
+        "render.resize": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n": 300
+        },
+        "table_model": {
+          "p50": 44.0,
+          "p95": 90.4,
+          "max": 92.2,
+          "n": 41
+        },
+        "tables": {
+          "p50": 0.1,
+          "p95": 0.1,
+          "max": 0.1,
+          "n": 301
+        },
+        "tabletop": {
+          "p50": 1.1,
+          "p95": 1.6,
+          "max": 1.7,
+          "n": 12
+        },
+        "track": {
+          "p50": 2.1,
+          "p95": 2.9,
+          "max": 4.9,
+          "n": 301
+        },
+        "view": {
+          "p50": 14.3,
+          "p95": 15.3,
+          "max": 16.6,
+          "n": 60
+        }
+      },
+      "video_fps": 5.02,
+      "video_age_p50": 117.2,
+      "video_age_p95": 220.5,
+      "render_skipped": 0,
+      "cpu_machine_pct": 4.5,
+      "cpu_cores_busy": 1.07,
+      "gpu_busy_mean": 23.7,
+      "gpu_busy_max": 76.0,
+      "gpu_mem_mb_max": 508.0,
+      "gpu_error": null,
+      "private_mb": 4588.4,
+      "errors": 0
+    },
+    {
+      "target_fps": 8.0,
+      "reached_fps": 7.98,
+      "frames": 479,
+      "camera_fps": 24.0,
+      "camera_read_ms": {
+        "p50": 4.1,
+        "p95": 5.4
+      },
+      "cycle_p95": 107.0,
+      "frame_age_p95": 107.7,
+      "stages": {
+        "count": {
+          "p50": 0.1,
+          "p95": 0.2,
+          "max": 0.5,
+          "n": 479
+        },
+        "dedup": {
+          "p50": 0.0,
+          "p95": 0.1,
+          "max": 0.4,
+          "n": 479
+        },
+        "detect": {
+          "p50": 31.8,
+          "p95": 36.1,
+          "max": 40.8,
+          "n": 479
+        },
+        "discovery": {
+          "p50": 0.0,
+          "p95": 7.3,
+          "max": 25.5,
+          "n": 479
+        },
+        "objects": {
+          "p50": 27.9,
+          "p95": 34.8,
+          "max": 35.4,
+          "n": 54
+        },
+        "record": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n": 479
+        },
+        "render.draw": {
+          "p50": 33.9,
+          "p95": 39.1,
+          "max": 49.3,
+          "n": 479
+        },
+        "render.encode": {
+          "p50": 1.9,
+          "p95": 2.2,
+          "max": 3.1,
+          "n": 479
+        },
+        "render.privacy": {
+          "p50": 43.4,
+          "p95": 48.7,
+          "max": 62.3,
+          "n": 479
+        },
+        "render.resize": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.1,
+          "n": 479
+        },
+        "table_model": {
+          "p50": 38.4,
+          "p95": 45.3,
+          "max": 46.8,
+          "n": 43
+        },
+        "tables": {
+          "p50": 0.1,
+          "p95": 0.1,
+          "max": 0.3,
+          "n": 479
+        },
+        "tabletop": {
+          "p50": 1.3,
+          "p95": 1.8,
+          "max": 2.0,
+          "n": 12
+        },
+        "track": {
+          "p50": 2.2,
+          "p95": 3.0,
+          "max": 6.4,
+          "n": 479
+        },
+        "view": {
+          "p50": 14.5,
+          "p95": 15.9,
+          "max": 16.8,
+          "n": 60
+        }
+      },
+      "video_fps": 8.0,
+      "video_age_p50": 118.2,
+      "video_age_p95": 194.3,
+      "render_skipped": 0,
+      "cpu_machine_pct": 6.0,
+      "cpu_cores_busy": 1.43,
+      "gpu_busy_mean": 31.4,
+      "gpu_busy_max": 87.0,
+      "gpu_mem_mb_max": 508.0,
+      "gpu_error": null,
+      "private_mb": 4611.2,
+      "errors": 0
+    },
+    {
+      "target_fps": 10.0,
+      "reached_fps": 10.0,
+      "frames": 600,
+      "camera_fps": 23.94,
+      "camera_read_ms": {
+        "p50": 4.3,
+        "p95": 5.7
+      },
+      "cycle_p95": 92.9,
+      "frame_age_p95": 93.9,
+      "stages": {
+        "count": {
+          "p50": 0.1,
+          "p95": 0.2,
+          "max": 0.6,
+          "n": 600
+        },
+        "dedup": {
+          "p50": 0.0,
+          "p95": 0.1,
+          "max": 0.5,
+          "n": 600
+        },
+        "detect": {
+          "p50": 29.5,
+          "p95": 32.7,
+          "max": 35.5,
+          "n": 600
+        },
+        "discovery": {
+          "p50": 0.0,
+          "p95": 7.1,
+          "max": 16.0,
+          "n": 600
+        },
+        "objects": {
+          "p50": 24.8,
+          "p95": 27.0,
+          "max": 27.5,
+          "n": 51
+        },
+        "record": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.4,
+          "n": 600
+        },
+        "render.draw": {
+          "p50": 33.9,
+          "p95": 40.3,
+          "max": 54.1,
+          "n": 600
+        },
+        "render.encode": {
+          "p50": 1.8,
+          "p95": 2.3,
+          "max": 3.5,
+          "n": 600
+        },
+        "render.privacy": {
+          "p50": 43.1,
+          "p95": 48.0,
+          "max": 67.9,
+          "n": 600
+        },
+        "render.resize": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.1,
+          "n": 600
+        },
+        "table_model": {
+          "p50": 36.2,
+          "p95": 39.4,
+          "max": 39.7,
+          "n": 43
+        },
+        "tables": {
+          "p50": 0.1,
+          "p95": 0.2,
+          "max": 0.5,
+          "n": 600
+        },
+        "tabletop": {
+          "p50": 1.1,
+          "p95": 1.5,
+          "max": 1.6,
+          "n": 12
+        },
+        "track": {
+          "p50": 2.4,
+          "p95": 3.7,
+          "max": 9.6,
+          "n": 600
+        },
+        "view": {
+          "p50": 14.4,
+          "p95": 15.5,
+          "max": 17.7,
+          "n": 60
+        }
+      },
+      "video_fps": 10.02,
+      "video_age_p50": 118.8,
+      "video_age_p95": 180.3,
+      "render_skipped": 1,
+      "cpu_machine_pct": 6.8,
+      "cpu_cores_busy": 1.64,
+      "gpu_busy_mean": 25.5,
+      "gpu_busy_max": 75.0,
+      "gpu_mem_mb_max": 508.0,
+      "gpu_error": null,
+      "private_mb": 4588.4,
+      "errors": 0
+    },
+    {
+      "target_fps": 15.0,
+      "reached_fps": 15.0,
+      "frames": 900,
+      "camera_fps": 24.05,
+      "camera_read_ms": {
+        "p50": 4.3,
+        "p95": 5.6
+      },
+      "cycle_p95": 48.8,
+      "frame_age_p95": 51.5,
+      "stages": {
+        "count": {
+          "p50": 0.1,
+          "p95": 0.2,
+          "max": 0.8,
+          "n": 600
+        },
+        "dedup": {
+          "p50": 0.0,
+          "p95": 0.1,
+          "max": 0.4,
+          "n": 600
+        },
+        "detect": {
+          "p50": 21.5,
+          "p95": 24.3,
+          "max": 26.8,
+          "n": 600
+        },
+        "discovery": {
+          "p50": 0.0,
+          "p95": 8.7,
+          "max": 16.9,
+          "n": 600
+        },
+        "objects": {
+          "p50": 19.8,
+          "p95": 21.5,
+          "max": 22.5,
+          "n": 48
+        },
+        "record": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.2,
+          "n": 600
+        },
+        "render.draw": {
+          "p50": 34.7,
+          "p95": 38.4,
+          "max": 48.3,
+          "n": 600
+        },
+        "render.encode": {
+          "p50": 1.9,
+          "p95": 2.2,
+          "max": 4.2,
+          "n": 600
+        },
+        "render.privacy": {
+          "p50": 44.8,
+          "p95": 49.6,
+          "max": 67.2,
+          "n": 600
+        },
+        "render.resize": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.2,
+          "n": 600
+        },
+        "table_model": {
+          "p50": 26.1,
+          "p95": 29.3,
+          "max": 29.9,
+          "n": 43
+        },
+        "tables": {
+          "p50": 0.1,
+          "p95": 0.3,
+          "max": 0.9,
+          "n": 600
+        },
+        "tabletop": {
+          "p50": 1.0,
+          "p95": 1.4,
+          "max": 1.5,
+          "n": 12
+        },
+        "track": {
+          "p50": 2.6,
+          "p95": 5.3,
+          "max": 9.9,
+          "n": 600
+        },
+        "view": {
+          "p50": 15.0,
+          "p95": 16.4,
+          "max": 17.8,
+          "n": 60
+        }
+      },
+      "video_fps": 11.75,
+      "video_age_p50": 141.1,
+      "video_age_p95": 185.6,
+      "render_skipped": 248,
+      "cpu_machine_pct": 7.7,
+      "cpu_cores_busy": 1.85,
+      "gpu_busy_mean": 27.5,
+      "gpu_busy_max": 64.0,
+      "gpu_mem_mb_max": 508.0,
+      "gpu_error": null,
+      "private_mb": 4622.4,
+      "errors": 0
+    },
+    {
+      "target_fps": 60.0,
+      "reached_fps": 23.47,
+      "frames": 1408,
+      "camera_fps": 24.05,
+      "camera_read_ms": {
+        "p50": 4.4,
+        "p95": 5.5
+      },
+      "cycle_p95": 39.1,
+      "frame_age_p95": 47.3,
+      "stages": {
+        "count": {
+          "p50": 0.1,
+          "p95": 0.2,
+          "max": 1.1,
+          "n": 600
+        },
+        "dedup": {
+          "p50": 0.0,
+          "p95": 0.1,
+          "max": 0.9,
+          "n": 600
+        },
+        "detect": {
+          "p50": 20.5,
+          "p95": 22.3,
+          "max": 40.7,
+          "n": 600
+        },
+        "discovery": {
+          "p50": 0.0,
+          "p95": 10.6,
+          "max": 22.4,
+          "n": 600
+        },
+        "objects": {
+          "p50": 18.2,
+          "p95": 20.9,
+          "max": 22.5,
+          "n": 48
+        },
+        "record": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.1,
+          "n": 600
+        },
+        "render.draw": {
+          "p50": 36.3,
+          "p95": 39.8,
+          "max": 46.5,
+          "n": 600
+        },
+        "render.encode": {
+          "p50": 1.9,
+          "p95": 2.3,
+          "max": 4.7,
+          "n": 600
+        },
+        "render.privacy": {
+          "p50": 46.4,
+          "p95": 50.9,
+          "max": 65.9,
+          "n": 600
+        },
+        "render.resize": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.2,
+          "n": 600
+        },
+        "table_model": {
+          "p50": 24.3,
+          "p95": 26.7,
+          "max": 34.7,
+          "n": 43
+        },
+        "tables": {
+          "p50": 0.2,
+          "p95": 0.4,
+          "max": 1.0,
+          "n": 600
+        },
+        "tabletop": {
+          "p50": 1.1,
+          "p95": 2.2,
+          "max": 2.9,
+          "n": 12
+        },
+        "track": {
+          "p50": 2.9,
+          "p95": 5.8,
+          "max": 11.5,
+          "n": 600
+        },
+        "view": {
+          "p50": 15.3,
+          "p95": 16.6,
+          "max": 18.7,
+          "n": 60
+        }
+      },
+      "video_fps": 11.7,
+      "video_age_p50": 135.0,
+      "video_age_p95": 172.6,
+      "render_skipped": 877,
+      "cpu_machine_pct": 8.5,
+      "cpu_cores_busy": 2.04,
+      "gpu_busy_mean": 38.0,
+      "gpu_busy_max": 46.0,
+      "gpu_mem_mb_max": 508.0,
+      "gpu_error": null,
+      "private_mb": 4645.6,
+      "errors": 0
+    }
+  ]
+}

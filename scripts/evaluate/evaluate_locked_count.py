@@ -119,13 +119,14 @@ def run_scenario(
     counts: LockedCountConfig,
     noise: tuple[float, float, float],
     seed: int,
+    fps: float = FPS,
 ) -> dict[str, float]:
     rng = random.Random(seed)  # noqa: S311 - simulation noise, not security
     missed, blip, dropped = noise
     machine = TableStateMachine("T", timers, capacity=6, start=T0)
     locked = LockedCount("T", counts, capacity=6)
     settle = settle_windows(segments, timers, counts)
-    dt = 1 / FPS
+    dt = 1 / fps
     t, right, total, settled_right, settled_total = 0.0, 0.0, 0.0, 0.0, 0.0
     wrong_run = longest_wrong = 0.0
     changes = 0
@@ -162,7 +163,7 @@ def run_scenario(
     }
 
 
-def clips(scale: float, root: Path) -> list[dict[str, object]]:
+def clips(scale: float, root: Path, fps: float | None = None) -> list[dict[str, object]]:
     cfg = load_table_states_config()
     timers, counts = cfg.default.scaled(scale), cfg.locked_count.scaled(scale)
     truth_labels, _ = ea.derive_truth(root)
@@ -170,7 +171,7 @@ def clips(scale: float, root: Path) -> list[dict[str, object]]:
     rows = []
     for clip in sorted({lab.clip for lab in truth_labels}):
         layout = load_layout(layout_path(ea.LAYOUTS[clip]))
-        frames = ea.replay(clip, load_association_config(), root)
+        frames = ea.replay(clip, load_association_config(), root, fps)
         machines = {
             t.id: TableStateMachine(t.id, timers, capacity=t.effective_capacity, start=T0)
             for t in layout.tables
@@ -214,6 +215,7 @@ def main() -> int:
     )
     parser.add_argument("--seeds", type=int, default=20)
     parser.add_argument("--scale", type=float, default=0.1)
+    parser.add_argument("--fps", type=float, default=FPS, help="Scenario processing rate (4.1)")
     args = parser.parse_args()
     cfg = load_table_states_config()
     timers, counts = cfg.default, cfg.locked_count
@@ -221,7 +223,10 @@ def main() -> int:
     rows: list[dict[str, object]] = []
     for name, segments in SCENARIOS.items():
         for level, noise in NOISE.items():
-            runs = [run_scenario(segments, timers, counts, noise, s) for s in range(args.seeds)]
+            runs = [
+                run_scenario(segments, timers, counts, noise, s, args.fps)
+                for s in range(args.seeds)
+            ]
             agg: dict[str, list[float]] = defaultdict(list)
             for r in runs:
                 for k, v in r.items():
@@ -237,7 +242,7 @@ def main() -> int:
                     "changes_per_hour": round(statistics.fmean(agg["changes_per_hour"]), 1),
                 }
             )
-    clip_rows = clips(args.scale, args.root)
+    clip_rows = clips(args.scale, args.root, args.fps)
     report = {
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "timers": timers.model_dump(),
@@ -252,7 +257,8 @@ def main() -> int:
     lines = [
         "# Locked count evaluation (Module 2.8)",
         "",
-        f"## Scenarios with known party size ({args.seeds} seeds, 3 FPS, configured timers)",
+        f"## Scenarios with known party size ({args.seeds} seeds, {args.fps:g} FPS, "
+        "configured timers)",
         "",
         "Noise = (guest missed, false seated blip, dropped frame) per frame: "
         + ", ".join(f"{k} {v}" for k, v in NOISE.items())

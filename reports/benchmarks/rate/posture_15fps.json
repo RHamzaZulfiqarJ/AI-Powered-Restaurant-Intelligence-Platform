@@ -1,0 +1,795 @@
+{
+  "generated_at": "2026-12-11T19:24:16+00:00",
+  "labels": "C:\\Pinnacloid\\RestaurantAI-fps\\data\\ground_truth\\public_mixkit_posture.json",
+  "processing_fps": 15.0,
+  "motion_on": [
+    "mixkit_12933-720"
+  ],
+  "labels_not_found_in_logs": 0,
+  "labels_not_seen_by_pipeline": 10,
+  "config": {
+    "version": 1,
+    "default": {
+      "keypoint_confidence": 0.5,
+      "standing_max_bend": 25.0,
+      "sitting_min_bend": 45.0,
+      "straight_knee": 160.0,
+      "bent_knee": 130.0,
+      "walking_speed": 0.5,
+      "use_motion": true
+    },
+    "per_camera": {},
+    "memory_seconds": 10.0,
+    "min_votes": 2,
+    "motion_memory_seconds": 2.0,
+    "notes": "Module 2.4: bend thresholds from feature distributions on stock clips, evaluated (not tuned) on 230 labelled people; min_votes chosen at 3 FPS (reports/benchmarks/posture_eval.md). Re-check on restaurant CCTV"
+  },
+  "results": {
+    "all": {
+      "frame": {
+        "labelled": 230,
+        "matrix": {
+          "sitting": {
+            "sitting": 41,
+            "standing": 1,
+            "unknown": 143
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 14,
+            "unknown": 31
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.222,
+        "standing_accuracy": 0.311,
+        "unknown_rate": 0.757,
+        "decided_precision": 0.982,
+        "contradictions": 1
+      },
+      "frame+motion": {
+        "labelled": 230,
+        "matrix": {
+          "sitting": {
+            "sitting": 41,
+            "standing": 1,
+            "unknown": 143
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 14,
+            "unknown": 31
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.222,
+        "standing_accuracy": 0.311,
+        "unknown_rate": 0.757,
+        "decided_precision": 0.982,
+        "contradictions": 1
+      },
+      "frame@3fps": {
+        "labelled": 230,
+        "matrix": {
+          "sitting": {
+            "sitting": 40,
+            "standing": 3,
+            "unknown": 142
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 15,
+            "unknown": 30
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.216,
+        "standing_accuracy": 0.333,
+        "unknown_rate": 0.748,
+        "decided_precision": 0.948,
+        "contradictions": 3
+      },
+      "track legs": {
+        "labelled": 230,
+        "matrix": {
+          "sitting": {
+            "sitting": 55,
+            "standing": 4,
+            "unknown": 126
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 16,
+            "unknown": 29
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.297,
+        "standing_accuracy": 0.356,
+        "unknown_rate": 0.674,
+        "decided_precision": 0.947,
+        "contradictions": 4
+      },
+      "track": {
+        "labelled": 230,
+        "matrix": {
+          "sitting": {
+            "sitting": 55,
+            "standing": 4,
+            "unknown": 126
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 18,
+            "unknown": 27
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.297,
+        "standing_accuracy": 0.4,
+        "unknown_rate": 0.665,
+        "decided_precision": 0.948,
+        "contradictions": 4
+      }
+    },
+    "legs hidden": {
+      "frame": {
+        "labelled": 170,
+        "matrix": {
+          "sitting": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 142
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 28
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.0,
+        "standing_accuracy": 0.0,
+        "unknown_rate": 1.0,
+        "decided_precision": null,
+        "contradictions": 0
+      },
+      "frame+motion": {
+        "labelled": 170,
+        "matrix": {
+          "sitting": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 142
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 28
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.0,
+        "standing_accuracy": 0.0,
+        "unknown_rate": 1.0,
+        "decided_precision": null,
+        "contradictions": 0
+      },
+      "frame@3fps": {
+        "labelled": 170,
+        "matrix": {
+          "sitting": {
+            "sitting": 0,
+            "standing": 1,
+            "unknown": 141
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 1,
+            "unknown": 27
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.0,
+        "standing_accuracy": 0.036,
+        "unknown_rate": 0.988,
+        "decided_precision": 0.5,
+        "contradictions": 1
+      },
+      "track legs": {
+        "labelled": 170,
+        "matrix": {
+          "sitting": {
+            "sitting": 14,
+            "standing": 2,
+            "unknown": 126
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 1,
+            "unknown": 27
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.099,
+        "standing_accuracy": 0.036,
+        "unknown_rate": 0.9,
+        "decided_precision": 0.882,
+        "contradictions": 2
+      },
+      "track": {
+        "labelled": 170,
+        "matrix": {
+          "sitting": {
+            "sitting": 14,
+            "standing": 2,
+            "unknown": 126
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 3,
+            "unknown": 25
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.099,
+        "standing_accuracy": 0.107,
+        "unknown_rate": 0.888,
+        "decided_precision": 0.895,
+        "contradictions": 2
+      }
+    },
+    "clip mixkit_12933-720": {
+      "frame": {
+        "labelled": 24,
+        "matrix": {
+          "sitting": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 22
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 2
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.0,
+        "standing_accuracy": 0.0,
+        "unknown_rate": 1.0,
+        "decided_precision": null,
+        "contradictions": 0
+      },
+      "frame+motion": {
+        "labelled": 24,
+        "matrix": {
+          "sitting": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 22
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 2
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.0,
+        "standing_accuracy": 0.0,
+        "unknown_rate": 1.0,
+        "decided_precision": null,
+        "contradictions": 0
+      },
+      "frame@3fps": {
+        "labelled": 24,
+        "matrix": {
+          "sitting": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 22
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 2
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.0,
+        "standing_accuracy": 0.0,
+        "unknown_rate": 1.0,
+        "decided_precision": null,
+        "contradictions": 0
+      },
+      "track legs": {
+        "labelled": 24,
+        "matrix": {
+          "sitting": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 22
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 2
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.0,
+        "standing_accuracy": 0.0,
+        "unknown_rate": 1.0,
+        "decided_precision": null,
+        "contradictions": 0
+      },
+      "track": {
+        "labelled": 24,
+        "matrix": {
+          "sitting": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 22
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 2,
+            "unknown": 0
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.0,
+        "standing_accuracy": 1.0,
+        "unknown_rate": 0.917,
+        "decided_precision": 1.0,
+        "contradictions": 0
+      }
+    },
+    "clip mixkit_4043-1080": {
+      "frame": {
+        "labelled": 124,
+        "matrix": {
+          "sitting": {
+            "sitting": 8,
+            "standing": 1,
+            "unknown": 83
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 6,
+            "unknown": 26
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.087,
+        "standing_accuracy": 0.188,
+        "unknown_rate": 0.879,
+        "decided_precision": 0.933,
+        "contradictions": 1
+      },
+      "frame+motion": {
+        "labelled": 124,
+        "matrix": {
+          "sitting": {
+            "sitting": 8,
+            "standing": 1,
+            "unknown": 83
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 6,
+            "unknown": 26
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.087,
+        "standing_accuracy": 0.188,
+        "unknown_rate": 0.879,
+        "decided_precision": 0.933,
+        "contradictions": 1
+      },
+      "frame@3fps": {
+        "labelled": 124,
+        "matrix": {
+          "sitting": {
+            "sitting": 7,
+            "standing": 3,
+            "unknown": 82
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 7,
+            "unknown": 25
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.076,
+        "standing_accuracy": 0.219,
+        "unknown_rate": 0.863,
+        "decided_precision": 0.824,
+        "contradictions": 3
+      },
+      "track legs": {
+        "labelled": 124,
+        "matrix": {
+          "sitting": {
+            "sitting": 10,
+            "standing": 4,
+            "unknown": 78
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 6,
+            "unknown": 26
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.109,
+        "standing_accuracy": 0.188,
+        "unknown_rate": 0.839,
+        "decided_precision": 0.8,
+        "contradictions": 4
+      },
+      "track": {
+        "labelled": 124,
+        "matrix": {
+          "sitting": {
+            "sitting": 10,
+            "standing": 4,
+            "unknown": 78
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 6,
+            "unknown": 26
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.109,
+        "standing_accuracy": 0.188,
+        "unknown_rate": 0.839,
+        "decided_precision": 0.8,
+        "contradictions": 4
+      }
+    },
+    "legs visible": {
+      "frame": {
+        "labelled": 60,
+        "matrix": {
+          "sitting": {
+            "sitting": 41,
+            "standing": 1,
+            "unknown": 1
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 14,
+            "unknown": 3
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.953,
+        "standing_accuracy": 0.824,
+        "unknown_rate": 0.067,
+        "decided_precision": 0.982,
+        "contradictions": 1
+      },
+      "frame+motion": {
+        "labelled": 60,
+        "matrix": {
+          "sitting": {
+            "sitting": 41,
+            "standing": 1,
+            "unknown": 1
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 14,
+            "unknown": 3
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.953,
+        "standing_accuracy": 0.824,
+        "unknown_rate": 0.067,
+        "decided_precision": 0.982,
+        "contradictions": 1
+      },
+      "frame@3fps": {
+        "labelled": 60,
+        "matrix": {
+          "sitting": {
+            "sitting": 40,
+            "standing": 2,
+            "unknown": 1
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 14,
+            "unknown": 3
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.93,
+        "standing_accuracy": 0.824,
+        "unknown_rate": 0.067,
+        "decided_precision": 0.964,
+        "contradictions": 2
+      },
+      "track legs": {
+        "labelled": 60,
+        "matrix": {
+          "sitting": {
+            "sitting": 41,
+            "standing": 2,
+            "unknown": 0
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 15,
+            "unknown": 2
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.953,
+        "standing_accuracy": 0.882,
+        "unknown_rate": 0.033,
+        "decided_precision": 0.966,
+        "contradictions": 2
+      },
+      "track": {
+        "labelled": 60,
+        "matrix": {
+          "sitting": {
+            "sitting": 41,
+            "standing": 2,
+            "unknown": 0
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 15,
+            "unknown": 2
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.953,
+        "standing_accuracy": 0.882,
+        "unknown_rate": 0.033,
+        "decided_precision": 0.966,
+        "contradictions": 2
+      }
+    },
+    "clip mixkit_4385-1080": {
+      "frame": {
+        "labelled": 82,
+        "matrix": {
+          "sitting": {
+            "sitting": 33,
+            "standing": 0,
+            "unknown": 38
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 8,
+            "unknown": 3
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.465,
+        "standing_accuracy": 0.727,
+        "unknown_rate": 0.5,
+        "decided_precision": 1.0,
+        "contradictions": 0
+      },
+      "frame+motion": {
+        "labelled": 82,
+        "matrix": {
+          "sitting": {
+            "sitting": 33,
+            "standing": 0,
+            "unknown": 38
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 8,
+            "unknown": 3
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.465,
+        "standing_accuracy": 0.727,
+        "unknown_rate": 0.5,
+        "decided_precision": 1.0,
+        "contradictions": 0
+      },
+      "frame@3fps": {
+        "labelled": 82,
+        "matrix": {
+          "sitting": {
+            "sitting": 33,
+            "standing": 0,
+            "unknown": 38
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 8,
+            "unknown": 3
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.465,
+        "standing_accuracy": 0.727,
+        "unknown_rate": 0.5,
+        "decided_precision": 1.0,
+        "contradictions": 0
+      },
+      "track legs": {
+        "labelled": 82,
+        "matrix": {
+          "sitting": {
+            "sitting": 45,
+            "standing": 0,
+            "unknown": 26
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 10,
+            "unknown": 1
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.634,
+        "standing_accuracy": 0.909,
+        "unknown_rate": 0.329,
+        "decided_precision": 1.0,
+        "contradictions": 0
+      },
+      "track": {
+        "labelled": 82,
+        "matrix": {
+          "sitting": {
+            "sitting": 45,
+            "standing": 0,
+            "unknown": 26
+          },
+          "standing": {
+            "sitting": 0,
+            "standing": 10,
+            "unknown": 1
+          },
+          "unknown": {
+            "sitting": 0,
+            "standing": 0,
+            "unknown": 0
+          }
+        },
+        "sitting_accuracy": 0.634,
+        "standing_accuracy": 0.909,
+        "unknown_rate": 0.329,
+        "decided_precision": 1.0,
+        "contradictions": 0
+      }
+    }
+  },
+  "unknown_reasons_frame_motion": {
+    "legs not visible": 170,
+    "ambiguous bend": 4
+  }
+}

@@ -68,6 +68,12 @@ class AutoLayoutConfig(BaseModel):
     burst_s: float = Field(
         default=20.0, ge=0, description="Learning lasts this long after a start or view change"
     )
+    update_interval_s: float = Field(
+        default=0.0,
+        ge=0,
+        description="Rebuild the layout from the evidence at most this often (0: every "
+        "processed frame); keeps learning the same at any processing rate (4.1)",
+    )
     table_classes: tuple[str, ...] = ("dining table", "table")
     table_detector: TableDetectorConfig = Field(
         default_factory=TableDetectorConfig,

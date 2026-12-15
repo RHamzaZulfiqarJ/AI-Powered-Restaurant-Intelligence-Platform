@@ -13,7 +13,7 @@
         "speed": 1.0,
         "realtime": true
       },
-      "processing_fps": 3.0,
+      "processing_fps": 10.0,
       "reconnect": {
         "initial_delay_s": 1.0,
         "max_delay_s": 30.0,
@@ -32,7 +32,7 @@
         "type": "webcam",
         "index": 0
       },
-      "processing_fps": 3.0,
+      "processing_fps": 10.0,
       "reconnect": {
         "initial_delay_s": 1.0,
         "max_delay_s": 30.0,
@@ -52,7 +52,7 @@
         "url_env": "RAI_CAMERA_IPCAM_URL",
         "transport": "tcp"
       },
-      "processing_fps": 3.0,
+      "processing_fps": 10.0,
       "reconnect": {
         "initial_delay_s": 1.0,
         "max_delay_s": 30.0,

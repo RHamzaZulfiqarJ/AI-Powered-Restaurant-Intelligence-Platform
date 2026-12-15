@@ -7,10 +7,14 @@ never un-blur a face.
 
 from __future__ import annotations
 
+import cv2
+import numpy as np
+
 from restaurant_ai.annotation import annotate
 from restaurant_ai.annotation.layout_overlay import draw_layout
 from restaurant_ai.annotation.privacy import PrivacyFilter
 from restaurant_ai.camera.types import Image
+from restaurant_ai.detection.types import BoundingBox, Detection, Keypoints
 from restaurant_ai.occupancy.pipeline import PersonState
 from restaurant_ai.occupancy.staff_filter import Exclusion
 from restaurant_ai.occupancy.states import TableState
@@ -34,6 +38,19 @@ ZONE_TEXT = {
     Exclusion.WALKWAY: "walkway",
     Exclusion.IGNORE_ZONE: "ignore",
 }
+
+
+def scale_detection(det: Detection, scale: float) -> Detection:
+    """The same detection on a picture resized by ``scale``."""
+    b = det.box
+    kp = det.keypoints
+    return Detection(
+        det.class_id,
+        det.class_name,
+        det.confidence,
+        BoundingBox(b.x1 * scale, b.y1 * scale, b.x2 * scale, b.y2 * scale),
+        None if kp is None else Keypoints((kp.xy * scale).astype(np.float32), kp.confidence),
+    )
 
 
 def table_label(
@@ -80,14 +97,30 @@ def render_frame(
     *,
     privacy: PrivacyFilter | None,
     layout: CameraLayout | None = None,
+    max_width: int | None = None,
 ) -> Image:
-    """The annotated image of one processed frame (``layout``: draw tables and seats)."""
+    """The annotated image of one processed frame (``layout``: draw tables and seats).
+
+    ``max_width``: shrink a wider frame **first**, then anonymise and draw at that size
+    (Module 4.1): the picture that leaves is the same size either way, at a fraction of
+    the cost. Faces are found on the shrunk picture, i.e. on exactly what is shown."""
+    image = out.frame.image
+    people, anonymise = list(out.people), out.detection.people_to_anonymise
+    width = image.shape[1]
+    if max_width is not None and width > max_width:
+        scale = max_width / width
+        image = np.asarray(
+            cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA),
+            dtype=np.uint8,
+        )
+        people = [scale_detection(p, scale) for p in people]
+        anonymise = tuple(scale_detection(p, scale) for p in anonymise)
     image = annotate(
-        out.frame.image,
-        list(out.people),
+        image,
+        people,
         header,
         privacy=privacy,
-        anonymise=out.detection.people_to_anonymise,
+        anonymise=anonymise,
         capacity=out.readout,
         labels=person_labels(out.persons),
     )

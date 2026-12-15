@@ -126,8 +126,10 @@ class OpenVocabDetector:
         cfg = self.config
         kwargs: dict[str, Any] = {
             "imgsz": cfg.imgsz, "conf": cfg.conf, "iou": cfg.iou, "max_det": cfg.max_det,
-            "device": self.device, "verbose": False, "half": self.half,
+            "device": self.device, "verbose": False,
         }  # fmt: skip
+        if self.half:  # Ultralytics 8.4 replaced the deprecated 'half' with 'quantize'
+            kwargs["quantize"] = 16
         with self._lock:
             if self._model is None:
                 raise RuntimeError(f"{self.name} has been closed")

@@ -45,7 +45,7 @@ from restaurant_ai.table_mapping.io import layout_path
 from restaurant_ai.table_mapping.model import CameraLayout
 
 CLIPS = [  # clip, hand layout, people log
-    ("mixkit_4385-1080", "cam01", "database_runs/mixkit_4385-1080/detections.jsonl"),
+    ("mixkit_4385-1080", "cam01", "detections/mixkit_4385-1080/detections.jsonl"),
     ("mixkit_12933-720", "stock_12933", "detections/mixkit_12933-720/detections.jsonl"),
 ]
 T0 = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)
@@ -76,6 +76,13 @@ def bbox(p: Polygon) -> tuple[float, float, float, float]:
     return (min(xs), min(ys), max(xs), max(ys))
 
 
+def video_fps(video: Path) -> float:
+    capture = cv2.VideoCapture(str(video))
+    fps = capture.get(cv2.CAP_PROP_FPS) or 25.0
+    capture.release()
+    return float(fps)
+
+
 def frames(video: Path, stride: int, loops: int) -> Iterator[Frame]:
     capture = cv2.VideoCapture(str(video))
     fps = capture.get(cv2.CAP_PROP_FPS) or 25.0
@@ -87,17 +94,32 @@ def frames(video: Path, stride: int, loops: int) -> Iterator[Frame]:
 
 
 def run(
-    clip: str, layout: CameraLayout | None, people_log: Path, loops: int, scale: float
+    clip: str,
+    layout: CameraLayout | None,
+    people_log: Path,
+    loops: int,
+    scale: float,
+    fps: float | None = None,
 ) -> list[tuple[FrameOutput, CameraLayout | None]]:
+    """``fps`` None: every frame of the object log (its stride, 3 FPS); otherwise the
+    clip processed at ``fps`` (the object log must then hold every frame), with furniture
+    checked at most every 1/3 s, as at 3 FPS (Module 4.1)."""
     objects = read_object_log(data_dir() / "processed" / "objects" / clip / "objects.jsonl")
-    stride = objects[1].frame_index - objects[0].frame_index
+    log_stride = objects[1].frame_index - objects[0].frame_index
     video = data_dir() / "raw" / "public_mixkit" / f"{clip}.mp4"
+    native = video_fps(video)
+    stride = log_stride if fps is None else max(1, round(native / fps))
+    if stride % log_stride:
+        raise SystemExit(f"{clip}: objects logged every {log_stride} frames; need every frame")
     people = Logged({})
     obj = Logged({})
     out: list[tuple[FrameOutput, CameraLayout | None]] = []
-    auto = load_auto_layout_config().model_copy(update={"object_interval_s": 0.0})
+    interval = 0.0 if fps is None else 0.33  # 0.33: the 3 FPS pace at any rate
+    auto = load_auto_layout_config().model_copy(
+        update={"object_interval_s": interval, "burst_interval_s": interval}
+    )
     engine = CameraEngine(
-        "eval", 3.0, layout, people, obj, timer_scale=scale,
+        "eval", native / stride, layout, people, obj, timer_scale=scale,
         auto_layout=auto if layout is None else None,
     )  # fmt: skip
     for f in frames(video, stride, loops):
@@ -120,11 +142,13 @@ def run(
     return out
 
 
-def evaluate(clip: str, hand_id: str, people_log: str, loops: int, scale: float) -> dict[str, Any]:
+def evaluate(
+    clip: str, hand_id: str, people_log: str, loops: int, scale: float, fps: float | None = None
+) -> dict[str, Any]:
     hand = load_layout(layout_path(hand_id))
     log = data_dir() / "processed" / people_log
-    ref = run(clip, hand, log, loops, scale)
-    auto = run(clip, None, log, loops, scale)
+    ref = run(clip, hand, log, loops, scale, fps)
+    auto = run(clip, None, log, loops, scale, fps)
     final = auto[-1][1]
     first = next((i for i, (_, layout) in enumerate(auto) if layout is not None), None)
     changes = sum(
@@ -176,7 +200,13 @@ def evaluate(clip: str, hand_id: str, people_log: str, loops: int, scale: float)
         "clip": clip,
         "hand_layout": hand_id,
         "processed_frames": len(auto),
-        "first_layout_after_s": round(first / 3.0, 1) if first is not None else None,
+        "first_layout_after_s": (
+            None  # video time of the first frame with a layout (any processing rate)
+            if first is None
+            else round(
+                (auto[first][0].frame.timestamp - auto[0][0].frame.timestamp).total_seconds(), 1
+            )
+        ),
         "layout_changes": changes,
         "hand_tables": len(hand.tables),
         "auto_tables": len(final.tables) if final else 0,
@@ -208,14 +238,18 @@ def main() -> int:
     parser.add_argument("--loops", type=int, default=3)
     parser.add_argument("--scale", type=float, default=0.1)
     parser.add_argument(
+        "--fps", type=float, help="Processing rate (default: the object log's, 3 FPS) (4.1)"
+    )
+    parser.add_argument(
         "--out", type=Path, default=reports_dir() / "benchmarks" / "auto_layout_eval"
     )
     args = parser.parse_args()
-    results = [evaluate(c, h, p, args.loops, args.scale) for c, h, p in CLIPS]
+    results = [evaluate(c, h, p, args.loops, args.scale, args.fps) for c, h, p in CLIPS]
     summary = {
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "loops": args.loops,
         "timer_scale": args.scale,
+        "fps": args.fps,
         "match_iou": MATCH_IOU,
         "clips": results,
     }
@@ -225,7 +259,8 @@ def main() -> int:
         "# Automatic table layout vs hand-drawn layouts (stock clips)",
         "",
         f"{summary['generated_at']}; clips looped x{args.loops}; timers x{args.scale:g}; "
-        f"a table matches at tabletop IoU >= {MATCH_IOU}",
+        f"a table matches at tabletop IoU >= {MATCH_IOU}; "
+        f"processing rate: {f'{args.fps:g} FPS (nearest frame stride)' if args.fps else '3 FPS'}",
         "",
         "| Clip | Hand tables | Auto tables | Matched | Extra | Capacity hand / auto | "
         "First layout | Changes | State agree | Party agree | Seated agree |",

@@ -81,11 +81,15 @@ def counted(record: DetectionRecord, min_conf: float) -> list[Detection]:
     return list(remove_duplicates(people, load_dedup_config()).kept)
 
 
-def replay(clip: str, config: AssociationConfig, root: Path) -> list[tuple[float, FrameResult]]:
-    """(seconds from clip start, frame result) per processed frame."""
+def replay(
+    clip: str, config: AssociationConfig, root: Path, fps: float | None = None
+) -> list[tuple[float, FrameResult]]:
+    """(seconds from clip start, frame result) per processed frame; ``fps``: processing
+    rate (default: ``config/cameras.json``)."""
     log = read_detection_log(root / clip / "detections.jsonl")
     native = (len(log) - 1) / (log[-1].timestamp - log[0].timestamp).total_seconds()
-    stride = max(1, round(native / load_cameras_config().cameras[0].processing_fps))
+    rate = fps or load_cameras_config().cameras[0].processing_fps
+    stride = max(1, round(native / rate))
     posture = load_posture_config()
     stable = clip in STABLE
     reader = FrameReader(Path(f"data/raw/public_mixkit/{clip}.mp4"))
@@ -167,13 +171,15 @@ def derive_truth(root: Path) -> tuple[list[TableStateLabel], dict[str, int]]:
     return truth, unplaced
 
 
-def score(labels: list[TableStateLabel], config: AssociationConfig, root: Path) -> list[Scored]:
+def score(
+    labels: list[TableStateLabel], config: AssociationConfig, root: Path, fps: float | None = None
+) -> list[Scored]:
     # dwell counts from arriving at the place (settling included): nobody present at the
     # start can be seated before max(settling, dwell)
     warm_up = max(load_tracking_config().stationary_window_seconds, config.seated_dwell_seconds)
     scored = []
     for clip in sorted({lab.clip for lab in labels} & set(LAYOUTS)):
-        frames = replay(clip, config, root)
+        frames = replay(clip, config, root, fps)
         for lab in labels:
             if lab.clip != clip or lab.state is TableState.UNKNOWN:
                 continue
@@ -209,7 +215,9 @@ def main() -> int:
     parser.add_argument(
         "--out", type=Path, default=reports_dir() / "benchmarks" / "association_eval"
     )
+    parser.add_argument("--fps", type=float, help="Processing rate (default: cameras.json)")
     args = parser.parse_args()
+    rate = f"{args.fps:g}" if args.fps else "the production rate"
     unplaced: dict[str, int] = {}
     if args.labels.is_file():
         labels, truth_source = load_table_state_labels(args.labels), args.labels.name
@@ -234,7 +242,7 @@ def main() -> int:
     results: dict[str, dict[str, dict[str, float | int | None]]] = {}
     per_table: dict[str, object] = {}
     for name, cfg in variants:
-        scored = score(labels, cfg, args.root)
+        scored = score(labels, cfg, args.root, args.fps)
         groups = {"all": scored, "after warm-up": [s for s in scored if s.warm]}
         for clip in sorted({s.label.clip for s in scored}):
             groups[f"{clip} after warm-up"] = [s for s in scored if s.warm and s.label.clip == clip]
@@ -270,7 +278,7 @@ def main() -> int:
             else ""
         )
         + ". State `unknown` skipped. Per-table "
-        "seated count at the nearest frame processed at the production rate. Warm-up: "
+        f"seated count at the nearest frame processed at {rate} FPS. Warm-up: "
         "the seated dwell (or settling, if longer) from the start of each clip.",
         "",
         "| Configuration | Group | Labels | MAE | Exact | Occupied agreement | Bias |",

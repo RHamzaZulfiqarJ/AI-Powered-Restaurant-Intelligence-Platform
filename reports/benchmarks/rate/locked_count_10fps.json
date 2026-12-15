@@ -1,0 +1,169 @@
+{
+  "generated_at": "2026-12-11T19:43:39+00:00",
+  "timers": {
+    "t_enter": 20.0,
+    "t_absent": 30.0,
+    "t_away_grace": 300.0,
+    "t_clean_confirm": 30.0,
+    "t_unknown": 10.0,
+    "t_verify": 60.0,
+    "evidence_window": 5.0,
+    "presence_ratio": 0.3,
+    "clean_without_tabletop": true
+  },
+  "locked_count": {
+    "t_count_change": 30.0,
+    "t_count_drop": 120.0,
+    "t_stuck": 300.0,
+    "t_hold_max": 600.0,
+    "evidence_window": 5.0,
+    "count_ratio": 0.15
+  },
+  "noise": {
+    "light": [
+      0.1,
+      0.01,
+      0.02
+    ],
+    "moderate": [
+      0.3,
+      0.03,
+      0.05
+    ],
+    "heavy": [
+      0.5,
+      0.05,
+      0.1
+    ]
+  },
+  "seeds": 20,
+  "scenarios": [
+    {
+      "scenario": "couple, third guest joins, one leaves early",
+      "noise": "light",
+      "accuracy": 0.815,
+      "settled_accuracy": 1.0,
+      "worst_settled_accuracy": 1.0,
+      "longest_wrong_s_max": 0.1,
+      "changes_per_hour": 5.6
+    },
+    {
+      "scenario": "couple, third guest joins, one leaves early",
+      "noise": "moderate",
+      "accuracy": 0.815,
+      "settled_accuracy": 1.0,
+      "worst_settled_accuracy": 1.0,
+      "longest_wrong_s_max": 0.1,
+      "changes_per_hour": 5.6
+    },
+    {
+      "scenario": "couple, third guest joins, one leaves early",
+      "noise": "heavy",
+      "accuracy": 0.523,
+      "settled_accuracy": 0.582,
+      "worst_settled_accuracy": 0.582,
+      "longest_wrong_s_max": 864.0,
+      "changes_per_hour": 2.8
+    },
+    {
+      "scenario": "family of four, waiters hide two guests 30 s every 2 min",
+      "noise": "light",
+      "accuracy": 0.859,
+      "settled_accuracy": 1.0,
+      "worst_settled_accuracy": 1.0,
+      "longest_wrong_s_max": 0.1,
+      "changes_per_hour": 3.2
+    },
+    {
+      "scenario": "family of four, waiters hide two guests 30 s every 2 min",
+      "noise": "moderate",
+      "accuracy": 0.858,
+      "settled_accuracy": 0.999,
+      "worst_settled_accuracy": 0.977,
+      "longest_wrong_s_max": 43.9,
+      "changes_per_hour": 3.3
+    },
+    {
+      "scenario": "family of four, waiters hide two guests 30 s every 2 min",
+      "noise": "heavy",
+      "accuracy": 0.109,
+      "settled_accuracy": 0.126,
+      "worst_settled_accuracy": 0.08,
+      "longest_wrong_s_max": 1774.0,
+      "changes_per_hour": 3.2
+    },
+    {
+      "scenario": "one long occlusion (90 s, two of three guests)",
+      "noise": "light",
+      "accuracy": 0.817,
+      "settled_accuracy": 1.0,
+      "worst_settled_accuracy": 1.0,
+      "longest_wrong_s_max": 0.1,
+      "changes_per_hour": 4.1
+    },
+    {
+      "scenario": "one long occlusion (90 s, two of three guests)",
+      "noise": "moderate",
+      "accuracy": 0.817,
+      "settled_accuracy": 1.0,
+      "worst_settled_accuracy": 1.0,
+      "longest_wrong_s_max": 0.1,
+      "changes_per_hour": 4.1
+    },
+    {
+      "scenario": "one long occlusion (90 s, two of three guests)",
+      "noise": "heavy",
+      "accuracy": 0.308,
+      "settled_accuracy": 0.376,
+      "worst_settled_accuracy": 0.109,
+      "longest_wrong_s_max": 1264.0,
+      "changes_per_hour": 4.1
+    },
+    {
+      "scenario": "visitor stops by for 20 s",
+      "noise": "light",
+      "accuracy": 0.81,
+      "settled_accuracy": 1.0,
+      "worst_settled_accuracy": 1.0,
+      "longest_wrong_s_max": 0.1,
+      "changes_per_hour": 4.3
+    },
+    {
+      "scenario": "visitor stops by for 20 s",
+      "noise": "moderate",
+      "accuracy": 0.81,
+      "settled_accuracy": 1.0,
+      "worst_settled_accuracy": 1.0,
+      "longest_wrong_s_max": 0.1,
+      "changes_per_hour": 4.3
+    },
+    {
+      "scenario": "visitor stops by for 20 s",
+      "noise": "heavy",
+      "accuracy": 0.81,
+      "settled_accuracy": 1.0,
+      "worst_settled_accuracy": 1.0,
+      "longest_wrong_s_max": 0.1,
+      "changes_per_hour": 4.3
+    }
+  ],
+  "stock_clips": {
+    "timer_scale": 0.1,
+    "results": [
+      {
+        "clip": "mixkit_12933-720",
+        "table_observations": 7,
+        "exact": 0.857,
+        "mae": 0.286,
+        "bias": -0.286
+      },
+      {
+        "clip": "mixkit_4385-1080",
+        "table_observations": 55,
+        "exact": 0.582,
+        "mae": 0.891,
+        "bias": -0.309
+      }
+    ]
+  }
+}

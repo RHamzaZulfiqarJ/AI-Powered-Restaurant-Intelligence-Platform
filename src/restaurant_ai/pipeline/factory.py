@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from restaurant_ai.annotation.config import load_privacy_config
 from restaurant_ai.camera.config import load_cameras_config
@@ -39,9 +40,11 @@ def build_service(
     timer_scale: float = 1.0,
     processing_fps: float | None = None,
     auto_layout_only: bool = False,
+    auto_overrides: dict[str, Any] | None = None,
 ) -> CameraService:
     """``processing_fps`` overrides the camera's rate (stress tests only);
-    ``auto_layout_only`` ignores a hand-drawn layout and discovers the tables."""
+    ``auto_layout_only`` ignores a hand-drawn layout and discovers the tables;
+    ``auto_overrides`` replace automatic-layout settings (profiling only)."""
     config = config or load_service_config()
     camera = load_cameras_config().get(camera_id)
     if processing_fps is not None:
@@ -50,6 +53,8 @@ def build_service(
     auto = load_auto_layout_config()
     if auto_layout_only:
         auto = auto.model_copy(update={"enabled": True})
+    if auto_overrides:
+        auto = type(auto).model_validate(auto.model_dump() | auto_overrides)
     auto_layout = auto if layout is None and auto.enabled else None
     if layout is None and auto_layout is None:
         logger.warning("%s: no layout: people counts only, no tables or history", camera_id)

@@ -35,6 +35,14 @@ DEFAULT_REPLAY_FPS = 25.0
 _FPS_WINDOW = 50  # frames used to measure the capture rate
 
 
+def _percentile(values: deque[float], q: float) -> float | None:
+    """The ``q``-th percentile of ``values`` (nearest rank), rounded; None when empty."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    return round(ordered[min(len(ordered) - 1, int(q / 100 * len(ordered)))], 1)
+
+
 def utc_now() -> datetime:
     return datetime.now(UTC)
 
@@ -72,6 +80,7 @@ class CameraReader:
         self._last_frame_at: datetime | None = None
         self._last_error: str | None = None
         self._measured_fps = 0.0
+        self._read_ms: deque[float] = deque(maxlen=600)
         self._capture_times: deque[float] = deque(maxlen=_FPS_WINDOW)
 
         # Capture-thread-only state
@@ -167,6 +176,8 @@ class CameraReader:
                 last_frame_at=self._last_frame_at,
                 measured_fps=round(self._measured_fps, 2),
                 last_error=self._last_error,
+                read_ms_p50=_percentile(self._read_ms, 50),
+                read_ms_p95=_percentile(self._read_ms, 95),
             )
 
     # ------------------------------------------------------- capture thread
@@ -238,7 +249,11 @@ class CameraReader:
                     self._consecutive_failures = 0
                     self._set_status(CameraStatus.CONNECTED)
 
+            started = time.perf_counter()
             image = self._source.read()
+            read_ms = (time.perf_counter() - started) * 1000
+            with self._cond:
+                self._read_ms.append(read_ms)
             if image is None:
                 if self._source.at_end():
                     if self._file is not None and self._file.loop:

@@ -97,13 +97,17 @@ NOISE = {  # (missed share, false blip share, dropped frame share)
 
 
 def run_scenario(
-    segments: list[Segment], timers: StateTimers, noise: tuple[float, float, float], seed: int
+    segments: list[Segment],
+    timers: StateTimers,
+    noise: tuple[float, float, float],
+    seed: int,
+    fps: float = FPS,
 ) -> list[Transition]:
     rng = random.Random(seed)  # noqa: S311 - simulation noise, not security
     missed, blip, dropped = noise
     m = TableStateMachine("T", timers, capacity=4, start=T0)
     out: list[Transition] = []
-    t = 0.0
+    t, next_tabletop = 0.0, 0.0
     for seg in segments:
         end = t + seg.seconds
         while t < end - 1e-9:
@@ -115,9 +119,10 @@ def run_scenario(
                 if rng.random() < blip:
                     seated += 1
                 out += m.observe(TableObservation(ts, seated))
-                if int(t * FPS) % 15 == 0:  # tabletop every 5 s
+                if t >= next_tabletop - 1e-9:  # tabletop every 5 s, at any rate
                     out += m.observe_tabletop(TabletopObservation(ts, seg.items))
-            t += 1 / FPS
+                    next_tabletop += 5.0
+            t += 1 / fps
     return out
 
 
@@ -163,13 +168,15 @@ def machines(timers: StateTimers, capacity: dict[str, int]) -> dict[str, TableSt
     }
 
 
-def clip_transitions(timers: StateTimers, root: Path) -> dict[str, dict[str, list[Transition]]]:
+def clip_transitions(
+    timers: StateTimers, root: Path, fps: float | None = None
+) -> dict[str, dict[str, list[Transition]]]:
     """Per clip: transitions from the pipeline's counts and from the derived truth."""
     truth_labels, _ = ea.derive_truth(root)
     config = load_association_config()
     out: dict[str, dict[str, list[Transition]]] = {}
     for clip in sorted({lab.clip for lab in truth_labels}):
-        frames = ea.replay(clip, config, root)
+        frames = ea.replay(clip, config, root, fps)
         layout = load_layout(layout_path(ea.LAYOUTS[clip]))
         capacity = {t.id: t.effective_capacity for t in layout.tables}
 
@@ -204,19 +211,21 @@ def main() -> int:
     parser.add_argument("--seeds", type=int, default=20)
     parser.add_argument("--scale", type=float, default=0.1, help="Timer scale for stock clips")
     parser.add_argument("--match-s", type=float, default=60.0, help="Scenario matching window")
+    parser.add_argument("--fps", type=float, default=FPS, help="Scenario processing rate (4.1)")
     args = parser.parse_args()
     timers = load_table_states_config().default
 
     scenario_rows: list[dict[str, object]] = []
     for name, segments in SCENARIOS.items():
-        clean = run_scenario(segments, timers, NOISE["clean"], seed=0)
+        clean = run_scenario(segments, timers, NOISE["clean"], seed=0, fps=args.fps)
         hours = sum(s.seconds for s in segments) / 3600
         for level, noise in NOISE.items():
             if level == "clean":
                 continue
             totals: dict[str, list[float]] = defaultdict(list)
             for seed in range(args.seeds):
-                c = compare(clean, run_scenario(segments, timers, noise, seed), args.match_s)
+                run = run_scenario(segments, timers, noise, seed, args.fps)
+                c = compare(clean, run, args.match_s)
                 for k, v in c.items():
                     if v is not None:
                         totals[k].append(float(v))
@@ -238,7 +247,7 @@ def main() -> int:
     # The derived truth is sampled once per second: an unobserved threshold at or below
     # that spacing would read every sample gap as an outage (Module 2.10 reconciling).
     scaled = scaled.model_copy(update={"t_unknown": max(scaled.t_unknown, 3.0)})
-    clips = clip_transitions(scaled, args.root)
+    clips = clip_transitions(scaled, args.root, args.fps)
     clip_rows = []
     for clip, runs in clips.items():
         # the derived truth has no seated dwell (Module 2.6): the pipeline is expected to
@@ -269,7 +278,8 @@ def main() -> int:
     lines = [
         "# Table state machine evaluation (Module 2.7)",
         "",
-        f"## Scenario replays ({args.seeds} noise seeds each, 3 FPS, plan default timers)",
+        f"## Scenario replays ({args.seeds} noise seeds each, {args.fps:g} FPS, "
+        "plan default timers)",
         "",
         "Noise = (seated people missed, false one-frame seated blip, dropped frame) per frame: "
         + ", ".join(f"{k} {v}" for k, v in NOISE.items() if k != "clean")

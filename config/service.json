@@ -8,6 +8,9 @@
   "max_viewers": 8,
   "jpeg_quality": 80,
   "stream_max_width": 1280,
+  "draw_at_stream_size": true,
+  "full_cpu_speed": true,
+  "thread_switch_ms": 0.5,
   "health_interval_s": 10.0,
   "metrics_interval_s": 300.0,
   "check_interval_s": 300.0,
@@ -23,5 +26,5 @@
   "memory_min_span_s": 7200.0,
   "memory_max_slope_mb_per_h": 20.0,
   "memory_limit_mb": null,
-  "notes": "Pipeline runtime service (Module 3.2). The database path is git-ignored (data/db). Retention follows plan D-07 (events 12 months). Memory-growth watch (2026-12-08): private bytes sampled every minute after a 30 min warm-up; warning when the 6 h slope exceeds 20 MB/h (needs 2 h of samples); optional absolute limit. Live frames (Module 3.4) are rendered only while a viewer watches or for live_demand_s after a snapshot request, unless render_without_viewers."
+  "notes": "Pipeline runtime service (Module 3.2). The database path is git-ignored (data/db). Retention follows plan D-07 (events 12 months). Memory-growth watch (2026-12-08): private bytes sampled every minute after a 30 min warm-up; warning when the 6 h slope exceeds 20 MB/h (needs 2 h of samples); optional absolute limit. Live frames (Module 3.4) are rendered only while a viewer watches or for live_demand_s after a snapshot request, unless render_without_viewers. Processing rate (Module 4.1, 2026-12-12): Python switches threads every thread_switch_ms (0.5; its 5 ms default made each OpenCV call of the live picture wait behind the processor), full_cpu_speed opts the worker out of Windows power throttling (efficiency cores at low clock made every CPU step ~3x slower), and draw_at_stream_size shrinks the live picture to stream_max_width before blurring faces and drawing (YuNet 101 -> 52 ms). See reports/module_reports/4.1_processing_rate.md."
 }

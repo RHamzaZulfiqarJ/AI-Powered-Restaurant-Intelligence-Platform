@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-12-11T18:31:31+00:00",
+  "frames_per_clip": 30,
+  "checker": "YuNet 2023mar at full resolution, thresholds 0.6 and 0.3",
+  "sample_sheets": "C:\\Pinnacloid\\RestaurantAI-fps\\data\\processed\\privacy_check",
+  "results": [
+    {
+      "clip": "mixkit_4385-1080",
+      "config": "original (no blur)",
+      "people": 173,
+      "faces@0.6": 107,
+      "faces@0.3": 189,
+      "ms": 0.0
+    },
+    {
+      "clip": "mixkit_4385-1080",
+      "config": "pose",
+      "people": 173,
+      "faces@0.6": 2,
+      "faces@0.3": 24,
+      "ms": 10.5
+    },
+    {
+      "clip": "mixkit_4385-1080",
+      "config": "pose+cand>=0.05",
+      "people": 173,
+      "faces@0.6": 2,
+      "faces@0.3": 23,
+      "ms": 6.2
+    },
+    {
+      "clip": "mixkit_4385-1080",
+      "config": "pose+face",
+      "people": 173,
+      "faces@0.6": 2,
+      "faces@0.3": 20,
+      "ms": 268.2
+    },
+    {
+      "clip": "mixkit_4385-1080",
+      "config": "pose+cand>=0.05+face (configured)",
+      "people": 173,
+      "faces@0.6": 2,
+      "faces@0.3": 16,
+      "ms": 266.4
+    },
+    {
+      "clip": "mixkit_4385-1080",
+      "config": "original @ 1280 wide",
+      "people": 173,
+      "faces@0.6": 109,
+      "faces@0.3": 198,
+      "ms": 0.0
+    },
+    {
+      "clip": "mixkit_4385-1080",
+      "config": "configured, blurred then shrunk @ 1280 wide",
+      "people": 173,
+      "faces@0.6": 5,
+      "faces@0.3": 25,
+      "ms": 285.3
+    },
+    {
+      "clip": "mixkit_4385-1080",
+      "config": "configured, shrunk then blurred @ 1280 wide",
+      "people": 173,
+      "faces@0.6": 2,
+      "faces@0.3": 23,
+      "ms": 136.9
+    }
+  ]
+}

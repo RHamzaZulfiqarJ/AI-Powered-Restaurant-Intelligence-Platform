@@ -172,6 +172,8 @@ class FrameOutput:
     detect_ms: float
     logic_ms: float  # tracking to events
     tabletop_ms: float | None
+    # milliseconds per stage of this frame (4.1, profiling): only the stages that ran
+    stages: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass
@@ -257,6 +259,7 @@ class CameraEngine:
         self.override: CameraLayout | None = None  # set by the server (Module 3.10)
         self.layout_changes = 0
         self._last_objects: datetime | None = None
+        self._last_rebuild: datetime | None = None  # last layout rebuild (discovery)
         self._last_frame_at: datetime | None = None
         self._last_persist: datetime | None = None
         self.view = ViewMonitor()
@@ -284,17 +287,27 @@ class CameraEngine:
     def process(self, frame: Frame) -> FrameOutput:
         """Analyse one frame (frames in time order)."""
         self.started_at = self.started_at or frame.timestamp
-        t0 = time.perf_counter()
+        stages: dict[str, float] = {}
+        mark = time.perf_counter
+
+        def lap(name: str, since: float) -> float:
+            now = mark()
+            stages[name] = stages.get(name, 0.0) + (now - since) * 1000
+            return now
+
+        t0 = mark()
         result = self.detector.predict(frame.image)
-        t1 = time.perf_counter()
+        t1 = lap("detect", t0)
         deduped = remove_duplicates(result.people, self.cfg.dedup)
         people = deduped.kept
         if self.pipeline is None:
             self.pipeline = self._make_pipeline(frame)
         if self.auto_config is not None and self.discovery is None:
             self._start_discovery(frame)
+        t = lap("dedup", t1)
         frame_result = self.pipeline.update(frame.timestamp, people, image=frame.image)
         association = frame_result.association
+        t = lap("track", t)
         if self._last_view is None or (frame.timestamp - self._last_view).total_seconds() >= (
             VIEW_CHECK_S
         ):
@@ -302,6 +315,7 @@ class CameraEngine:
             if self.view.observe(frame.image, people):
                 self._view_changed(frame.timestamp)
                 association = frame_result.association if self.layout is not None else None
+            t = lap("view", t)
         transitions: list[Transition] = []
         changes: list[CountChange] = []
         completed: list[Session] = []
@@ -320,27 +334,34 @@ class CameraEngine:
             t_obj = time.perf_counter()
             objects = self.object_detector.predict(frame.image).detections
             tabletop_ms = (time.perf_counter() - t_obj) * 1000
+            lap("objects", t_obj)
         evidence = objects if discovery_due else None
         if discovery_due and self.table_detector is not None:
             t_tab = time.perf_counter()
             tables = self.table_detector.predict(frame.image).detections
             evidence = (evidence or ()) + tables  # any kind of table, for discovery only
             tabletop_ms = (tabletop_ms or 0.0) + (time.perf_counter() - t_tab) * 1000
+            lap("table_model", t_tab)
+        t = mark()
         if self.discovery is not None and self._discover(frame, frame_result.seated, evidence):
             assert self.pipeline.seats is not None  # the new layout's seats
             association = self.pipeline.seats.assign(list(frame_result.seated))
+        t = lap("discovery", t)
         if self.layout is not None:
             if self.monitor is None:
                 self._start_tables(self.layout, ts)
             assert self.monitor is not None
             transitions = self.monitor.update(ts, association)
             changes = list(self.monitor.count_changes)
+            t = lap("tables", t)
             if objects is not None and tabletop_due:
                 t_tab = time.perf_counter()
                 transitions += self._check_tabletops(self.layout, frame, people, objects)
                 tabletop_ms = (tabletop_ms or 0.0) + (time.perf_counter() - t_tab) * 1000
+                t = lap("tabletop", t_tab)
             completed = self._record(transitions, changes, ts)
             self.last_at = ts
+            t = lap("record", t)
         self._last_frame_at = ts
         raw = count_people(
             [p.box.as_tuple() for p in people],
@@ -355,6 +376,8 @@ class CameraEngine:
             near_full_percent=self.cfg.venue.capacity.near_full_percent,
         )
         logic_ms = (time.perf_counter() - t1) * 1000 - (tabletop_ms or 0.0)
+        views = self.table_views(frame.timestamp, association)
+        lap("count", t)
         return FrameOutput(
             frame=frame,
             detection=result,
@@ -368,11 +391,12 @@ class CameraEngine:
             raw_count=raw,
             smoothed_count=estimate.smoothed,
             readout=readout,
-            tables=self.table_views(frame.timestamp, association),
+            tables=views,
             tabletop_checked=tabletop_ms is not None,
             detect_ms=(t1 - t0) * 1000,
             logic_ms=logic_ms,
             tabletop_ms=tabletop_ms,
+            stages=stages,
         )
 
     def tick(self, now: datetime) -> list[Transition]:
@@ -661,6 +685,11 @@ class CameraEngine:
         if objects is not None:
             self.discovery.observe_objects(ts, objects)
             self._last_objects = ts
+        elif self._last_rebuild is not None and (ts - self._last_rebuild).total_seconds() < (
+            self.discovery.config.update_interval_s
+        ):
+            return False  # new furniture always rebuilds; seated time can wait
+        self._last_rebuild = ts
         in_use = (
             {t for t, m in self.monitor.machines.items() if m.state is not TableState.EMPTY}
             if self.monitor is not None

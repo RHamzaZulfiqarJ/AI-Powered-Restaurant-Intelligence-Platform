@@ -1,0 +1,279 @@
+{
+  "generated_at": "2026-12-11T19:37:49+00:00",
+  "timers": {
+    "t_enter": 20.0,
+    "t_absent": 30.0,
+    "t_away_grace": 300.0,
+    "t_clean_confirm": 30.0,
+    "t_unknown": 10.0,
+    "t_verify": 60.0,
+    "evidence_window": 5.0,
+    "presence_ratio": 0.3,
+    "clean_without_tabletop": true
+  },
+  "noise": {
+    "clean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "light": [
+      0.1,
+      0.01,
+      0.02
+    ],
+    "moderate": [
+      0.3,
+      0.03,
+      0.05
+    ],
+    "heavy": [
+      0.5,
+      0.05,
+      0.1
+    ]
+  },
+  "seeds": 20,
+  "scenarios": [
+    {
+      "scenario": "meal with restroom and smoke breaks",
+      "noise": "light",
+      "expected": [
+        "empty->occupied",
+        "occupied->away",
+        "away->occupied",
+        "occupied->away",
+        "away->needs_cleaning",
+        "needs_cleaning->empty"
+      ],
+      "missed_mean": 0.0,
+      "false_mean": 0.0,
+      "false_per_hour": 0.0,
+      "mean_delay_s": 0.2
+    },
+    {
+      "scenario": "meal with restroom and smoke breaks",
+      "noise": "moderate",
+      "expected": [
+        "empty->occupied",
+        "occupied->away",
+        "away->occupied",
+        "occupied->away",
+        "away->needs_cleaning",
+        "needs_cleaning->empty"
+      ],
+      "missed_mean": 0.1,
+      "false_mean": 0.15,
+      "false_per_hour": 0.15,
+      "mean_delay_s": 0.2
+    },
+    {
+      "scenario": "meal with restroom and smoke breaks",
+      "noise": "heavy",
+      "expected": [
+        "empty->occupied",
+        "occupied->away",
+        "away->occupied",
+        "occupied->away",
+        "away->needs_cleaning",
+        "needs_cleaning->empty"
+      ],
+      "missed_mean": 0.55,
+      "false_mean": 1.45,
+      "false_per_hour": 1.43,
+      "mean_delay_s": 0.7
+    },
+    {
+      "scenario": "quick coffee",
+      "noise": "light",
+      "expected": [
+        "empty->occupied",
+        "occupied->away",
+        "away->empty"
+      ],
+      "missed_mean": 0.0,
+      "false_mean": 0.0,
+      "false_per_hour": 0.0,
+      "mean_delay_s": 0.1
+    },
+    {
+      "scenario": "quick coffee",
+      "noise": "moderate",
+      "expected": [
+        "empty->occupied",
+        "occupied->away",
+        "away->empty"
+      ],
+      "missed_mean": 0.0,
+      "false_mean": 0.0,
+      "false_per_hour": 0.0,
+      "mean_delay_s": 0.4
+    },
+    {
+      "scenario": "quick coffee",
+      "noise": "heavy",
+      "expected": [
+        "empty->occupied",
+        "occupied->away",
+        "away->empty"
+      ],
+      "missed_mean": 0.15,
+      "false_mean": 0.45,
+      "false_per_hour": 1.56,
+      "mean_delay_s": 1.0
+    },
+    {
+      "scenario": "waiter visits an empty table",
+      "noise": "light",
+      "expected": [],
+      "missed_mean": 0.0,
+      "false_mean": 0.0,
+      "false_per_hour": 0.0,
+      "mean_delay_s": null
+    },
+    {
+      "scenario": "waiter visits an empty table",
+      "noise": "moderate",
+      "expected": [],
+      "missed_mean": 0.0,
+      "false_mean": 0.0,
+      "false_per_hour": 0.0,
+      "mean_delay_s": null
+    },
+    {
+      "scenario": "waiter visits an empty table",
+      "noise": "heavy",
+      "expected": [],
+      "missed_mean": 0.0,
+      "false_mean": 0.0,
+      "false_per_hour": 0.0,
+      "mean_delay_s": null
+    },
+    {
+      "scenario": "camera outage during a meal",
+      "noise": "light",
+      "expected": [
+        "empty->occupied",
+        "occupied->unknown",
+        "unknown->occupied",
+        "occupied->away",
+        "away->empty"
+      ],
+      "missed_mean": 0.0,
+      "false_mean": 0.0,
+      "false_per_hour": 0.0,
+      "mean_delay_s": 0.3
+    },
+    {
+      "scenario": "camera outage during a meal",
+      "noise": "moderate",
+      "expected": [
+        "empty->occupied",
+        "occupied->unknown",
+        "unknown->occupied",
+        "occupied->away",
+        "away->empty"
+      ],
+      "missed_mean": 0.0,
+      "false_mean": 0.0,
+      "false_per_hour": 0.0,
+      "mean_delay_s": 0.2
+    },
+    {
+      "scenario": "camera outage during a meal",
+      "noise": "heavy",
+      "expected": [
+        "empty->occupied",
+        "occupied->unknown",
+        "unknown->occupied",
+        "occupied->away",
+        "away->empty"
+      ],
+      "missed_mean": 0.2,
+      "false_mean": 0.5,
+      "false_per_hour": 1.01,
+      "mean_delay_s": 0.4
+    },
+    {
+      "scenario": "crowd at a 4-seat table",
+      "noise": "light",
+      "expected": [
+        "empty->occupied",
+        "occupied->needs_verification",
+        "needs_verification->occupied"
+      ],
+      "missed_mean": 0.0,
+      "false_mean": 0.0,
+      "false_per_hour": 0.0,
+      "mean_delay_s": -0.1
+    },
+    {
+      "scenario": "crowd at a 4-seat table",
+      "noise": "moderate",
+      "expected": [
+        "empty->occupied",
+        "occupied->needs_verification",
+        "needs_verification->occupied"
+      ],
+      "missed_mean": 2.0,
+      "false_mean": 0.0,
+      "false_per_hour": 0.0,
+      "mean_delay_s": -0.4
+    },
+    {
+      "scenario": "crowd at a 4-seat table",
+      "noise": "heavy",
+      "expected": [
+        "empty->occupied",
+        "occupied->needs_verification",
+        "needs_verification->occupied"
+      ],
+      "missed_mean": 2.0,
+      "false_mean": 0.0,
+      "false_per_hour": 0.0,
+      "mean_delay_s": -1.2
+    }
+  ],
+  "stock_clips": {
+    "timer_scale": 0.1,
+    "results": [
+      {
+        "clip": "mixkit_12933-720",
+        "expected": 1,
+        "predicted": 1,
+        "matched": 1,
+        "missed": 0,
+        "false": 0,
+        "mean_delay_s": 3.0,
+        "truth": [
+          "T1@2.0s empty->occupied"
+        ],
+        "pipeline": [
+          "T1@5.0s empty->occupied"
+        ]
+      },
+      {
+        "clip": "mixkit_4385-1080",
+        "expected": 4,
+        "predicted": 5,
+        "matched": 4,
+        "missed": 0,
+        "false": 1,
+        "mean_delay_s": 2.17,
+        "truth": [
+          "T2@2.0s empty->occupied",
+          "T3@2.0s empty->occupied",
+          "T2@11.0s occupied->away",
+          "T4@11.0s empty->occupied"
+        ],
+        "pipeline": [
+          "T2@5.0s empty->occupied",
+          "T3@5.3s empty->occupied",
+          "T2@10.0s occupied->away",
+          "BAR@13.7s empty->occupied",
+          "T4@14.3s empty->occupied"
+        ]
+      }
+    ]
+  }
+}

@@ -15,6 +15,11 @@ Note: ``pose`` configurations are checked by an independent model family; ``+fac
 configurations use YuNet for blurring too, so their check is not independent —
 sample sheets are saved for visual inspection.
 
+``--display-width W`` (Module 4.1) adds three rows checked on the published picture
+(W wide, scaled back to full size so the checker sees faces as large as in the
+baseline): the original at that size, the configured filter applied at full size and
+then shrunk (before 4.1), and the filter applied after shrinking (4.1).
+
 Usage:
     python scripts/evaluate/check_face_blur.py --clips data/raw/public_mixkit/*.mp4 --frames 30
 """
@@ -25,6 +30,7 @@ import argparse
 import json
 import logging
 import time
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -36,8 +42,10 @@ from restaurant_ai.annotation.config import load_privacy_config
 from restaurant_ai.core.bootstrap import init_process
 from restaurant_ai.core.paths import data_dir
 from restaurant_ai.detection.config import load_models_config
+from restaurant_ai.detection.types import DetectionResult
 from restaurant_ai.detection.yolo import YoloDetector
-from restaurant_ai.evaluation.frames import sample_frames
+from restaurant_ai.evaluation.frames import SampledFrame, sample_frames
+from restaurant_ai.pipeline.render import scale_detection
 
 logger = logging.getLogger("check_face_blur")
 CHECKER_THRESHOLDS = (0.6, 0.3)
@@ -55,11 +63,26 @@ def build_filters(candidate_conf: float) -> dict[str, tuple[PrivacyFilter, bool]
     }
 
 
+def shrink(image: np.ndarray, width: int) -> np.ndarray:
+    scale = width / image.shape[1]
+    return np.asarray(
+        cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA), np.uint8
+    )
+
+
+def as_published(image: np.ndarray, full: tuple[int, int]) -> np.ndarray:
+    """A display-size picture scaled back to the camera size for the checker."""
+    return np.asarray(cv2.resize(image, full, interpolation=cv2.INTER_LINEAR), np.uint8)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify face anonymisation")
     parser.add_argument("--clips", nargs="+", type=Path, required=True)
     parser.add_argument("--frames", type=int, default=30)
     parser.add_argument("--out", type=Path, default=Path("reports/benchmarks/face_blur_check"))
+    parser.add_argument(
+        "--display-width", type=int, default=None, help="Also check the published size (4.1)"
+    )
     args = parser.parse_args()
 
     init_process(log_file_name="check_face_blur.log")
@@ -105,8 +128,11 @@ def main() -> int:
             if sheet:
                 grid = np.vstack([np.hstack(sheet[j : j + 2]) for j in range(0, len(sheet) - 1, 2)])
                 cv2.imwrite(str(sample_dir / f"{clip.stem}_configured.jpg"), grid)
+        if args.display_width is not None:
+            rows += display_rows(args.display_width, clip.stem, sampled, results, people,
+                                 filters, checkers)  # fmt: skip
 
-    report = {
+    report: dict[str, object] = {
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "frames_per_clip": args.frames,
         "checker": "YuNet 2023mar at full resolution, thresholds 0.6 and 0.3",
@@ -129,6 +155,47 @@ def main() -> int:
     ]
     args.out.with_suffix(".md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return 0
+
+
+def display_rows(
+    width: int,
+    clip: str,
+    sampled: Sequence[SampledFrame],
+    results: Sequence[DetectionResult],
+    people: int,
+    filters: dict[str, tuple[PrivacyFilter, bool]],
+    checkers: dict[float, YuNetFaceDetector],
+) -> list[dict[str, object]]:
+    """The three published-size rows (see the module docstring)."""
+    privacy = next(p for name, (p, _) in filters.items() if name.endswith("(configured)"))
+    variants = ("original", "configured, blurred then shrunk", "configured, shrunk then blurred")
+    found = {v: dict.fromkeys(CHECKER_THRESHOLDS, 0) for v in variants}
+    elapsed: dict[str, list[float]] = {v: [] for v in variants}
+    for frame, result in zip(sampled, results, strict=True):
+        full = (frame.image.shape[1], frame.image.shape[0])
+        scale = width / full[0]
+        targets = result.people_to_anonymise
+        start = time.perf_counter()
+        before = shrink(annotate(frame.image, result.people, privacy=privacy, anonymise=targets),
+                        width)  # fmt: skip
+        elapsed[variants[1]].append((time.perf_counter() - start) * 1000)
+        start = time.perf_counter()
+        small = shrink(frame.image, width)
+        after = annotate(
+            small, [scale_detection(p, scale) for p in result.people], privacy=privacy,
+            anonymise=[scale_detection(p, scale) for p in targets],
+        )  # fmt: skip
+        elapsed[variants[2]].append((time.perf_counter() - start) * 1000)
+        for variant, image in zip(variants, (small, before, after), strict=True):
+            published = as_published(image, full)
+            for t, checker in checkers.items():
+                found[variant][t] += checker.count(published)
+    return [
+        {"clip": clip, "config": f"{v} @ {width} wide", "people": people,
+         **{f"faces@{t}": found[v][t] for t in CHECKER_THRESHOLDS},
+         "ms": round(float(np.mean(elapsed[v])), 1) if elapsed[v] else 0.0}
+        for v in variants
+    ]  # fmt: skip
 
 
 if __name__ == "__main__":

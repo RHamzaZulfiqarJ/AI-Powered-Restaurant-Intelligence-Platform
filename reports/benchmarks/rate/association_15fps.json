@@ -1,0 +1,691 @@
+{
+  "generated_at": "2026-12-11T19:24:10+00:00",
+  "truth": "derived from the posture and role labels (no table labels)",
+  "derived_truth_unplaced": {
+    "seated_customers": 93,
+    "not_at_a_table": 5
+  },
+  "config": {
+    "version": 1,
+    "seated_dwell_seconds": 3.0,
+    "seat_tolerance": 0.25,
+    "centroid_weight": 0.1,
+    "ambiguity_margin": 0.1,
+    "anchor": "hips_then_box",
+    "notes": "Module 2.6: evaluated on per-table seated counts derived from the posture and role labels (reports/benchmarks/association_eval.md): hips vs box anchor identical; tolerance 0.1 too tight, 0.25 = 0.5; dwell 3 s kept (shorter dwell only helps on the time-lapse clip). Re-check on restaurant CCTV"
+  },
+  "results": {
+    "configured": {
+      "all": {
+        "labels": 86,
+        "mae": 0.488,
+        "exact": 0.756,
+        "occupied_agreement": 0.849,
+        "bias": -0.488
+      },
+      "after warm-up": {
+        "labels": 68,
+        "mae": 0.353,
+        "exact": 0.824,
+        "occupied_agreement": 0.941,
+        "bias": -0.353
+      },
+      "mixkit_12933-720 after warm-up": {
+        "labels": 8,
+        "mae": 0.0,
+        "exact": 1.0,
+        "occupied_agreement": 1.0,
+        "bias": 0.0
+      },
+      "mixkit_4385-1080 after warm-up": {
+        "labels": 60,
+        "mae": 0.4,
+        "exact": 0.8,
+        "occupied_agreement": 0.933,
+        "bias": -0.4
+      }
+    },
+    "anchor=box": {
+      "all": {
+        "labels": 86,
+        "mae": 0.488,
+        "exact": 0.756,
+        "occupied_agreement": 0.849,
+        "bias": -0.488
+      },
+      "after warm-up": {
+        "labels": 68,
+        "mae": 0.353,
+        "exact": 0.824,
+        "occupied_agreement": 0.941,
+        "bias": -0.353
+      },
+      "mixkit_12933-720 after warm-up": {
+        "labels": 8,
+        "mae": 0.0,
+        "exact": 1.0,
+        "occupied_agreement": 1.0,
+        "bias": 0.0
+      },
+      "mixkit_4385-1080 after warm-up": {
+        "labels": 60,
+        "mae": 0.4,
+        "exact": 0.8,
+        "occupied_agreement": 0.933,
+        "bias": -0.4
+      }
+    },
+    "dwell=0s": {
+      "all": {
+        "labels": 86,
+        "mae": 0.395,
+        "exact": 0.802,
+        "occupied_agreement": 0.884,
+        "bias": -0.395
+      },
+      "after warm-up": {
+        "labels": 74,
+        "mae": 0.297,
+        "exact": 0.851,
+        "occupied_agreement": 0.946,
+        "bias": -0.297
+      },
+      "mixkit_12933-720 after warm-up": {
+        "labels": 9,
+        "mae": 0.0,
+        "exact": 1.0,
+        "occupied_agreement": 1.0,
+        "bias": 0.0
+      },
+      "mixkit_4385-1080 after warm-up": {
+        "labels": 65,
+        "mae": 0.338,
+        "exact": 0.831,
+        "occupied_agreement": 0.938,
+        "bias": -0.338
+      }
+    },
+    "dwell=1s": {
+      "all": {
+        "labels": 86,
+        "mae": 0.395,
+        "exact": 0.802,
+        "occupied_agreement": 0.884,
+        "bias": -0.395
+      },
+      "after warm-up": {
+        "labels": 74,
+        "mae": 0.297,
+        "exact": 0.851,
+        "occupied_agreement": 0.946,
+        "bias": -0.297
+      },
+      "mixkit_12933-720 after warm-up": {
+        "labels": 9,
+        "mae": 0.0,
+        "exact": 1.0,
+        "occupied_agreement": 1.0,
+        "bias": 0.0
+      },
+      "mixkit_4385-1080 after warm-up": {
+        "labels": 65,
+        "mae": 0.338,
+        "exact": 0.831,
+        "occupied_agreement": 0.938,
+        "bias": -0.338
+      }
+    },
+    "dwell=2s": {
+      "all": {
+        "labels": 86,
+        "mae": 0.395,
+        "exact": 0.802,
+        "occupied_agreement": 0.884,
+        "bias": -0.395
+      },
+      "after warm-up": {
+        "labels": 74,
+        "mae": 0.297,
+        "exact": 0.851,
+        "occupied_agreement": 0.946,
+        "bias": -0.297
+      },
+      "mixkit_12933-720 after warm-up": {
+        "labels": 9,
+        "mae": 0.0,
+        "exact": 1.0,
+        "occupied_agreement": 1.0,
+        "bias": 0.0
+      },
+      "mixkit_4385-1080 after warm-up": {
+        "labels": 65,
+        "mae": 0.338,
+        "exact": 0.831,
+        "occupied_agreement": 0.938,
+        "bias": -0.338
+      }
+    },
+    "dwell=5s": {
+      "all": {
+        "labels": 86,
+        "mae": 0.663,
+        "exact": 0.686,
+        "occupied_agreement": 0.756,
+        "bias": -0.663
+      },
+      "after warm-up": {
+        "labels": 56,
+        "mae": 0.518,
+        "exact": 0.768,
+        "occupied_agreement": 0.875,
+        "bias": -0.518
+      },
+      "mixkit_12933-720 after warm-up": {
+        "labels": 6,
+        "mae": 0.0,
+        "exact": 1.0,
+        "occupied_agreement": 1.0,
+        "bias": 0.0
+      },
+      "mixkit_4385-1080 after warm-up": {
+        "labels": 50,
+        "mae": 0.58,
+        "exact": 0.74,
+        "occupied_agreement": 0.86,
+        "bias": -0.58
+      }
+    },
+    "tolerance=0.1": {
+      "all": {
+        "labels": 86,
+        "mae": 0.593,
+        "exact": 0.674,
+        "occupied_agreement": 0.826,
+        "bias": -0.593
+      },
+      "after warm-up": {
+        "labels": 68,
+        "mae": 0.485,
+        "exact": 0.721,
+        "occupied_agreement": 0.912,
+        "bias": -0.485
+      },
+      "mixkit_12933-720 after warm-up": {
+        "labels": 8,
+        "mae": 1.125,
+        "exact": 0.125,
+        "occupied_agreement": 0.75,
+        "bias": -1.125
+      },
+      "mixkit_4385-1080 after warm-up": {
+        "labels": 60,
+        "mae": 0.4,
+        "exact": 0.8,
+        "occupied_agreement": 0.933,
+        "bias": -0.4
+      }
+    },
+    "tolerance=0.5": {
+      "all": {
+        "labels": 86,
+        "mae": 0.488,
+        "exact": 0.756,
+        "occupied_agreement": 0.849,
+        "bias": -0.488
+      },
+      "after warm-up": {
+        "labels": 68,
+        "mae": 0.353,
+        "exact": 0.824,
+        "occupied_agreement": 0.941,
+        "bias": -0.353
+      },
+      "mixkit_12933-720 after warm-up": {
+        "labels": 8,
+        "mae": 0.0,
+        "exact": 1.0,
+        "occupied_agreement": 1.0,
+        "bias": 0.0
+      },
+      "mixkit_4385-1080 after warm-up": {
+        "labels": 60,
+        "mae": 0.4,
+        "exact": 0.8,
+        "occupied_agreement": 0.933,
+        "bias": -0.4
+      }
+    }
+  },
+  "configured_per_label": {
+    "mixkit_12933-720 t=0s T1": {
+      "true": 2,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_12933-720 t=1.001s T1": {
+      "true": 2,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_12933-720 t=2.002s T1": {
+      "true": 2,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_12933-720 t=3.003s T1": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_12933-720 t=4.004s T1": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_12933-720 t=5.005s T1": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_12933-720 t=6.006s T1": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_12933-720 t=7.007s T1": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_12933-720 t=8.008s T1": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_12933-720 t=9.009s T1": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_12933-720 t=10.01s T1": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=0s T1": {
+      "true": 0,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_4385-1080 t=0s T2": {
+      "true": 2,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_4385-1080 t=0s T3": {
+      "true": 2,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_4385-1080 t=0s T4": {
+      "true": 0,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_4385-1080 t=0s BAR": {
+      "true": 0,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_4385-1080 t=1s T1": {
+      "true": 0,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_4385-1080 t=1s T2": {
+      "true": 2,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_4385-1080 t=1s T3": {
+      "true": 2,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_4385-1080 t=1s T4": {
+      "true": 0,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_4385-1080 t=1s BAR": {
+      "true": 0,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_4385-1080 t=2s T1": {
+      "true": 0,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_4385-1080 t=2s T2": {
+      "true": 2,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_4385-1080 t=2s T3": {
+      "true": 2,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_4385-1080 t=2s T4": {
+      "true": 0,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_4385-1080 t=2s BAR": {
+      "true": 0,
+      "predicted": 0,
+      "warm": false
+    },
+    "mixkit_4385-1080 t=3s T1": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=3s T2": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=3s T3": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=3s T4": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=3s BAR": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=4s T1": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=4s T2": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=4s T3": {
+      "true": 2,
+      "predicted": 1,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=4s T4": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=4s BAR": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=5s T1": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=5s T2": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=5s T3": {
+      "true": 2,
+      "predicted": 1,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=5s T4": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=5s BAR": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=6s T1": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=6s T2": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=6s T3": {
+      "true": 2,
+      "predicted": 1,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=6s T4": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=6s BAR": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=7s T1": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=7s T2": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=7s T3": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=7s T4": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=7s BAR": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=8s T1": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=8s T2": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=8s T3": {
+      "true": 1,
+      "predicted": 1,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=8s T4": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=8s BAR": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=9s T1": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=9s T2": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=9s T3": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=9s T4": {
+      "true": 3,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=9s BAR": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=10s T1": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=10s T2": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=10s T3": {
+      "true": 1,
+      "predicted": 1,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=10s T4": {
+      "true": 4,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=10s BAR": {
+      "true": 1,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=11s T1": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=11s T2": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=11s T3": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=11s T4": {
+      "true": 4,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=11s BAR": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=12s T1": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=12s T2": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=12s T3": {
+      "true": 2,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=12s T4": {
+      "true": 4,
+      "predicted": 1,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=12s BAR": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=13s T1": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=13s T2": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=13s T3": {
+      "true": 3,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=13s T4": {
+      "true": 4,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=13s BAR": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=14s T1": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=14s T2": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=14s T3": {
+      "true": 3,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=14s T4": {
+      "true": 4,
+      "predicted": 2,
+      "warm": true
+    },
+    "mixkit_4385-1080 t=14s BAR": {
+      "true": 0,
+      "predicted": 0,
+      "warm": true
+    }
+  }
+}
