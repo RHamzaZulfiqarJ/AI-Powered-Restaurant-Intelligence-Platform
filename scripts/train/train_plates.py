@@ -32,6 +32,7 @@ def main() -> int:
     parser.add_argument("--batch", type=int, default=None)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--cls-data", default="yolo_cls", help="classifier set folder")
+    parser.add_argument("--det-data", default="yolo_detect", help="detector set folder")
     parser.add_argument("--dropout", type=float, default=0.0, help="classifier head dropout")
     parser.add_argument("--size", default="s", choices=["n", "s", "m", "l"], help="classifier size")
     parser.add_argument("--optimizer", default="auto")
@@ -42,7 +43,7 @@ def main() -> int:
     if args.task == "detect":
         model = YOLO(str(models_dir() / "detection" / "yolo26s.pt"))
         model.train(
-            data=str(root / "yolo_detect" / "plates_detect.yaml"),
+            data=str(root / args.det_data / "plates_detect.yaml"),
             imgsz=640,
             epochs=args.epochs or 60,
             patience=15,

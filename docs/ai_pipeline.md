@@ -51,7 +51,7 @@ The per-frame logic lives in one engine (`pipeline/engine.py`, `CameraEngine`). 
 | Locked count | 2.8 | `table_states.json` | 100 % settled accuracy under light synthetic noise | benchmarks/locked_count_eval.md |
 | Tabletop | 2.9 | `tabletop.json` | Needs Cleaning detected in 100 % of synthetic sessions | benchmarks/tabletop_eval.md |
 | Timers, sessions | 2.10 | `settings.json` (time zone) | 60 s outage counted as 60.3 s unobserved; sessions resumed | benchmarks/timers_eval.md |
-| Plates | 4.2 | `plates.json` | Classifier 96.5 % sharp / 93.0 % far; detector precision about 92 %, recall about 80 % by eye | module_reports/4.2_plates.md |
+| Plates | 4.2 | `plates.json` | Classifier 96.5 % sharp / 93.0 % far; detector r2 82.1 % precision / 71.5 % recall on cleaned test photos (about 80 % recall on dining plates by eye) | module_reports/4.2_plates.md |
 | Automatic layout | 3.5 | `auto_layout.json` | State agreement 98.5 % with the hand-drawn layout (clip 4385) | benchmarks/auto_layout_eval.md |
 | History, bridge | 3.1, 3.9 | `service.json`, `bridge.json` | Replaying all events adds 0 rows; event handover p50 about 2 µs | benchmarks/database_eval.md |
 
@@ -226,7 +226,7 @@ Overlays keep the base state underneath. Per-camera overrides are supported. All
 
 **What it does.** Every 2 s up to 4 tables are cropped (tabletop plus 20 %) and searched for plates with our own detector (YOLO26s, one class, trained on Open Images V7 and LVIS photos). Each plate is read by our own classifier (YOLO26s-cls): P(empty) ≥ 0.8 is empty; finished and clean both count as empty. Plates are followed from check to check; a plate changes state only when 3 readings in a row agree. While a guest's wrist is over a plate it keeps its state. A plate covered by people is "not visible", never empty. Each plate belongs to the nearest seat. Sizes are relative to the table (`config/plates.json`); weights in `models/plates/` (git-ignored). Plates are drawn on the live picture; they do not reach the server yet.
 
-**Measured** (module_reports/4.2_plates.md): classifier 96.5 % right on sharp crops and 93.0 % on far-camera copies (431 test crops checked by eye); detector about 92 % precision and 80 % recall on dining plates, by eye; 7 public clips checked by eye; 30-min soak at 10 FPS passed with plates on (check about 80 ms every 2 s).
+**Measured** (module_reports/4.2_plates.md): classifier 96.5 % right on sharp crops and 93.0 % on far-camera copies (431 test crops checked by eye); detector round 2 (cleaned labels) 82.1 % precision and 71.5 % recall on cleaned test photos at confidence 0.4 (round 1: 76.4 % / 73.1 %), about 80 % recall on dining plates by eye; 7 public clips checked by eye; 30-min soak at 10 FPS passed with plates on (check about 80 ms every 2 s).
 
 ## 15. Timers and session history (Module 2.10)
 

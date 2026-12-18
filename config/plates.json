@@ -1,7 +1,7 @@
 {
   "version": 1,
   "enabled": true,
-  "detector_weights": "plate_detector_r1.pt",
+  "detector_weights": "plate_detector_r2.pt",
   "classifier_weights": "plate_classifier_r3.pt",
   "device": "auto",
   "detect_imgsz": 640,
@@ -22,5 +22,5 @@
   "hand_conf": 0.3,
   "hand_confirm_checks": 6,
   "hidden_coverage": 0.3,
-  "notes": "Module 4.2: plates on each table, has food or empty. Detector r1 (precision about 92 %, recall about 80 % on dining plates by eye) and classifier r3 (clean test set: 96.5 % sharp, 93.0 % far at P(empty) >= 0.8); a plate changes state only when 3 checks in a row agree (reports/benchmarks/plate_detector_eval_r1.md, plate_label_check.md)"
+  "notes": "Module 4.2: plates on each table, has food or empty. Detector r2 (cleaned labels; test photos at 0.4: precision 82.1 %, recall 71.5 % against 76.4 % / 73.1 % for r1 on the same labels) and classifier r3 (clean test set: 96.5 % sharp, 93.0 % far at P(empty) >= 0.8); a plate changes state only when 3 checks in a row agree (reports/benchmarks/plate_detector_r2_check.md, plate_label_check.md)"
 }

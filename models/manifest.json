@@ -7,6 +7,7 @@
   "open_vocab/yoloe-26s-seg.pt": "48f24206bc8680d60cbbfa296b0140da849669b9515058b72f5a945142df0654",
   "plates/plate_classifier_r3.pt": "011a2e350ba6b371b20b771b6b2009ccac9f45802dc2e0c561e9e123fd01ff72",
   "plates/plate_detector_r1.pt": "1056049892a31c55a0ce63b803ce1d4511de9ae582f80660c4f7da79a8dda8fe",
+  "plates/plate_detector_r2.pt": "a6c629583cd15a04ec6a052089c6c3b30fba4d6b9fab1ec8fb6fc1a211193d00",
   "pose/yolo26m-pose.pt": "2fbf16367022256a226035695c5c389384c6706e8bb8ab8fcd0e7976f05443c4",
   "pose/yolo26n-pose.pt": "eb3bb8268828aeaf515cec23a4bfafd793944a86fe9af94ba7823609c14522a9",
   "pose/yolo26s-pose.pt": "a083adb42303728ae14c4bd6bd56d80da46f82fb2564dbd6f31dcc92ea321646"

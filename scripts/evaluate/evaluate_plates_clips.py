@@ -150,6 +150,8 @@ def main() -> int:
     parser.add_argument("--every", type=float, default=1.0, help="Seconds of clip per check")
     parser.add_argument("--clips-dir", type=Path, default=data_dir() / "raw" / "public_mixkit")
     parser.add_argument("--device", default=None, help="e.g. cpu (default: as configured)")
+    parser.add_argument("--detector", default=None, help="detector weights in models/plates")
+    parser.add_argument("--name", default="", help="suffix for the report and sheet folders")
     args = parser.parse_args()
     init_process(log_file_name="evaluate_plates_clips.log")
     models = load_models_config()
@@ -157,6 +159,9 @@ def main() -> int:
     if args.device:
         people_spec = people_spec.model_copy(update={"device": args.device})
         plates_cfg = plates_cfg.model_copy(update={"device": args.device})
+    if args.detector:
+        plates_cfg = plates_cfg.model_copy(update={"detector_weights": args.detector})
+    suffix = f"_{args.name}" if args.name else ""
     people_model = YoloDetector(people_spec)
     plates = PlateModels(plates_cfg)
     results = []
@@ -169,7 +174,7 @@ def main() -> int:
                 print(f"missing clip: {path}")
                 continue
             layout = load_layout(layout_path(CLIPS[name]))
-            out_dir = data_dir() / "processed" / "plates_eval" / path.stem
+            out_dir = data_dir() / "processed" / f"plates_eval{suffix}" / path.stem
             results.append(run_clip(path, layout, args.every, people_model, plates, out_dir))
             r = results[-1]
             print(f"{name}: {r['checks']} checks, {r['check_ms_p50']} ms p50 / "
@@ -178,7 +183,7 @@ def main() -> int:
         plates.close()
         people_model.close()
     started = datetime.now(UTC).isoformat(timespec="seconds")
-    out = reports_dir() / "benchmarks" / "plates_clips"
+    out = reports_dir() / "benchmarks" / f"plates_clips{suffix}"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.with_suffix(".json").write_text(
         json.dumps({"started": started, "plates": plates.name, "results": results}, indent=2)

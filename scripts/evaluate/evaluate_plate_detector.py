@@ -110,15 +110,22 @@ def main() -> int:
     parser.add_argument("--weights", type=Path, required=True)
     parser.add_argument("--datasets", type=Path, default=Path("C:/Pinnacloid/datasets"))
     parser.add_argument("--split", default="test")
+    parser.add_argument("--det-data", default="yolo_detect", help="detector set folder")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--sheet-size", type=int, default=48)
+    parser.add_argument(
+        "--thresholds",
+        default=",".join(str(t) for t in THRESHOLDS),
+        help="comma-separated confidence thresholds to score",
+    )
     parser.add_argument(
         "--out", type=Path, default=reports_dir() / "benchmarks" / "plate_detector_eval"
     )
     args = parser.parse_args()
-    root = args.datasets / "plates" / "yolo_detect"
+    root = args.datasets / "plates" / args.det_data
     images = root / "images" / args.split
     files = sorted(p.name for p in images.glob("*.jpg"))
+    thresholds = sorted({float(t) for t in args.thresholds.split(",")} | {0.4})
     model = YOLO(str(args.weights))
 
     rows: list[dict[str, Any]] = []
@@ -133,7 +140,7 @@ def main() -> int:
             truth = read_labels(root / "labels" / args.split / f.replace(".jpg", ".txt"), w, h)
             pred = r.boxes.xyxy.cpu().numpy() if len(r.boxes) else np.zeros((0, 4))
             conf = r.boxes.conf.cpu().numpy() if len(r.boxes) else np.zeros(0)
-            for keep in THRESHOLDS:
+            for keep in thresholds:
                 sel = conf >= keep
                 t_hit, p_hit = match(truth, pred[sel], conf[sel])
                 for t, box in enumerate(truth):
