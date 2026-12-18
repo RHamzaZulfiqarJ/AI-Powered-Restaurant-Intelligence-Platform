@@ -71,6 +71,7 @@ from restaurant_ai.pipeline.engine import (
 from restaurant_ai.pipeline.live import FrameBuffer, LiveFrame
 from restaurant_ai.pipeline.memory import MemoryTrend, MemoryWatch
 from restaurant_ai.pipeline.render import render_frame
+from restaurant_ai.plates import PlateModel
 from restaurant_ai.table_mapping.model import CameraLayout
 
 logger = logging.getLogger(__name__)
@@ -182,6 +183,7 @@ class CameraService:
         auto_layout: AutoLayoutConfig | None = None,
         auto_state_path: Path | None = None,
         table_detector: Detector | None = None,
+        plate_models: PlateModel | None = None,
     ) -> None:
         """``privacy`` must be a filter for any frame leaving the process; ``None`` only
         with ``config.live_frames`` off. ``on_close`` releases the models (called last)."""
@@ -203,6 +205,7 @@ class CameraService:
             auto_layout=auto_layout,
             auto_state_path=auto_state_path,
             table_detector=table_detector,
+            plate_models=plate_models,
         )
         self.frames = FrameBuffer(
             enabled=config.live_frames,

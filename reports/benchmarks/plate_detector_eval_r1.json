@@ -1,0 +1,198 @@
+{
+  "started": "2026-12-17T17:07:12+00:00",
+  "weights": "C:\\Pinnacloid\\datasets\\plates\\runs\\detect_r1\\weights\\best.pt",
+  "split": "test",
+  "images": 603,
+  "overall": [
+    {
+      "threshold": 0.25,
+      "plates": 1399,
+      "boxes": 1435,
+      "precision": 0.6606271777003484,
+      "recall": 0.677626876340243
+    },
+    {
+      "threshold": 0.4,
+      "plates": 1399,
+      "boxes": 1168,
+      "precision": 0.7337328767123288,
+      "recall": 0.6125804145818442
+    },
+    {
+      "threshold": 0.5,
+      "plates": 1399,
+      "boxes": 1035,
+      "precision": 0.7719806763285024,
+      "recall": 0.5711222301644031
+    },
+    {
+      "threshold": 0.6,
+      "plates": 1399,
+      "boxes": 886,
+      "precision": 0.8160270880361173,
+      "recall": 0.5167977126518942
+    }
+  ],
+  "by_size": [
+    {
+      "threshold": 0.25,
+      "size": "< 32 px",
+      "plates": 86,
+      "boxes": 41,
+      "recall": 0.2441860465116279,
+      "precision": 0.5609756097560976
+    },
+    {
+      "threshold": 0.25,
+      "size": "32-63 px",
+      "plates": 153,
+      "boxes": 149,
+      "recall": 0.5228758169934641,
+      "precision": 0.46308724832214765
+    },
+    {
+      "threshold": 0.25,
+      "size": "64-127 px",
+      "plates": 251,
+      "boxes": 330,
+      "recall": 0.649402390438247,
+      "precision": 0.503030303030303
+    },
+    {
+      "threshold": 0.25,
+      "size": "128-255 px",
+      "plates": 329,
+      "boxes": 374,
+      "recall": 0.7112462006079028,
+      "precision": 0.6550802139037433
+    },
+    {
+      "threshold": 0.25,
+      "size": ">= 256 px",
+      "plates": 580,
+      "boxes": 541,
+      "recall": 0.7758620689655172,
+      "precision": 0.822550831792976
+    },
+    {
+      "threshold": 0.4,
+      "size": "< 32 px",
+      "plates": 86,
+      "boxes": 19,
+      "recall": 0.11627906976744186,
+      "precision": 0.5789473684210527
+    },
+    {
+      "threshold": 0.4,
+      "size": "32-63 px",
+      "plates": 153,
+      "boxes": 100,
+      "recall": 0.42483660130718953,
+      "precision": 0.57
+    },
+    {
+      "threshold": 0.4,
+      "size": "64-127 px",
+      "plates": 251,
+      "boxes": 245,
+      "recall": 0.5697211155378487,
+      "precision": 0.5959183673469388
+    },
+    {
+      "threshold": 0.4,
+      "size": "128-255 px",
+      "plates": 329,
+      "boxes": 310,
+      "recall": 0.662613981762918,
+      "precision": 0.7258064516129032
+    },
+    {
+      "threshold": 0.4,
+      "size": ">= 256 px",
+      "plates": 580,
+      "boxes": 494,
+      "recall": 0.7258620689655172,
+      "precision": 0.8461538461538461
+    },
+    {
+      "threshold": 0.5,
+      "size": "< 32 px",
+      "plates": 86,
+      "boxes": 13,
+      "recall": 0.09302325581395349,
+      "precision": 0.6923076923076923
+    },
+    {
+      "threshold": 0.5,
+      "size": "32-63 px",
+      "plates": 153,
+      "boxes": 79,
+      "recall": 0.3790849673202614,
+      "precision": 0.6329113924050633
+    },
+    {
+      "threshold": 0.5,
+      "size": "64-127 px",
+      "plates": 251,
+      "boxes": 205,
+      "recall": 0.5059760956175299,
+      "precision": 0.6439024390243903
+    },
+    {
+      "threshold": 0.5,
+      "size": "128-255 px",
+      "plates": 329,
+      "boxes": 273,
+      "recall": 0.6139817629179332,
+      "precision": 0.7545787545787546
+    },
+    {
+      "threshold": 0.5,
+      "size": ">= 256 px",
+      "plates": 580,
+      "boxes": 465,
+      "recall": 0.696551724137931,
+      "precision": 0.864516129032258
+    },
+    {
+      "threshold": 0.6,
+      "size": "< 32 px",
+      "plates": 86,
+      "boxes": 6,
+      "recall": 0.05813953488372093,
+      "precision": 1.0
+    },
+    {
+      "threshold": 0.6,
+      "size": "32-63 px",
+      "plates": 153,
+      "boxes": 51,
+      "recall": 0.27450980392156865,
+      "precision": 0.7058823529411765
+    },
+    {
+      "threshold": 0.6,
+      "size": "64-127 px",
+      "plates": 251,
+      "boxes": 155,
+      "recall": 0.4262948207171315,
+      "precision": 0.7161290322580646
+    },
+    {
+      "threshold": 0.6,
+      "size": "128-255 px",
+      "plates": 329,
+      "boxes": 235,
+      "recall": 0.5501519756838906,
+      "precision": 0.7787234042553192
+    },
+    {
+      "threshold": 0.6,
+      "size": ">= 256 px",
+      "plates": 580,
+      "boxes": 439,
+      "recall": 0.6689655172413793,
+      "precision": 0.8815489749430524
+    }
+  ]
+}

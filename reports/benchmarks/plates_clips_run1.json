@@ -1,0 +1,4405 @@
+{
+  "started": "2026-12-17T17:41:13+00:00",
+  "plates": "plate_detector_r1.pt+plate_classifier_r3.pt",
+  "results": [
+    {
+      "clip": "mixkit_4385-1080.mp4",
+      "layout": "cam01",
+      "checks": 30,
+      "every_s": 0.5,
+      "plate_readings": {
+        "T1": {
+          "has_food": 0,
+          "empty": 0,
+          "unknown": 13,
+          "not_visible": 11,
+          "plates": 2
+        },
+        "T3": {
+          "has_food": 27,
+          "empty": 1,
+          "unknown": 58,
+          "not_visible": 55,
+          "plates": 5
+        },
+        "T2": {
+          "has_food": 0,
+          "empty": 5,
+          "unknown": 38,
+          "not_visible": 30,
+          "plates": 3
+        },
+        "T4": {
+          "has_food": 5,
+          "empty": 0,
+          "unknown": 49,
+          "not_visible": 27,
+          "plates": 7
+        }
+      },
+      "check_ms_p50": 55.9,
+      "check_ms_p95": 102.9,
+      "sheets": "C:\\Pinnacloid\\RestaurantAI-plates\\data\\processed\\plates_eval\\mixkit_4385-1080",
+      "rows": [
+        {
+          "check": 0,
+          "frame": 0,
+          "second": 0.0,
+          "plate": 1,
+          "table": "T1",
+          "seat": "T1-C1",
+          "box": [
+            0.5634,
+            0.3142,
+            0.5826,
+            0.329
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 0,
+          "frame": 0,
+          "second": 0.0,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-C1",
+          "box": [
+            0.5617,
+            0.3378,
+            0.5998,
+            0.3676
+          ],
+          "state": "unknown",
+          "p_empty": 0.999,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 0,
+          "frame": 0,
+          "second": 0.0,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5751,
+            0.5647,
+            0.6148,
+            0.5975
+          ],
+          "state": "unknown",
+          "p_empty": 0.0,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 0,
+          "frame": 0,
+          "second": 0.0,
+          "plate": 4,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6397,
+            0.5631,
+            0.6816,
+            0.5977
+          ],
+          "state": "unknown",
+          "p_empty": 0.198,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 1,
+          "frame": 12,
+          "second": 0.5,
+          "plate": 1,
+          "table": "T1",
+          "seat": "T1-C1",
+          "box": [
+            0.5634,
+            0.3142,
+            0.5826,
+            0.329
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 1,
+          "frame": 12,
+          "second": 0.5,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-C1",
+          "box": [
+            0.5617,
+            0.3378,
+            0.5998,
+            0.3676
+          ],
+          "state": "unknown",
+          "p_empty": 0.999,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 1,
+          "frame": 12,
+          "second": 0.5,
+          "plate": 5,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6212,
+            0.4399,
+            0.6514,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.004,
+          "visible": true,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 1,
+          "frame": 12,
+          "second": 0.5,
+          "plate": 6,
+          "table": "T2",
+          "seat": "T2-C1",
+          "box": [
+            0.5723,
+            0.4394,
+            0.6019,
+            0.4582
+          ],
+          "state": "unknown",
+          "p_empty": 0.31,
+          "visible": true,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 1,
+          "frame": 12,
+          "second": 0.5,
+          "plate": 7,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6216,
+            0.4656,
+            0.6517,
+            0.4805
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": true,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 1,
+          "frame": 12,
+          "second": 0.5,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5887,
+            0.565,
+            0.6148,
+            0.5974
+          ],
+          "state": "unknown",
+          "p_empty": 0.003,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 1,
+          "frame": 12,
+          "second": 0.5,
+          "plate": 4,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6404,
+            0.5651,
+            0.6819,
+            0.5979
+          ],
+          "state": "unknown",
+          "p_empty": 0.393,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 2,
+          "frame": 24,
+          "second": 1.0,
+          "plate": 1,
+          "table": "T1",
+          "seat": "T1-C1",
+          "box": [
+            0.5634,
+            0.3142,
+            0.5826,
+            0.329
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 2,
+          "frame": 24,
+          "second": 1.0,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-C1",
+          "box": [
+            0.5617,
+            0.3378,
+            0.5998,
+            0.3676
+          ],
+          "state": "unknown",
+          "p_empty": 0.999,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 2,
+          "frame": 24,
+          "second": 1.0,
+          "plate": 5,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6212,
+            0.4399,
+            0.6514,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.004,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 2,
+          "frame": 24,
+          "second": 1.0,
+          "plate": 6,
+          "table": "T2",
+          "seat": "T2-C1",
+          "box": [
+            0.5705,
+            0.4403,
+            0.5977,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.041,
+          "visible": true,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 2,
+          "frame": 24,
+          "second": 1.0,
+          "plate": 7,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6216,
+            0.4656,
+            0.6517,
+            0.4805
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 2,
+          "frame": 24,
+          "second": 1.0,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5887,
+            0.565,
+            0.6148,
+            0.5974
+          ],
+          "state": "unknown",
+          "p_empty": 0.003,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 2,
+          "frame": 24,
+          "second": 1.0,
+          "plate": 4,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6404,
+            0.5651,
+            0.6819,
+            0.5979
+          ],
+          "state": "unknown",
+          "p_empty": 0.393,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 3,
+          "frame": 36,
+          "second": 1.5,
+          "plate": 1,
+          "table": "T1",
+          "seat": "T1-C1",
+          "box": [
+            0.5634,
+            0.3142,
+            0.5826,
+            0.329
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 3,
+          "frame": 36,
+          "second": 1.5,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-C1",
+          "box": [
+            0.5617,
+            0.3378,
+            0.5998,
+            0.3676
+          ],
+          "state": "unknown",
+          "p_empty": 0.999,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 3,
+          "frame": 36,
+          "second": 1.5,
+          "plate": 5,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6212,
+            0.4399,
+            0.6514,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.004,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 3,
+          "frame": 36,
+          "second": 1.5,
+          "plate": 6,
+          "table": "T2",
+          "seat": "T2-C1",
+          "box": [
+            0.5705,
+            0.4403,
+            0.5977,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.041,
+          "visible": true,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 3,
+          "frame": 36,
+          "second": 1.5,
+          "plate": 7,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6216,
+            0.4656,
+            0.6517,
+            0.4805
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 3,
+          "frame": 36,
+          "second": 1.5,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5887,
+            0.565,
+            0.6148,
+            0.5974
+          ],
+          "state": "unknown",
+          "p_empty": 0.003,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 3,
+          "frame": 36,
+          "second": 1.5,
+          "plate": 4,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6404,
+            0.5651,
+            0.6819,
+            0.5979
+          ],
+          "state": "unknown",
+          "p_empty": 0.393,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 4,
+          "frame": 48,
+          "second": 2.0,
+          "plate": 1,
+          "table": "T1",
+          "seat": "T1-C1",
+          "box": [
+            0.5634,
+            0.3142,
+            0.5826,
+            0.329
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 4,
+          "frame": 48,
+          "second": 2.0,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-C1",
+          "box": [
+            0.5617,
+            0.3378,
+            0.5998,
+            0.3676
+          ],
+          "state": "unknown",
+          "p_empty": 0.999,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 4,
+          "frame": 48,
+          "second": 2.0,
+          "plate": 5,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6212,
+            0.4399,
+            0.6514,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.004,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 4,
+          "frame": 48,
+          "second": 2.0,
+          "plate": 6,
+          "table": "T2",
+          "seat": "T2-C1",
+          "box": [
+            0.5705,
+            0.4403,
+            0.5977,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.041,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 4,
+          "frame": 48,
+          "second": 2.0,
+          "plate": 7,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6216,
+            0.4656,
+            0.6517,
+            0.4805
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 4,
+          "frame": 48,
+          "second": 2.0,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5887,
+            0.565,
+            0.6148,
+            0.5974
+          ],
+          "state": "unknown",
+          "p_empty": 0.003,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 4,
+          "frame": 48,
+          "second": 2.0,
+          "plate": 4,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6404,
+            0.5651,
+            0.6819,
+            0.5979
+          ],
+          "state": "unknown",
+          "p_empty": 0.393,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 5,
+          "frame": 60,
+          "second": 2.5,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-C1",
+          "box": [
+            0.5617,
+            0.3378,
+            0.5998,
+            0.3676
+          ],
+          "state": "unknown",
+          "p_empty": 0.999,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 5,
+          "frame": 60,
+          "second": 2.5,
+          "plate": 5,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6212,
+            0.4399,
+            0.6514,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.004,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 5,
+          "frame": 60,
+          "second": 2.5,
+          "plate": 6,
+          "table": "T2",
+          "seat": "T2-C1",
+          "box": [
+            0.5705,
+            0.4403,
+            0.5977,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.041,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 5,
+          "frame": 60,
+          "second": 2.5,
+          "plate": 7,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6216,
+            0.4656,
+            0.6517,
+            0.4805
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 5,
+          "frame": 60,
+          "second": 2.5,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5887,
+            0.565,
+            0.6148,
+            0.5974
+          ],
+          "state": "unknown",
+          "p_empty": 0.003,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 5,
+          "frame": 60,
+          "second": 2.5,
+          "plate": 4,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6404,
+            0.5651,
+            0.6819,
+            0.5979
+          ],
+          "state": "unknown",
+          "p_empty": 0.393,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 6,
+          "frame": 72,
+          "second": 3.0,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-C1",
+          "box": [
+            0.5617,
+            0.3378,
+            0.5998,
+            0.3676
+          ],
+          "state": "unknown",
+          "p_empty": 0.999,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 6,
+          "frame": 72,
+          "second": 3.0,
+          "plate": 5,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6258,
+            0.4415,
+            0.6419,
+            0.4537
+          ],
+          "state": "unknown",
+          "p_empty": 0.992,
+          "visible": true,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 6,
+          "frame": 72,
+          "second": 3.0,
+          "plate": 6,
+          "table": "T2",
+          "seat": "T2-C1",
+          "box": [
+            0.5705,
+            0.4403,
+            0.5977,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.041,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 6,
+          "frame": 72,
+          "second": 3.0,
+          "plate": 7,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6216,
+            0.4656,
+            0.6517,
+            0.4805
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 6,
+          "frame": 72,
+          "second": 3.0,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5887,
+            0.565,
+            0.6148,
+            0.5974
+          ],
+          "state": "unknown",
+          "p_empty": 0.003,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 6,
+          "frame": 72,
+          "second": 3.0,
+          "plate": 4,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6404,
+            0.5651,
+            0.6819,
+            0.5979
+          ],
+          "state": "unknown",
+          "p_empty": 0.393,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 6,
+          "frame": 72,
+          "second": 3.0,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": true,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 7,
+          "frame": 84,
+          "second": 3.5,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-C1",
+          "box": [
+            0.5617,
+            0.3378,
+            0.5998,
+            0.3676
+          ],
+          "state": "unknown",
+          "p_empty": 0.999,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 7,
+          "frame": 84,
+          "second": 3.5,
+          "plate": 5,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6258,
+            0.441,
+            0.6421,
+            0.4532
+          ],
+          "state": "unknown",
+          "p_empty": 0.531,
+          "visible": true,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 7,
+          "frame": 84,
+          "second": 3.5,
+          "plate": 6,
+          "table": "T2",
+          "seat": "T2-C1",
+          "box": [
+            0.5705,
+            0.4403,
+            0.5977,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.041,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 7,
+          "frame": 84,
+          "second": 3.5,
+          "plate": 7,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6216,
+            0.4656,
+            0.6517,
+            0.4805
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 7,
+          "frame": 84,
+          "second": 3.5,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5887,
+            0.565,
+            0.6148,
+            0.5974
+          ],
+          "state": "unknown",
+          "p_empty": 0.003,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 7,
+          "frame": 84,
+          "second": 3.5,
+          "plate": 4,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6404,
+            0.5651,
+            0.6819,
+            0.5979
+          ],
+          "state": "unknown",
+          "p_empty": 0.393,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 7,
+          "frame": 84,
+          "second": 3.5,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": true,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 8,
+          "frame": 96,
+          "second": 4.0,
+          "plate": 5,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6258,
+            0.441,
+            0.6421,
+            0.4532
+          ],
+          "state": "unknown",
+          "p_empty": 0.531,
+          "visible": true,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 8,
+          "frame": 96,
+          "second": 4.0,
+          "plate": 6,
+          "table": "T2",
+          "seat": "T2-C1",
+          "box": [
+            0.5705,
+            0.4403,
+            0.5977,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.041,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 8,
+          "frame": 96,
+          "second": 4.0,
+          "plate": 7,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6216,
+            0.4656,
+            0.6517,
+            0.4805
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 8,
+          "frame": 96,
+          "second": 4.0,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5887,
+            0.565,
+            0.6148,
+            0.5974
+          ],
+          "state": "unknown",
+          "p_empty": 0.003,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 8,
+          "frame": 96,
+          "second": 4.0,
+          "plate": 4,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6404,
+            0.5651,
+            0.6819,
+            0.5979
+          ],
+          "state": "unknown",
+          "p_empty": 0.393,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 8,
+          "frame": 96,
+          "second": 4.0,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 9,
+          "frame": 108,
+          "second": 4.5,
+          "plate": 5,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6254,
+            0.4408,
+            0.642,
+            0.4534
+          ],
+          "state": "unknown",
+          "p_empty": 0.997,
+          "visible": true,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 9,
+          "frame": 108,
+          "second": 4.5,
+          "plate": 6,
+          "table": "T2",
+          "seat": "T2-C1",
+          "box": [
+            0.5705,
+            0.4403,
+            0.5977,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.041,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 9,
+          "frame": 108,
+          "second": 4.5,
+          "plate": 7,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6216,
+            0.4656,
+            0.6517,
+            0.4805
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 9,
+          "frame": 108,
+          "second": 4.5,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5887,
+            0.565,
+            0.6148,
+            0.5974
+          ],
+          "state": "unknown",
+          "p_empty": 0.003,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 9,
+          "frame": 108,
+          "second": 4.5,
+          "plate": 4,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6404,
+            0.5651,
+            0.6819,
+            0.5979
+          ],
+          "state": "unknown",
+          "p_empty": 0.393,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 9,
+          "frame": 108,
+          "second": 4.5,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 10,
+          "frame": 120,
+          "second": 5.0,
+          "plate": 5,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6258,
+            0.4408,
+            0.642,
+            0.4533
+          ],
+          "state": "unknown",
+          "p_empty": 0.984,
+          "visible": true,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 10,
+          "frame": 120,
+          "second": 5.0,
+          "plate": 6,
+          "table": "T2",
+          "seat": "T2-C1",
+          "box": [
+            0.5705,
+            0.4403,
+            0.5977,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.041,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 10,
+          "frame": 120,
+          "second": 5.0,
+          "plate": 7,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6216,
+            0.4656,
+            0.6517,
+            0.4805
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 10,
+          "frame": 120,
+          "second": 5.0,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5887,
+            0.565,
+            0.6148,
+            0.5974
+          ],
+          "state": "unknown",
+          "p_empty": 0.003,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 10,
+          "frame": 120,
+          "second": 5.0,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 11,
+          "frame": 132,
+          "second": 5.5,
+          "plate": 5,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6254,
+            0.4413,
+            0.642,
+            0.4536
+          ],
+          "state": "empty",
+          "p_empty": 0.986,
+          "visible": true,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 11,
+          "frame": 132,
+          "second": 5.5,
+          "plate": 6,
+          "table": "T2",
+          "seat": "T2-C1",
+          "box": [
+            0.5705,
+            0.4403,
+            0.5977,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.041,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 11,
+          "frame": 132,
+          "second": 5.5,
+          "plate": 7,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6216,
+            0.4656,
+            0.6517,
+            0.4805
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 11,
+          "frame": 132,
+          "second": 5.5,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5887,
+            0.565,
+            0.6148,
+            0.5974
+          ],
+          "state": "unknown",
+          "p_empty": 0.003,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 11,
+          "frame": 132,
+          "second": 5.5,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 12,
+          "frame": 144,
+          "second": 6.0,
+          "plate": 5,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6258,
+            0.4409,
+            0.642,
+            0.4534
+          ],
+          "state": "empty",
+          "p_empty": 0.99,
+          "visible": true,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 12,
+          "frame": 144,
+          "second": 6.0,
+          "plate": 6,
+          "table": "T2",
+          "seat": "T2-C1",
+          "box": [
+            0.5705,
+            0.4403,
+            0.5977,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.041,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 12,
+          "frame": 144,
+          "second": 6.0,
+          "plate": 7,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6216,
+            0.4656,
+            0.6517,
+            0.4805
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 12,
+          "frame": 144,
+          "second": 6.0,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5887,
+            0.565,
+            0.6148,
+            0.5974
+          ],
+          "state": "unknown",
+          "p_empty": 0.003,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 12,
+          "frame": 144,
+          "second": 6.0,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 13,
+          "frame": 156,
+          "second": 6.5,
+          "plate": 5,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6258,
+            0.4409,
+            0.642,
+            0.4534
+          ],
+          "state": "empty",
+          "p_empty": 0.99,
+          "visible": true,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 13,
+          "frame": 156,
+          "second": 6.5,
+          "plate": 6,
+          "table": "T2",
+          "seat": "T2-C1",
+          "box": [
+            0.5705,
+            0.4403,
+            0.5977,
+            0.4593
+          ],
+          "state": "unknown",
+          "p_empty": 0.041,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 13,
+          "frame": 156,
+          "second": 6.5,
+          "plate": 7,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6216,
+            0.4656,
+            0.6517,
+            0.4805
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 13,
+          "frame": 156,
+          "second": 6.5,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5702,
+            0.5636,
+            0.612,
+            0.5963
+          ],
+          "state": "has_food",
+          "p_empty": 0.111,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 13,
+          "frame": 156,
+          "second": 6.5,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 14,
+          "frame": 168,
+          "second": 7.0,
+          "plate": 5,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6258,
+            0.4409,
+            0.642,
+            0.4534
+          ],
+          "state": "empty",
+          "p_empty": 0.99,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 14,
+          "frame": 168,
+          "second": 7.0,
+          "plate": 7,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6216,
+            0.4656,
+            0.6517,
+            0.4805
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 14,
+          "frame": 168,
+          "second": 7.0,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5697,
+            0.5635,
+            0.6119,
+            0.5958
+          ],
+          "state": "has_food",
+          "p_empty": 0.991,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 14,
+          "frame": 168,
+          "second": 7.0,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 15,
+          "frame": 180,
+          "second": 7.5,
+          "plate": 5,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6258,
+            0.4409,
+            0.642,
+            0.4534
+          ],
+          "state": "empty",
+          "p_empty": 0.99,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 15,
+          "frame": 180,
+          "second": 7.5,
+          "plate": 7,
+          "table": "T2",
+          "seat": "T2-B1",
+          "box": [
+            0.6216,
+            0.4656,
+            0.6517,
+            0.4805
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00.500000+00:00"
+        },
+        {
+          "check": 15,
+          "frame": 180,
+          "second": 7.5,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5695,
+            0.5634,
+            0.6118,
+            0.5965
+          ],
+          "state": "has_food",
+          "p_empty": 1.0,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 15,
+          "frame": 180,
+          "second": 7.5,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 15,
+          "frame": 180,
+          "second": 7.5,
+          "plate": 9,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6409,
+            0.5655,
+            0.6768,
+            0.5857
+          ],
+          "state": "unknown",
+          "p_empty": 0.408,
+          "visible": true,
+          "since": "2026-12-18T19:00:07.500000+00:00"
+        },
+        {
+          "check": 16,
+          "frame": 192,
+          "second": 8.0,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5695,
+            0.5634,
+            0.6118,
+            0.5965
+          ],
+          "state": "has_food",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 16,
+          "frame": 192,
+          "second": 8.0,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 16,
+          "frame": 192,
+          "second": 8.0,
+          "plate": 9,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6409,
+            0.5655,
+            0.6768,
+            0.5857
+          ],
+          "state": "unknown",
+          "p_empty": 0.408,
+          "visible": false,
+          "since": "2026-12-18T19:00:07.500000+00:00"
+        },
+        {
+          "check": 17,
+          "frame": 204,
+          "second": 8.5,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5695,
+            0.5634,
+            0.6118,
+            0.5965
+          ],
+          "state": "has_food",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 17,
+          "frame": 204,
+          "second": 8.5,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 17,
+          "frame": 204,
+          "second": 8.5,
+          "plate": 9,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6409,
+            0.5655,
+            0.6768,
+            0.5857
+          ],
+          "state": "unknown",
+          "p_empty": 0.408,
+          "visible": false,
+          "since": "2026-12-18T19:00:07.500000+00:00"
+        },
+        {
+          "check": 18,
+          "frame": 216,
+          "second": 9.0,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5711,
+            0.5677,
+            0.6142,
+            0.6005
+          ],
+          "state": "has_food",
+          "p_empty": 0.001,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 18,
+          "frame": 216,
+          "second": 9.0,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 18,
+          "frame": 216,
+          "second": 9.0,
+          "plate": 9,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6367,
+            0.5551,
+            0.6772,
+            0.5863
+          ],
+          "state": "unknown",
+          "p_empty": 0.544,
+          "visible": true,
+          "since": "2026-12-18T19:00:07.500000+00:00"
+        },
+        {
+          "check": 18,
+          "frame": 216,
+          "second": 9.0,
+          "plate": 10,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6372,
+            0.801,
+            0.6909,
+            0.8561
+          ],
+          "state": "unknown",
+          "p_empty": 0.964,
+          "visible": true,
+          "since": "2026-12-18T19:00:09+00:00"
+        },
+        {
+          "check": 19,
+          "frame": 228,
+          "second": 9.5,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5711,
+            0.5672,
+            0.6145,
+            0.5976
+          ],
+          "state": "has_food",
+          "p_empty": 0.013,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 19,
+          "frame": 228,
+          "second": 9.5,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 19,
+          "frame": 228,
+          "second": 9.5,
+          "plate": 9,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6374,
+            0.5457,
+            0.6796,
+            0.5855
+          ],
+          "state": "has_food",
+          "p_empty": 0.016,
+          "visible": true,
+          "since": "2026-12-18T19:00:07.500000+00:00"
+        },
+        {
+          "check": 19,
+          "frame": 228,
+          "second": 9.5,
+          "plate": 10,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6372,
+            0.801,
+            0.6909,
+            0.8561
+          ],
+          "state": "unknown",
+          "p_empty": 0.964,
+          "visible": false,
+          "since": "2026-12-18T19:00:09+00:00"
+        },
+        {
+          "check": 19,
+          "frame": 228,
+          "second": 9.5,
+          "plate": 11,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.6298,
+            0.765,
+            0.6567,
+            0.7907
+          ],
+          "state": "unknown",
+          "p_empty": 0.003,
+          "visible": true,
+          "since": "2026-12-18T19:00:09.500000+00:00"
+        },
+        {
+          "check": 20,
+          "frame": 240,
+          "second": 10.0,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5705,
+            0.5685,
+            0.6135,
+            0.602
+          ],
+          "state": "has_food",
+          "p_empty": 0.0,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 20,
+          "frame": 240,
+          "second": 10.0,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 20,
+          "frame": 240,
+          "second": 10.0,
+          "plate": 9,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6374,
+            0.5457,
+            0.6796,
+            0.5855
+          ],
+          "state": "has_food",
+          "p_empty": 0.016,
+          "visible": false,
+          "since": "2026-12-18T19:00:07.500000+00:00"
+        },
+        {
+          "check": 20,
+          "frame": 240,
+          "second": 10.0,
+          "plate": 10,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6372,
+            0.801,
+            0.6909,
+            0.8561
+          ],
+          "state": "unknown",
+          "p_empty": 0.964,
+          "visible": false,
+          "since": "2026-12-18T19:00:09+00:00"
+        },
+        {
+          "check": 20,
+          "frame": 240,
+          "second": 10.0,
+          "plate": 11,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.6299,
+            0.7647,
+            0.6566,
+            0.7951
+          ],
+          "state": "unknown",
+          "p_empty": 0.027,
+          "visible": true,
+          "since": "2026-12-18T19:00:09.500000+00:00"
+        },
+        {
+          "check": 21,
+          "frame": 252,
+          "second": 10.5,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5704,
+            0.568,
+            0.6133,
+            0.601
+          ],
+          "state": "has_food",
+          "p_empty": 0.023,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 21,
+          "frame": 252,
+          "second": 10.5,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 21,
+          "frame": 252,
+          "second": 10.5,
+          "plate": 9,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6379,
+            0.5531,
+            0.6801,
+            0.5836
+          ],
+          "state": "has_food",
+          "p_empty": 0.013,
+          "visible": true,
+          "since": "2026-12-18T19:00:07.500000+00:00"
+        },
+        {
+          "check": 21,
+          "frame": 252,
+          "second": 10.5,
+          "plate": 10,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6372,
+            0.801,
+            0.6909,
+            0.8561
+          ],
+          "state": "unknown",
+          "p_empty": 0.964,
+          "visible": false,
+          "since": "2026-12-18T19:00:09+00:00"
+        },
+        {
+          "check": 21,
+          "frame": 252,
+          "second": 10.5,
+          "plate": 11,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.6299,
+            0.7647,
+            0.6566,
+            0.7951
+          ],
+          "state": "unknown",
+          "p_empty": 0.027,
+          "visible": true,
+          "since": "2026-12-18T19:00:09.500000+00:00"
+        },
+        {
+          "check": 22,
+          "frame": 264,
+          "second": 11.0,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5704,
+            0.568,
+            0.6133,
+            0.601
+          ],
+          "state": "has_food",
+          "p_empty": 0.023,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 22,
+          "frame": 264,
+          "second": 11.0,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 22,
+          "frame": 264,
+          "second": 11.0,
+          "plate": 9,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6379,
+            0.5531,
+            0.6801,
+            0.5836
+          ],
+          "state": "has_food",
+          "p_empty": 0.013,
+          "visible": true,
+          "since": "2026-12-18T19:00:07.500000+00:00"
+        },
+        {
+          "check": 22,
+          "frame": 264,
+          "second": 11.0,
+          "plate": 10,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6372,
+            0.801,
+            0.6909,
+            0.8561
+          ],
+          "state": "unknown",
+          "p_empty": 0.964,
+          "visible": false,
+          "since": "2026-12-18T19:00:09+00:00"
+        },
+        {
+          "check": 22,
+          "frame": 264,
+          "second": 11.0,
+          "plate": 11,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.6299,
+            0.7647,
+            0.6566,
+            0.7951
+          ],
+          "state": "unknown",
+          "p_empty": 0.027,
+          "visible": false,
+          "since": "2026-12-18T19:00:09.500000+00:00"
+        },
+        {
+          "check": 22,
+          "frame": 264,
+          "second": 11.0,
+          "plate": 12,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.634,
+            0.7944,
+            0.6536,
+            0.8308
+          ],
+          "state": "unknown",
+          "p_empty": 0.982,
+          "visible": true,
+          "since": "2026-12-18T19:00:11+00:00"
+        },
+        {
+          "check": 23,
+          "frame": 276,
+          "second": 11.5,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5786,
+            0.5694,
+            0.6218,
+            0.6029
+          ],
+          "state": "has_food",
+          "p_empty": 0.023,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 23,
+          "frame": 276,
+          "second": 11.5,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 23,
+          "frame": 276,
+          "second": 11.5,
+          "plate": 9,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6379,
+            0.5531,
+            0.6801,
+            0.5836
+          ],
+          "state": "has_food",
+          "p_empty": 0.013,
+          "visible": false,
+          "since": "2026-12-18T19:00:07.500000+00:00"
+        },
+        {
+          "check": 23,
+          "frame": 276,
+          "second": 11.5,
+          "plate": 13,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6605,
+            0.5956,
+            0.6842,
+            0.6118
+          ],
+          "state": "unknown",
+          "p_empty": 0.904,
+          "visible": true,
+          "since": "2026-12-18T19:00:11.500000+00:00"
+        },
+        {
+          "check": 23,
+          "frame": 276,
+          "second": 11.5,
+          "plate": 10,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6372,
+            0.801,
+            0.6909,
+            0.8561
+          ],
+          "state": "unknown",
+          "p_empty": 0.964,
+          "visible": false,
+          "since": "2026-12-18T19:00:09+00:00"
+        },
+        {
+          "check": 23,
+          "frame": 276,
+          "second": 11.5,
+          "plate": 11,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.6299,
+            0.7647,
+            0.6566,
+            0.7951
+          ],
+          "state": "unknown",
+          "p_empty": 0.027,
+          "visible": false,
+          "since": "2026-12-18T19:00:09.500000+00:00"
+        },
+        {
+          "check": 23,
+          "frame": 276,
+          "second": 11.5,
+          "plate": 12,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.634,
+            0.7944,
+            0.6536,
+            0.8308
+          ],
+          "state": "unknown",
+          "p_empty": 0.982,
+          "visible": false,
+          "since": "2026-12-18T19:00:11+00:00"
+        },
+        {
+          "check": 24,
+          "frame": 288,
+          "second": 12.0,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5804,
+            0.5694,
+            0.6234,
+            0.6028
+          ],
+          "state": "has_food",
+          "p_empty": 0.043,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 24,
+          "frame": 288,
+          "second": 12.0,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 24,
+          "frame": 288,
+          "second": 12.0,
+          "plate": 9,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6426,
+            0.5534,
+            0.6811,
+            0.5864
+          ],
+          "state": "has_food",
+          "p_empty": 0.892,
+          "visible": true,
+          "since": "2026-12-18T19:00:07.500000+00:00"
+        },
+        {
+          "check": 24,
+          "frame": 288,
+          "second": 12.0,
+          "plate": 13,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6605,
+            0.5956,
+            0.6842,
+            0.6118
+          ],
+          "state": "unknown",
+          "p_empty": 0.904,
+          "visible": false,
+          "since": "2026-12-18T19:00:11.500000+00:00"
+        },
+        {
+          "check": 24,
+          "frame": 288,
+          "second": 12.0,
+          "plate": 10,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6372,
+            0.801,
+            0.6909,
+            0.8561
+          ],
+          "state": "unknown",
+          "p_empty": 0.964,
+          "visible": false,
+          "since": "2026-12-18T19:00:09+00:00"
+        },
+        {
+          "check": 24,
+          "frame": 288,
+          "second": 12.0,
+          "plate": 11,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.6299,
+            0.7647,
+            0.6566,
+            0.7951
+          ],
+          "state": "unknown",
+          "p_empty": 0.027,
+          "visible": false,
+          "since": "2026-12-18T19:00:09.500000+00:00"
+        },
+        {
+          "check": 24,
+          "frame": 288,
+          "second": 12.0,
+          "plate": 12,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.634,
+            0.7944,
+            0.6536,
+            0.8308
+          ],
+          "state": "unknown",
+          "p_empty": 0.982,
+          "visible": false,
+          "since": "2026-12-18T19:00:11+00:00"
+        },
+        {
+          "check": 24,
+          "frame": 288,
+          "second": 12.0,
+          "plate": 14,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.5854,
+            0.8277,
+            0.6389,
+            0.8783
+          ],
+          "state": "unknown",
+          "p_empty": 0.999,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 24,
+          "frame": 288,
+          "second": 12.0,
+          "plate": 15,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6831,
+            0.8196,
+            0.7273,
+            0.8712
+          ],
+          "state": "unknown",
+          "p_empty": 0.843,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 24,
+          "frame": 288,
+          "second": 12.0,
+          "plate": 16,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.5741,
+            0.7117,
+            0.6229,
+            0.754
+          ],
+          "state": "unknown",
+          "p_empty": 0.603,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 25,
+          "frame": 300,
+          "second": 12.5,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5804,
+            0.5694,
+            0.6234,
+            0.6028
+          ],
+          "state": "has_food",
+          "p_empty": 0.043,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 25,
+          "frame": 300,
+          "second": 12.5,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 25,
+          "frame": 300,
+          "second": 12.5,
+          "plate": 9,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6426,
+            0.5534,
+            0.6811,
+            0.5864
+          ],
+          "state": "has_food",
+          "p_empty": 0.892,
+          "visible": false,
+          "since": "2026-12-18T19:00:07.500000+00:00"
+        },
+        {
+          "check": 25,
+          "frame": 300,
+          "second": 12.5,
+          "plate": 13,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6605,
+            0.5956,
+            0.6842,
+            0.6118
+          ],
+          "state": "unknown",
+          "p_empty": 0.904,
+          "visible": false,
+          "since": "2026-12-18T19:00:11.500000+00:00"
+        },
+        {
+          "check": 25,
+          "frame": 300,
+          "second": 12.5,
+          "plate": 10,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6372,
+            0.801,
+            0.6909,
+            0.8561
+          ],
+          "state": "unknown",
+          "p_empty": 0.964,
+          "visible": false,
+          "since": "2026-12-18T19:00:09+00:00"
+        },
+        {
+          "check": 25,
+          "frame": 300,
+          "second": 12.5,
+          "plate": 11,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.6299,
+            0.7647,
+            0.6566,
+            0.7951
+          ],
+          "state": "unknown",
+          "p_empty": 0.027,
+          "visible": false,
+          "since": "2026-12-18T19:00:09.500000+00:00"
+        },
+        {
+          "check": 25,
+          "frame": 300,
+          "second": 12.5,
+          "plate": 12,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.634,
+            0.7944,
+            0.6536,
+            0.8308
+          ],
+          "state": "unknown",
+          "p_empty": 0.982,
+          "visible": false,
+          "since": "2026-12-18T19:00:11+00:00"
+        },
+        {
+          "check": 25,
+          "frame": 300,
+          "second": 12.5,
+          "plate": 14,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.5851,
+            0.8278,
+            0.6387,
+            0.8772
+          ],
+          "state": "unknown",
+          "p_empty": 0.178,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 25,
+          "frame": 300,
+          "second": 12.5,
+          "plate": 15,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6788,
+            0.8189,
+            0.7266,
+            0.8692
+          ],
+          "state": "unknown",
+          "p_empty": 0.444,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 25,
+          "frame": 300,
+          "second": 12.5,
+          "plate": 16,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.5932,
+            0.7155,
+            0.628,
+            0.7578
+          ],
+          "state": "unknown",
+          "p_empty": 0.903,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 25,
+          "frame": 300,
+          "second": 12.5,
+          "plate": 17,
+          "table": "T4",
+          "seat": "T4-B1",
+          "box": [
+            0.6535,
+            0.7244,
+            0.7034,
+            0.7676
+          ],
+          "state": "unknown",
+          "p_empty": 0.0,
+          "visible": true,
+          "since": "2026-12-18T19:00:12.500000+00:00"
+        },
+        {
+          "check": 26,
+          "frame": 312,
+          "second": 13.0,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5734,
+            0.6183,
+            0.6001
+          ],
+          "state": "has_food",
+          "p_empty": 0.962,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 26,
+          "frame": 312,
+          "second": 13.0,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 26,
+          "frame": 312,
+          "second": 13.0,
+          "plate": 9,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6389,
+            0.5617,
+            0.6738,
+            0.5935
+          ],
+          "state": "has_food",
+          "p_empty": 0.886,
+          "visible": true,
+          "since": "2026-12-18T19:00:07.500000+00:00"
+        },
+        {
+          "check": 26,
+          "frame": 312,
+          "second": 13.0,
+          "plate": 13,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6605,
+            0.5956,
+            0.6842,
+            0.6118
+          ],
+          "state": "unknown",
+          "p_empty": 0.904,
+          "visible": false,
+          "since": "2026-12-18T19:00:11.500000+00:00"
+        },
+        {
+          "check": 26,
+          "frame": 312,
+          "second": 13.0,
+          "plate": 10,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6372,
+            0.801,
+            0.6909,
+            0.8561
+          ],
+          "state": "unknown",
+          "p_empty": 0.964,
+          "visible": false,
+          "since": "2026-12-18T19:00:09+00:00"
+        },
+        {
+          "check": 26,
+          "frame": 312,
+          "second": 13.0,
+          "plate": 11,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.6299,
+            0.7647,
+            0.6566,
+            0.7951
+          ],
+          "state": "unknown",
+          "p_empty": 0.027,
+          "visible": false,
+          "since": "2026-12-18T19:00:09.500000+00:00"
+        },
+        {
+          "check": 26,
+          "frame": 312,
+          "second": 13.0,
+          "plate": 12,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.634,
+            0.7944,
+            0.6536,
+            0.8308
+          ],
+          "state": "unknown",
+          "p_empty": 0.982,
+          "visible": false,
+          "since": "2026-12-18T19:00:11+00:00"
+        },
+        {
+          "check": 26,
+          "frame": 312,
+          "second": 13.0,
+          "plate": 14,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.5851,
+            0.8278,
+            0.6387,
+            0.8772
+          ],
+          "state": "unknown",
+          "p_empty": 0.178,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 26,
+          "frame": 312,
+          "second": 13.0,
+          "plate": 15,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6788,
+            0.8189,
+            0.7266,
+            0.8692
+          ],
+          "state": "unknown",
+          "p_empty": 0.444,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 26,
+          "frame": 312,
+          "second": 13.0,
+          "plate": 16,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.5932,
+            0.7155,
+            0.628,
+            0.7578
+          ],
+          "state": "unknown",
+          "p_empty": 0.903,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 26,
+          "frame": 312,
+          "second": 13.0,
+          "plate": 17,
+          "table": "T4",
+          "seat": "T4-B1",
+          "box": [
+            0.6535,
+            0.7244,
+            0.7034,
+            0.7676
+          ],
+          "state": "unknown",
+          "p_empty": 0.0,
+          "visible": true,
+          "since": "2026-12-18T19:00:12.500000+00:00"
+        },
+        {
+          "check": 27,
+          "frame": 324,
+          "second": 13.5,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5734,
+            0.6183,
+            0.6001
+          ],
+          "state": "has_food",
+          "p_empty": 0.962,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 27,
+          "frame": 324,
+          "second": 13.5,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 27,
+          "frame": 324,
+          "second": 13.5,
+          "plate": 9,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6389,
+            0.5617,
+            0.6738,
+            0.5935
+          ],
+          "state": "has_food",
+          "p_empty": 0.886,
+          "visible": true,
+          "since": "2026-12-18T19:00:07.500000+00:00"
+        },
+        {
+          "check": 27,
+          "frame": 324,
+          "second": 13.5,
+          "plate": 13,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6605,
+            0.5956,
+            0.6842,
+            0.6118
+          ],
+          "state": "unknown",
+          "p_empty": 0.904,
+          "visible": false,
+          "since": "2026-12-18T19:00:11.500000+00:00"
+        },
+        {
+          "check": 27,
+          "frame": 324,
+          "second": 13.5,
+          "plate": 10,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6372,
+            0.801,
+            0.6909,
+            0.8561
+          ],
+          "state": "unknown",
+          "p_empty": 0.964,
+          "visible": false,
+          "since": "2026-12-18T19:00:09+00:00"
+        },
+        {
+          "check": 27,
+          "frame": 324,
+          "second": 13.5,
+          "plate": 11,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.6299,
+            0.7647,
+            0.6566,
+            0.7951
+          ],
+          "state": "unknown",
+          "p_empty": 0.027,
+          "visible": false,
+          "since": "2026-12-18T19:00:09.500000+00:00"
+        },
+        {
+          "check": 27,
+          "frame": 324,
+          "second": 13.5,
+          "plate": 12,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.634,
+            0.7944,
+            0.6536,
+            0.8308
+          ],
+          "state": "unknown",
+          "p_empty": 0.982,
+          "visible": false,
+          "since": "2026-12-18T19:00:11+00:00"
+        },
+        {
+          "check": 27,
+          "frame": 324,
+          "second": 13.5,
+          "plate": 14,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.5854,
+            0.8282,
+            0.6387,
+            0.8781
+          ],
+          "state": "unknown",
+          "p_empty": 0.141,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 27,
+          "frame": 324,
+          "second": 13.5,
+          "plate": 15,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6798,
+            0.8173,
+            0.7257,
+            0.8676
+          ],
+          "state": "unknown",
+          "p_empty": 0.994,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 27,
+          "frame": 324,
+          "second": 13.5,
+          "plate": 16,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.5864,
+            0.7173,
+            0.6279,
+            0.7595
+          ],
+          "state": "unknown",
+          "p_empty": 0.008,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 27,
+          "frame": 324,
+          "second": 13.5,
+          "plate": 17,
+          "table": "T4",
+          "seat": "T4-B1",
+          "box": [
+            0.6535,
+            0.7243,
+            0.703,
+            0.7677
+          ],
+          "state": "unknown",
+          "p_empty": 0.0,
+          "visible": true,
+          "since": "2026-12-18T19:00:12.500000+00:00"
+        },
+        {
+          "check": 28,
+          "frame": 336,
+          "second": 14.0,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5826,
+            0.574,
+            0.6182,
+            0.6001
+          ],
+          "state": "has_food",
+          "p_empty": 0.999,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 28,
+          "frame": 336,
+          "second": 14.0,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 28,
+          "frame": 336,
+          "second": 14.0,
+          "plate": 9,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6389,
+            0.5617,
+            0.6738,
+            0.5935
+          ],
+          "state": "has_food",
+          "p_empty": 0.886,
+          "visible": false,
+          "since": "2026-12-18T19:00:07.500000+00:00"
+        },
+        {
+          "check": 28,
+          "frame": 336,
+          "second": 14.0,
+          "plate": 13,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6605,
+            0.5956,
+            0.6842,
+            0.6118
+          ],
+          "state": "unknown",
+          "p_empty": 0.904,
+          "visible": false,
+          "since": "2026-12-18T19:00:11.500000+00:00"
+        },
+        {
+          "check": 28,
+          "frame": 336,
+          "second": 14.0,
+          "plate": 10,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6372,
+            0.801,
+            0.6909,
+            0.8561
+          ],
+          "state": "unknown",
+          "p_empty": 0.964,
+          "visible": false,
+          "since": "2026-12-18T19:00:09+00:00"
+        },
+        {
+          "check": 28,
+          "frame": 336,
+          "second": 14.0,
+          "plate": 11,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.6299,
+            0.7647,
+            0.6566,
+            0.7951
+          ],
+          "state": "unknown",
+          "p_empty": 0.027,
+          "visible": false,
+          "since": "2026-12-18T19:00:09.500000+00:00"
+        },
+        {
+          "check": 28,
+          "frame": 336,
+          "second": 14.0,
+          "plate": 12,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.634,
+            0.7944,
+            0.6536,
+            0.8308
+          ],
+          "state": "unknown",
+          "p_empty": 0.982,
+          "visible": false,
+          "since": "2026-12-18T19:00:11+00:00"
+        },
+        {
+          "check": 28,
+          "frame": 336,
+          "second": 14.0,
+          "plate": 14,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.5855,
+            0.8285,
+            0.6388,
+            0.8778
+          ],
+          "state": "has_food",
+          "p_empty": 0.767,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 28,
+          "frame": 336,
+          "second": 14.0,
+          "plate": 15,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6798,
+            0.8173,
+            0.7257,
+            0.8676
+          ],
+          "state": "unknown",
+          "p_empty": 0.994,
+          "visible": false,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 28,
+          "frame": 336,
+          "second": 14.0,
+          "plate": 16,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.579,
+            0.7167,
+            0.6278,
+            0.7601
+          ],
+          "state": "unknown",
+          "p_empty": 0.022,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 28,
+          "frame": 336,
+          "second": 14.0,
+          "plate": 17,
+          "table": "T4",
+          "seat": "T4-B1",
+          "box": [
+            0.6538,
+            0.7242,
+            0.7031,
+            0.7677
+          ],
+          "state": "has_food",
+          "p_empty": 0.006,
+          "visible": true,
+          "since": "2026-12-18T19:00:12.500000+00:00"
+        },
+        {
+          "check": 29,
+          "frame": 348,
+          "second": 14.5,
+          "plate": 3,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5871,
+            0.5742,
+            0.6183,
+            0.6003
+          ],
+          "state": "empty",
+          "p_empty": 0.991,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 29,
+          "frame": 348,
+          "second": 14.5,
+          "plate": 8,
+          "table": "T3",
+          "seat": "T3-C1",
+          "box": [
+            0.5874,
+            0.5783,
+            0.6065,
+            0.5928
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:03+00:00"
+        },
+        {
+          "check": 29,
+          "frame": 348,
+          "second": 14.5,
+          "plate": 9,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6389,
+            0.5617,
+            0.6738,
+            0.5935
+          ],
+          "state": "has_food",
+          "p_empty": 0.886,
+          "visible": false,
+          "since": "2026-12-18T19:00:07.500000+00:00"
+        },
+        {
+          "check": 29,
+          "frame": 348,
+          "second": 14.5,
+          "plate": 13,
+          "table": "T3",
+          "seat": "T3-B1",
+          "box": [
+            0.6605,
+            0.5956,
+            0.6842,
+            0.6118
+          ],
+          "state": "unknown",
+          "p_empty": 0.904,
+          "visible": false,
+          "since": "2026-12-18T19:00:11.500000+00:00"
+        },
+        {
+          "check": 29,
+          "frame": 348,
+          "second": 14.5,
+          "plate": 10,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6372,
+            0.801,
+            0.6909,
+            0.8561
+          ],
+          "state": "unknown",
+          "p_empty": 0.964,
+          "visible": false,
+          "since": "2026-12-18T19:00:09+00:00"
+        },
+        {
+          "check": 29,
+          "frame": 348,
+          "second": 14.5,
+          "plate": 11,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.6299,
+            0.7647,
+            0.6566,
+            0.7951
+          ],
+          "state": "unknown",
+          "p_empty": 0.027,
+          "visible": false,
+          "since": "2026-12-18T19:00:09.500000+00:00"
+        },
+        {
+          "check": 29,
+          "frame": 348,
+          "second": 14.5,
+          "plate": 12,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.634,
+            0.7944,
+            0.6536,
+            0.8308
+          ],
+          "state": "unknown",
+          "p_empty": 0.982,
+          "visible": false,
+          "since": "2026-12-18T19:00:11+00:00"
+        },
+        {
+          "check": 29,
+          "frame": 348,
+          "second": 14.5,
+          "plate": 14,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.5855,
+            0.8284,
+            0.6386,
+            0.878
+          ],
+          "state": "has_food",
+          "p_empty": 0.088,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 29,
+          "frame": 348,
+          "second": 14.5,
+          "plate": 15,
+          "table": "T4",
+          "seat": "T4-E1",
+          "box": [
+            0.6832,
+            0.8206,
+            0.724,
+            0.8712
+          ],
+          "state": "unknown",
+          "p_empty": 1.0,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 29,
+          "frame": 348,
+          "second": 14.5,
+          "plate": 16,
+          "table": "T4",
+          "seat": "T4-C1",
+          "box": [
+            0.5884,
+            0.7169,
+            0.6289,
+            0.7598
+          ],
+          "state": "has_food",
+          "p_empty": 0.002,
+          "visible": true,
+          "since": "2026-12-18T19:00:12+00:00"
+        },
+        {
+          "check": 29,
+          "frame": 348,
+          "second": 14.5,
+          "plate": 17,
+          "table": "T4",
+          "seat": "T4-B1",
+          "box": [
+            0.6521,
+            0.7231,
+            0.7013,
+            0.767
+          ],
+          "state": "has_food",
+          "p_empty": 0.945,
+          "visible": true,
+          "since": "2026-12-18T19:00:12.500000+00:00"
+        }
+      ]
+    },
+    {
+      "clip": "mixkit_12933-720.mp4",
+      "layout": "stock_12933",
+      "checks": 22,
+      "every_s": 0.5,
+      "plate_readings": {
+        "T1": {
+          "has_food": 11,
+          "empty": 20,
+          "unknown": 14,
+          "not_visible": 14,
+          "plates": 4
+        }
+      },
+      "check_ms_p50": 18.9,
+      "check_ms_p95": 54.1,
+      "sheets": "C:\\Pinnacloid\\RestaurantAI-plates\\data\\processed\\plates_eval\\mixkit_12933-720",
+      "rows": [
+        {
+          "check": 0,
+          "frame": 0,
+          "second": 0.0,
+          "plate": 1,
+          "table": "T1",
+          "seat": "T1-S1",
+          "box": [
+            0.0,
+            0.9009,
+            0.128,
+            0.9702
+          ],
+          "state": "unknown",
+          "p_empty": 0.991,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 0,
+          "frame": 0,
+          "second": 0.0,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4979,
+            0.8291,
+            0.6307,
+            0.8889
+          ],
+          "state": "unknown",
+          "p_empty": 0.98,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 1,
+          "frame": 15,
+          "second": 0.5,
+          "plate": 1,
+          "table": "T1",
+          "seat": "T1-S1",
+          "box": [
+            0.0,
+            0.9009,
+            0.128,
+            0.9702
+          ],
+          "state": "unknown",
+          "p_empty": 0.991,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 1,
+          "frame": 15,
+          "second": 0.5,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4932,
+            0.8316,
+            0.6298,
+            0.8942
+          ],
+          "state": "unknown",
+          "p_empty": 0.997,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 2,
+          "frame": 30,
+          "second": 1.0,
+          "plate": 1,
+          "table": "T1",
+          "seat": "T1-S1",
+          "box": [
+            0.0,
+            0.9009,
+            0.128,
+            0.9702
+          ],
+          "state": "unknown",
+          "p_empty": 0.991,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 2,
+          "frame": 30,
+          "second": 1.0,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4916,
+            0.8401,
+            0.6234,
+            0.9005
+          ],
+          "state": "empty",
+          "p_empty": 0.997,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 2,
+          "frame": 30,
+          "second": 1.0,
+          "plate": 3,
+          "table": "T1",
+          "seat": "T1-S1",
+          "box": [
+            0.2997,
+            0.7977,
+            0.4775,
+            0.8737
+          ],
+          "state": "unknown",
+          "p_empty": 0.0,
+          "visible": true,
+          "since": "2026-12-18T19:00:01.001000+00:00"
+        },
+        {
+          "check": 3,
+          "frame": 45,
+          "second": 1.5,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4916,
+            0.8401,
+            0.6234,
+            0.9005
+          ],
+          "state": "empty",
+          "p_empty": 0.997,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 3,
+          "frame": 45,
+          "second": 1.5,
+          "plate": 3,
+          "table": "T1",
+          "seat": "T1-S1",
+          "box": [
+            0.2997,
+            0.7977,
+            0.4775,
+            0.8737
+          ],
+          "state": "unknown",
+          "p_empty": 0.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:01.001000+00:00"
+        },
+        {
+          "check": 4,
+          "frame": 60,
+          "second": 2.0,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4916,
+            0.8401,
+            0.6234,
+            0.9005
+          ],
+          "state": "empty",
+          "p_empty": 0.997,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 4,
+          "frame": 60,
+          "second": 2.0,
+          "plate": 3,
+          "table": "T1",
+          "seat": "T1-S1",
+          "box": [
+            0.2997,
+            0.7977,
+            0.4775,
+            0.8737
+          ],
+          "state": "unknown",
+          "p_empty": 0.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:01.001000+00:00"
+        },
+        {
+          "check": 5,
+          "frame": 75,
+          "second": 2.5,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4643,
+            0.8285,
+            0.6007,
+            0.8997
+          ],
+          "state": "empty",
+          "p_empty": 0.979,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 5,
+          "frame": 75,
+          "second": 2.5,
+          "plate": 3,
+          "table": "T1",
+          "seat": "T1-S1",
+          "box": [
+            0.2997,
+            0.7977,
+            0.4775,
+            0.8737
+          ],
+          "state": "unknown",
+          "p_empty": 0.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:01.001000+00:00"
+        },
+        {
+          "check": 6,
+          "frame": 90,
+          "second": 3.0,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4524,
+            0.8398,
+            0.5879,
+            0.8993
+          ],
+          "state": "empty",
+          "p_empty": 0.999,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 6,
+          "frame": 90,
+          "second": 3.0,
+          "plate": 3,
+          "table": "T1",
+          "seat": "T1-S1",
+          "box": [
+            0.2579,
+            0.8073,
+            0.4329,
+            0.8745
+          ],
+          "state": "unknown",
+          "p_empty": 0.0,
+          "visible": true,
+          "since": "2026-12-18T19:00:01.001000+00:00"
+        },
+        {
+          "check": 7,
+          "frame": 105,
+          "second": 3.5,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4355,
+            0.8356,
+            0.5718,
+            0.8984
+          ],
+          "state": "empty",
+          "p_empty": 0.999,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 7,
+          "frame": 105,
+          "second": 3.5,
+          "plate": 3,
+          "table": "T1",
+          "seat": "T1-S1",
+          "box": [
+            0.2579,
+            0.8073,
+            0.4329,
+            0.8745
+          ],
+          "state": "unknown",
+          "p_empty": 0.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:01.001000+00:00"
+        },
+        {
+          "check": 8,
+          "frame": 120,
+          "second": 4.0,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4201,
+            0.8395,
+            0.5571,
+            0.902
+          ],
+          "state": "empty",
+          "p_empty": 0.999,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 8,
+          "frame": 120,
+          "second": 4.0,
+          "plate": 3,
+          "table": "T1",
+          "seat": "T1-S1",
+          "box": [
+            0.2579,
+            0.8073,
+            0.4329,
+            0.8745
+          ],
+          "state": "unknown",
+          "p_empty": 0.0,
+          "visible": false,
+          "since": "2026-12-18T19:00:01.001000+00:00"
+        },
+        {
+          "check": 9,
+          "frame": 135,
+          "second": 4.5,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4201,
+            0.8395,
+            0.5571,
+            0.902
+          ],
+          "state": "empty",
+          "p_empty": 0.999,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 9,
+          "frame": 135,
+          "second": 4.5,
+          "plate": 4,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.6001,
+            0.7954,
+            0.8165,
+            0.8804
+          ],
+          "state": "unknown",
+          "p_empty": 0.021,
+          "visible": true,
+          "since": "2026-12-18T19:00:04.504500+00:00"
+        },
+        {
+          "check": 10,
+          "frame": 150,
+          "second": 5.0,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4128,
+            0.8365,
+            0.5505,
+            0.9035
+          ],
+          "state": "empty",
+          "p_empty": 0.992,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 10,
+          "frame": 150,
+          "second": 5.0,
+          "plate": 4,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.6047,
+            0.7967,
+            0.8194,
+            0.8809
+          ],
+          "state": "unknown",
+          "p_empty": 0.04,
+          "visible": true,
+          "since": "2026-12-18T19:00:04.504500+00:00"
+        },
+        {
+          "check": 11,
+          "frame": 165,
+          "second": 5.51,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4128,
+            0.8365,
+            0.5505,
+            0.9035
+          ],
+          "state": "empty",
+          "p_empty": 0.992,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 11,
+          "frame": 165,
+          "second": 5.51,
+          "plate": 4,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.5939,
+            0.7984,
+            0.8193,
+            0.8857
+          ],
+          "state": "has_food",
+          "p_empty": 0.038,
+          "visible": true,
+          "since": "2026-12-18T19:00:04.504500+00:00"
+        },
+        {
+          "check": 12,
+          "frame": 180,
+          "second": 6.01,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4128,
+            0.8365,
+            0.5505,
+            0.9035
+          ],
+          "state": "empty",
+          "p_empty": 0.992,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 12,
+          "frame": 180,
+          "second": 6.01,
+          "plate": 4,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.6072,
+            0.7986,
+            0.822,
+            0.8884
+          ],
+          "state": "has_food",
+          "p_empty": 0.006,
+          "visible": true,
+          "since": "2026-12-18T19:00:04.504500+00:00"
+        },
+        {
+          "check": 13,
+          "frame": 195,
+          "second": 6.51,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4143,
+            0.8563,
+            0.5515,
+            0.9196
+          ],
+          "state": "empty",
+          "p_empty": 0.999,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 13,
+          "frame": 195,
+          "second": 6.51,
+          "plate": 4,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.622,
+            0.8055,
+            0.8262,
+            0.8906
+          ],
+          "state": "has_food",
+          "p_empty": 0.064,
+          "visible": true,
+          "since": "2026-12-18T19:00:04.504500+00:00"
+        },
+        {
+          "check": 14,
+          "frame": 210,
+          "second": 7.01,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4134,
+            0.8612,
+            0.5524,
+            0.9227
+          ],
+          "state": "empty",
+          "p_empty": 0.998,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 14,
+          "frame": 210,
+          "second": 7.01,
+          "plate": 4,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.6178,
+            0.8008,
+            0.827,
+            0.8981
+          ],
+          "state": "has_food",
+          "p_empty": 0.138,
+          "visible": true,
+          "since": "2026-12-18T19:00:04.504500+00:00"
+        },
+        {
+          "check": 15,
+          "frame": 225,
+          "second": 7.51,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4074,
+            0.8641,
+            0.5458,
+            0.9271
+          ],
+          "state": "empty",
+          "p_empty": 0.999,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 15,
+          "frame": 225,
+          "second": 7.51,
+          "plate": 4,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.611,
+            0.8077,
+            0.8223,
+            0.9049
+          ],
+          "state": "has_food",
+          "p_empty": 0.155,
+          "visible": true,
+          "since": "2026-12-18T19:00:04.504500+00:00"
+        },
+        {
+          "check": 16,
+          "frame": 240,
+          "second": 8.01,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.3989,
+            0.8621,
+            0.5377,
+            0.9237
+          ],
+          "state": "empty",
+          "p_empty": 0.999,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 16,
+          "frame": 240,
+          "second": 8.01,
+          "plate": 4,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.6098,
+            0.8093,
+            0.8162,
+            0.9014
+          ],
+          "state": "has_food",
+          "p_empty": 0.293,
+          "visible": true,
+          "since": "2026-12-18T19:00:04.504500+00:00"
+        },
+        {
+          "check": 17,
+          "frame": 255,
+          "second": 8.51,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.3989,
+            0.8621,
+            0.5377,
+            0.9237
+          ],
+          "state": "empty",
+          "p_empty": 0.999,
+          "visible": false,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 17,
+          "frame": 255,
+          "second": 8.51,
+          "plate": 4,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.611,
+            0.8085,
+            0.8179,
+            0.9012
+          ],
+          "state": "has_food",
+          "p_empty": 0.189,
+          "visible": true,
+          "since": "2026-12-18T19:00:04.504500+00:00"
+        },
+        {
+          "check": 18,
+          "frame": 270,
+          "second": 9.01,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4047,
+            0.8596,
+            0.5457,
+            0.9232
+          ],
+          "state": "empty",
+          "p_empty": 0.999,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 18,
+          "frame": 270,
+          "second": 9.01,
+          "plate": 4,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.6171,
+            0.804,
+            0.8259,
+            0.9005
+          ],
+          "state": "has_food",
+          "p_empty": 0.03,
+          "visible": true,
+          "since": "2026-12-18T19:00:04.504500+00:00"
+        },
+        {
+          "check": 19,
+          "frame": 285,
+          "second": 9.51,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.4098,
+            0.8574,
+            0.5522,
+            0.9205
+          ],
+          "state": "empty",
+          "p_empty": 0.999,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 19,
+          "frame": 285,
+          "second": 9.51,
+          "plate": 4,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.6171,
+            0.804,
+            0.8259,
+            0.9005
+          ],
+          "state": "has_food",
+          "p_empty": 0.03,
+          "visible": false,
+          "since": "2026-12-18T19:00:04.504500+00:00"
+        },
+        {
+          "check": 20,
+          "frame": 300,
+          "second": 10.01,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.414,
+            0.8597,
+            0.553,
+            0.9238
+          ],
+          "state": "empty",
+          "p_empty": 1.0,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 20,
+          "frame": 300,
+          "second": 10.01,
+          "plate": 4,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.6291,
+            0.8048,
+            0.84,
+            0.9034
+          ],
+          "state": "has_food",
+          "p_empty": 0.028,
+          "visible": true,
+          "since": "2026-12-18T19:00:04.504500+00:00"
+        },
+        {
+          "check": 21,
+          "frame": 315,
+          "second": 10.51,
+          "plate": 2,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.418,
+            0.8578,
+            0.5585,
+            0.9236
+          ],
+          "state": "empty",
+          "p_empty": 0.999,
+          "visible": true,
+          "since": "2026-12-18T19:00:00+00:00"
+        },
+        {
+          "check": 21,
+          "frame": 315,
+          "second": 10.51,
+          "plate": 4,
+          "table": "T1",
+          "seat": "T1-S2",
+          "box": [
+            0.6319,
+            0.8082,
+            0.8475,
+            0.9045
+          ],
+          "state": "has_food",
+          "p_empty": 0.037,
+          "visible": true,
+          "since": "2026-12-18T19:00:04.504500+00:00"
+        }
+      ]
+    }
+  ]
+}

@@ -19,6 +19,7 @@ from restaurant_ai.occupancy.pipeline import PersonState
 from restaurant_ai.occupancy.staff_filter import Exclusion
 from restaurant_ai.occupancy.states import TableState
 from restaurant_ai.pipeline.engine import FrameOutput
+from restaurant_ai.plates import PlateState, PlateView
 from restaurant_ai.posture import Posture
 from restaurant_ai.table_mapping.model import CameraLayout
 
@@ -31,6 +32,12 @@ STATE_COLORS = {  # BGR, table outline per state (Module 2.7)
     TableState.UNKNOWN: (160, 160, 160),
     TableState.NEEDS_VERIFICATION: (0, 230, 255),
 }
+PLATE_COLORS = {  # BGR (Module 4.2)
+    PlateState.HAS_FOOD: (60, 200, 60),
+    PlateState.EMPTY: (0, 140, 255),
+    PlateState.UNKNOWN: (200, 200, 200),
+}
+PLATE_TEXT = {PlateState.HAS_FOOD: "food", PlateState.EMPTY: "empty", PlateState.UNKNOWN: "?"}
 POSTURE_TEXT = {Posture.SITTING: "sit", Posture.STANDING: "stand", Posture.UNKNOWN: "?"}
 ZONE_TEXT = {
     Exclusion.STAFF: "staff",
@@ -91,6 +98,24 @@ def person_labels(states: list[PersonState]) -> list[str]:
     return labels
 
 
+def draw_plates(image: Image, plates: tuple[PlateView, ...]) -> None:
+    """Each plate outlined in its state's colour with "food", "empty" or "?"; a plate not
+    seen at the last check (covered, or missed) is drawn thin and marked "hidden".
+    In place, after anonymisation."""
+    height, width = image.shape[:2]
+    for plate in plates:
+        x1, y1, x2, y2 = plate.box
+        p1 = (int(x1 * width), int(y1 * height))
+        p2 = (int(x2 * width), int(y2 * height))
+        color = PLATE_COLORS[plate.state]
+        cv2.rectangle(image, p1, p2, color, 2 if plate.visible else 1, cv2.LINE_AA)
+        text = PLATE_TEXT[plate.state] + ("" if plate.visible else " hidden")
+        cv2.putText(
+            image, text, (p1[0], max(10, p1[1] - 3)), cv2.FONT_HERSHEY_SIMPLEX, 0.4, color, 1,
+            cv2.LINE_AA,
+        )  # fmt: skip
+
+
 def render_frame(
     out: FrameOutput,
     header: str,
@@ -139,4 +164,5 @@ def render_frame(
                 for t in out.tables
             },
         )
+        draw_plates(image, out.plates)
     return image

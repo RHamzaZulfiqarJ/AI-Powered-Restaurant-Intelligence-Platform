@@ -1,8 +1,9 @@
 """Build a ``CameraService`` from configuration with the real models (Module 3.2).
 
 Loads the people (pose) model and, when the camera has a layout, the tabletop object
-model; warms both up. Live frames are always anonymised with the configured privacy
-filter (``config/privacy.json``). Models are released when the service stops.
+model and the plate models (Module 4.2); warms them up. Live frames are always
+anonymised with the configured privacy filter (``config/privacy.json``). Models are
+released when the service stops.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from restaurant_ai.detection.yolo import YoloDetector
 from restaurant_ai.layout_discovery import AutoLayoutConfig, load_auto_layout_config
 from restaurant_ai.pipeline.config import ServiceConfig, load_service_config
 from restaurant_ai.pipeline.service import CameraService
+from restaurant_ai.plates import PlateModels, load_plates_config
 from restaurant_ai.table_mapping import find_layout
 from restaurant_ai.table_mapping.overrides import has_override, load_override
 
@@ -68,14 +70,19 @@ def build_service(
     wants_objects = layout is not None or auto_layout is not None or has_override(camera_id)
     objects = YoloDetector(models.objects) if wants_objects and models.objects is not None else None
     tables = _table_detector(camera_id, auto_layout)
+    plates = _plate_models(camera_id) if wants_objects else None
     try:
         detector.warmup()
         if objects is not None:
             objects.warmup()
         if tables is not None:
             tables.warmup()
+        if plates is not None:
+            plates.warmup()
         source = build_source(camera)
     except BaseException:
+        if plates is not None:
+            plates.close()
         if tables is not None:
             tables.close()
         if objects is not None:
@@ -84,6 +91,8 @@ def build_service(
         raise
 
     def release() -> None:
+        if plates is not None:
+            plates.close()
         if tables is not None:
             tables.close()
         if objects is not None:
@@ -103,6 +112,7 @@ def build_service(
         auto_layout=auto_layout,
         auto_state_path=auto_layout_path(camera_id),
         table_detector=tables,
+        plate_models=plates,
     )
     override = load_override(camera_id)
     if override is not None:  # set by the server (Module 3.10): used until it is cleared
@@ -128,4 +138,17 @@ def _table_detector(
             camera_id,
             exc,
         )
+        return None
+
+
+def _plate_models(camera_id: str) -> PlateModels | None:
+    """The plate detector and classifier (Module 4.2); ``None`` (with a warning) if the
+    check is off or the weights cannot be loaded: everything else runs unchanged."""
+    config = load_plates_config()
+    if not config.enabled:
+        return None
+    try:
+        return PlateModels(config)
+    except Exception as exc:  # weights not copied to models/plates/, hash mismatch...
+        logger.warning("%s: plate check unavailable (%s)", camera_id, exc)
         return None

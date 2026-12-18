@@ -1,6 +1,6 @@
 # AI Pipeline
 
-This document explains how the Python pipeline turns camera frames into per-table occupancy, for an engineer new to the project. Each camera is read in its own thread. The newest frame is processed 3 times per second: YOLO26 pose detection, duplicate removal, ByteTrack tracking, sitting/standing rules, staff filtering and seat assignment. The result feeds a per-table state machine (Empty, Occupied, Away, Needs Cleaning, with Unknown and Needs Verification overlays), a locked party size, tabletop checks, timers and session history. Tables are found automatically (YOLOE-26s-seg plus the COCO detector) unless a hand-drawn layout exists. Faces are blurred in every frame that leaves the process. History goes to a local SQLite database. An outbox in that database feeds a bridge to the ASP.NET Core server. **Every number below was measured on public stock footage. None of it is restaurant CCTV.** All accuracy figures are provisional until the pipeline is re-validated on the deployment camera (phase_reports/phase1_report.md, decision 2026-12-04).
+This document explains how the Python pipeline turns camera frames into per-table occupancy, for an engineer new to the project. Each camera is read in its own thread. The newest frame is processed 10 times per second: YOLO26 pose detection, duplicate removal, ByteTrack tracking, sitting/standing rules, staff filtering and seat assignment. The result feeds a per-table state machine (Empty, Occupied, Away, Needs Cleaning, with Unknown and Needs Verification overlays), a locked party size, tabletop checks, plates (has food or empty), timers and session history. Tables are found automatically (YOLOE-26s-seg plus the COCO detector) unless a hand-drawn layout exists. Faces are blurred in every frame that leaves the process. History goes to a local SQLite database. An outbox in that database feeds a bridge to the ASP.NET Core server. **Every number below was measured on public stock footage. None of it is restaurant CCTV.** All accuracy figures are provisional until the pipeline is re-validated on the deployment camera (phase_reports/phase1_report.md, decision 2026-12-04).
 
 All report paths below are relative to `reports/`. Configuration files are in `config/`.
 
@@ -27,6 +27,7 @@ All report paths below are relative to `reports/`. Configuration files are in `c
    ▼
  table state machine ◄── tabletop items (yolo26s @960, every 5 s)   config/table_states.json, config/tabletop.json
    │   + locked occupancy count
+   │   plates per table: has food / empty (own detector + classifier, every 2 s)   config/plates.json
    ▼
  timers and sessions ─► SQLite history (data/db/history.sqlite) ─► outbox ─► bridge ─► ASP.NET Core server
                                         config/service.json             config/bridge.json
@@ -50,6 +51,7 @@ The per-frame logic lives in one engine (`pipeline/engine.py`, `CameraEngine`). 
 | Locked count | 2.8 | `table_states.json` | 100 % settled accuracy under light synthetic noise | benchmarks/locked_count_eval.md |
 | Tabletop | 2.9 | `tabletop.json` | Needs Cleaning detected in 100 % of synthetic sessions | benchmarks/tabletop_eval.md |
 | Timers, sessions | 2.10 | `settings.json` (time zone) | 60 s outage counted as 60.3 s unobserved; sessions resumed | benchmarks/timers_eval.md |
+| Plates | 4.2 | `plates.json` | Classifier 96.5 % sharp / 93.0 % far; detector precision about 92 %, recall about 80 % by eye | module_reports/4.2_plates.md |
 | Automatic layout | 3.5 | `auto_layout.json` | State agreement 98.5 % with the hand-drawn layout (clip 4385) | benchmarks/auto_layout_eval.md |
 | History, bridge | 3.1, 3.9 | `service.json`, `bridge.json` | Replaying all events adds 0 rows; event handover p50 about 2 µs | benchmarks/database_eval.md |
 
@@ -218,7 +220,13 @@ Overlays keep the base state underneath. Per-camera overrides are supported. All
 
 **What it does.** Every 5 s the COCO model (`yolo26s.pt`) looks for 22 item classes (cups, glasses, bottles, cutlery, food, bags, phones, laptops, books) whose base point is inside the tabletop. Each table learns its own setting while Empty for 60 s, so no venue item list is needed. A tabletop more than half covered by people is "not observable", never "clear" (`config/tabletop.json`). The image-difference fallback is off: it reacted to table runners and passers-by.
 
-**Measured** (benchmarks/tabletop_eval.md): Needs Cleaning detected in 100 % of synthetic sessions at every noise level; cleaning-delay error about +10 s up to 30 % of items missed. On clip 4385 the per-second decisions were checked by eye (module_reports/2.9_tabletop.md). Plates are not a COCO class. Cleaning status is not a primary goal (decision 2026-12-07, phase_reports/phase2_report.md).
+**Measured** (benchmarks/tabletop_eval.md): Needs Cleaning detected in 100 % of synthetic sessions at every noise level; cleaning-delay error about +10 s up to 30 % of items missed. On clip 4385 the per-second decisions were checked by eye (module_reports/2.9_tabletop.md). Plates are not a COCO class (they have their own models since Module 4.2, section 14b). Cleaning status is not a primary goal (decision 2026-12-07, phase_reports/phase2_report.md).
+
+## 14b. Plates: has food or empty (Module 4.2)
+
+**What it does.** Every 2 s up to 4 tables are cropped (tabletop plus 20 %) and searched for plates with our own detector (YOLO26s, one class, trained on Open Images V7 and LVIS photos). Each plate is read by our own classifier (YOLO26s-cls): P(empty) ≥ 0.8 is empty; finished and clean both count as empty. Plates are followed from check to check; a plate changes state only when 3 readings in a row agree. While a guest's wrist is over a plate it keeps its state. A plate covered by people is "not visible", never empty. Each plate belongs to the nearest seat. Sizes are relative to the table (`config/plates.json`); weights in `models/plates/` (git-ignored). Plates are drawn on the live picture; they do not reach the server yet.
+
+**Measured** (module_reports/4.2_plates.md): classifier 96.5 % right on sharp crops and 93.0 % on far-camera copies (431 test crops checked by eye); detector about 92 % precision and 80 % recall on dining plates, by eye; 7 public clips checked by eye; 30-min soak at 10 FPS passed with plates on (check about 80 ms every 2 s).
 
 ## 15. Timers and session history (Module 2.10)
 
@@ -260,4 +268,5 @@ COCO alone vs YOLOE alone on sampled frames of 4385 matched 3 / 5 and 1 / 5 hand
 - Per-table occupancy accuracy from human per-table labels (only derived truth; module_reports/2.6_seat_association.md).
 - Any timer on real-time dining: the clips are 10–15 s long (phase_reports/phase2_report.md).
 - A real RTSP CCTV camera, multi-hour runs and several cameras on one GPU beyond the two-camera run in 3.4 (phase_reports/phase2_report.md, module_reports/3.4_live_video.md).
+- A plate going from "has food" to "empty" at the end of a meal: free clips last 6-26 s (module_reports/4.2_plates.md).
 - Any figure on restaurant CCTV.

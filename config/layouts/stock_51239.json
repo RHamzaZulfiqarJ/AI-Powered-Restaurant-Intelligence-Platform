@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "camera_id": "stock_51239",
+  "reference": {
+    "width": 1280,
+    "height": 720,
+    "source": "data/raw/public_mixkit/mixkit_51239-720.mp4#frame=middle"
+  },
+  "author": "dev (stock footage)",
+  "notes": "Development layout for public clip mixkit_51239 (Mixkit Stock Video Free License): high angle over a booth table, two guests, bowls and plates; slight handheld movement. Plate check tests (Module 4.2).",
+  "tables": [
+    {
+      "id": "T1",
+      "label": "",
+      "polygon": [
+        [
+          0.37,
+          0.42
+        ],
+        [
+          0.53,
+          0.42
+        ],
+        [
+          0.7,
+          0.99
+        ],
+        [
+          0.28,
+          0.99
+        ]
+      ],
+      "tabletop": [
+        [
+          0.38,
+          0.44
+        ],
+        [
+          0.52,
+          0.44
+        ],
+        [
+          0.68,
+          0.99
+        ],
+        [
+          0.3,
+          0.99
+        ]
+      ],
+      "seats": [
+        {
+          "id": "T1-S1",
+          "type": "chair",
+          "polygon": [
+            [
+              0.05,
+              0.3
+            ],
+            [
+              0.33,
+              0.3
+            ],
+            [
+              0.33,
+              0.99
+            ],
+            [
+              0.05,
+              0.99
+            ]
+          ]
+        },
+        {
+          "id": "T1-S2",
+          "type": "chair",
+          "polygon": [
+            [
+              0.64,
+              0.2
+            ],
+            [
+              0.95,
+              0.2
+            ],
+            [
+              0.95,
+              0.99
+            ],
+            [
+              0.64,
+              0.99
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "zones": []
+}

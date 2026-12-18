@@ -50,7 +50,7 @@ MAX_RATE = 60.0
 SMI = shutil.which("nvidia-smi")  # the GPU figures; None without an NVIDIA driver
 FRAME_STAGES = (
     "detect", "dedup", "track", "view", "objects", "table_model",
-    "discovery", "tables", "tabletop", "record", "count",
+    "discovery", "tables", "tabletop", "plates", "record", "count",
 )  # fmt: skip
 RENDER_STAGES = ("render.privacy", "render.draw", "render.resize", "render.encode")
 

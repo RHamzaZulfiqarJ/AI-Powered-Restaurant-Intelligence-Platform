@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "camera_id": "stock_42144",
+  "reference": {
+    "width": 1280,
+    "height": 720,
+    "source": "data/raw/public_mixkit/mixkit_42144-720.mp4#frame=middle"
+  },
+  "author": "dev (stock footage)",
+  "notes": "Development layout for public clip mixkit_42144 (Mixkit Stock Video Free License): eye-level festive dinner table, several plates; slow camera movement. Plate check tests (Module 4.2).",
+  "tables": [
+    {
+      "id": "T1",
+      "label": "",
+      "polygon": [
+        [
+          0.0,
+          0.5
+        ],
+        [
+          1.0,
+          0.5
+        ],
+        [
+          1.0,
+          0.99
+        ],
+        [
+          0.0,
+          0.99
+        ]
+      ],
+      "tabletop": [
+        [
+          0.0,
+          0.52
+        ],
+        [
+          1.0,
+          0.52
+        ],
+        [
+          1.0,
+          0.99
+        ],
+        [
+          0.0,
+          0.99
+        ]
+      ],
+      "seats": [
+        {
+          "id": "T1-S1",
+          "type": "chair",
+          "polygon": [
+            [
+              0.0,
+              0.15
+            ],
+            [
+              0.3,
+              0.15
+            ],
+            [
+              0.3,
+              0.48
+            ],
+            [
+              0.0,
+              0.48
+            ]
+          ]
+        },
+        {
+          "id": "T1-S2",
+          "type": "chair",
+          "polygon": [
+            [
+              0.65,
+              0.15
+            ],
+            [
+              1.0,
+              0.15
+            ],
+            [
+              1.0,
+              0.48
+            ],
+            [
+              0.65,
+              0.48
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "zones": []
+}

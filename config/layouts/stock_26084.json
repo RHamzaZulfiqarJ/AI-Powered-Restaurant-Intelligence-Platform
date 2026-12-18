@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "camera_id": "stock_26084",
+  "reference": {
+    "width": 1280,
+    "height": 720,
+    "source": "data/raw/public_mixkit/mixkit_26084-720.mp4#frame=middle"
+  },
+  "author": "dev (stock footage)",
+  "notes": "Development layout for public clip mixkit_26084 (Mixkit Stock Video Free License): top-down close view of one guest's place, sandwich and salad plates; handheld, moving. Plate check tests (Module 4.2).",
+  "tables": [
+    {
+      "id": "T1",
+      "label": "",
+      "polygon": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.0
+        ]
+      ],
+      "tabletop": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.0
+        ]
+      ],
+      "seats": [
+        {
+          "id": "T1-S1",
+          "type": "chair",
+          "polygon": [
+            [
+              0.2,
+              0.0
+            ],
+            [
+              0.8,
+              0.0
+            ],
+            [
+              0.8,
+              0.05
+            ],
+            [
+              0.2,
+              0.05
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "zones": []
+}

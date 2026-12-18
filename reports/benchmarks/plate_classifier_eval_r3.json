@@ -1,0 +1,86 @@
+{
+  "started": "2026-12-16T17:20:40+00:00",
+  "weights": "C:\\Pinnacloid\\datasets\\plates\\runs\\classify_r3\\weights\\best.pt",
+  "test": {
+    "has_food": 321,
+    "empty": 110
+  },
+  "results": {
+    "far": [
+      {
+        "threshold": 0.5,
+        "n": 431,
+        "accuracy": 0.8909512761020881,
+        "empty_precision": 0.7266187050359713,
+        "empty_recall": 0.9181818181818182,
+        "false_empty": 38,
+        "missed_empty": 9
+      },
+      {
+        "threshold": 0.7,
+        "n": 431,
+        "accuracy": 0.91415313225058,
+        "empty_precision": 0.7874015748031497,
+        "empty_recall": 0.9090909090909091,
+        "false_empty": 27,
+        "missed_empty": 10
+      },
+      {
+        "threshold": 0.8,
+        "n": 431,
+        "accuracy": 0.9303944315545244,
+        "empty_precision": 0.8448275862068966,
+        "empty_recall": 0.8909090909090909,
+        "false_empty": 18,
+        "missed_empty": 12
+      },
+      {
+        "threshold": 0.9,
+        "n": 431,
+        "accuracy": 0.9234338747099768,
+        "empty_precision": 0.8969072164948454,
+        "empty_recall": 0.7909090909090909,
+        "false_empty": 10,
+        "missed_empty": 23
+      }
+    ],
+    "sharp": [
+      {
+        "threshold": 0.5,
+        "n": 431,
+        "accuracy": 0.9605568445475638,
+        "empty_precision": 0.8974358974358975,
+        "empty_recall": 0.9545454545454546,
+        "false_empty": 12,
+        "missed_empty": 5
+      },
+      {
+        "threshold": 0.7,
+        "n": 431,
+        "accuracy": 0.962877030162413,
+        "empty_precision": 0.9196428571428571,
+        "empty_recall": 0.9363636363636364,
+        "false_empty": 9,
+        "missed_empty": 7
+      },
+      {
+        "threshold": 0.8,
+        "n": 431,
+        "accuracy": 0.9651972157772621,
+        "empty_precision": 0.9357798165137615,
+        "empty_recall": 0.9272727272727272,
+        "false_empty": 7,
+        "missed_empty": 8
+      },
+      {
+        "threshold": 0.9,
+        "n": 431,
+        "accuracy": 0.9582366589327146,
+        "empty_precision": 0.9423076923076923,
+        "empty_recall": 0.8909090909090909,
+        "false_empty": 6,
+        "missed_empty": 12
+      }
+    ]
+  }
+}

@@ -5,7 +5,8 @@ run exactly the same logic:
 
 detections → duplicate removal (2.2) → tracking, posture, staff filter, seats
 (2.3-2.6) → table states and locked counts (2.7, 2.8) → tabletop every interval
-(2.9) → timers, sessions, events (2.10) → history database (3.1).
+(2.9) → plates every interval (4.2) → timers, sessions, events (2.10) → history
+database (3.1).
 
 Detectors are injected (anything with ``predict(image) -> DetectionResult``), so the
 engine runs on CPU in tests from logged detections. It is single-threaded: one
@@ -20,6 +21,7 @@ import logging
 import statistics
 import time
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from functools import partial
@@ -53,6 +55,13 @@ from restaurant_ai.occupancy.tabletop import (
     TabletopAnalyzer,
     TabletopConfig,
     load_tabletop_config,
+)
+from restaurant_ai.plates import (
+    PlateAnalyzer,
+    PlateModel,
+    PlatesConfig,
+    PlateView,
+    load_plates_config,
 )
 from restaurant_ai.posture import PostureConfig, load_posture_config
 from restaurant_ai.state import (
@@ -109,6 +118,7 @@ class EngineConfigs:
     states: TableStatesConfig
     tabletop: TabletopConfig
     venue: VenueSettings
+    plates: PlatesConfig
 
     @classmethod
     def load(cls) -> EngineConfigs:
@@ -122,6 +132,7 @@ class EngineConfigs:
             states=load_table_states_config(),
             tabletop=load_tabletop_config(),
             venue=load_venue_settings(),
+            plates=load_plates_config(),
         )
 
 
@@ -174,6 +185,8 @@ class FrameOutput:
     tabletop_ms: float | None
     # milliseconds per stage of this frame (4.1, profiling): only the stages that ran
     stages: dict[str, float] = field(default_factory=dict)
+    plates: tuple[PlateView, ...] = ()  # every plate known now (4.2)
+    plates_ms: float | None = None  # the plate check, when it ran in this frame
 
 
 @dataclass
@@ -219,15 +232,21 @@ class CameraEngine:
         auto_layout: AutoLayoutConfig | None = None,
         auto_state_path: Path | None = None,
         table_detector: Detector | None = None,
+        plate_models: PlateModel | None = None,
     ) -> None:
         """``auto_layout``: discover the layout automatically when ``layout`` is None
         (Module 3.5); ``auto_state_path``: where the learned evidence is kept;
         ``table_detector``: open-vocabulary detector for any kind of table, run with
-        the discovery's object checks."""
+        the discovery's object checks; ``plate_models``: plate detector and has-food /
+        empty classifier (Module 4.2), run every ``config/plates.json`` interval."""
         self.camera_id, self.fps, self.layout = camera_id, fps, layout
         self.detector, self.object_detector = detector, object_detector
         self.table_detector = table_detector
         self.cfg = configs or EngineConfigs.load()
+        self.plates_config = self.cfg.plates.scaled(timer_scale)
+        self.plate_models = plate_models if self.plates_config.enabled else None
+        self.plates: PlateAnalyzer | None = None
+        self._last_plates: datetime | None = None
         self.timer_scale = timer_scale
         self.db_path, self.resume, self.event_log = db_path, resume, event_log
         states = self.cfg.states
@@ -320,6 +339,7 @@ class CameraEngine:
         changes: list[CountChange] = []
         completed: list[Session] = []
         tabletop_ms: float | None = None
+        plates_ms: float | None = None
         ts = frame.timestamp
         tabletop_due = self.layout is not None and (
             self._last_tabletop is None
@@ -359,6 +379,11 @@ class CameraEngine:
                 transitions += self._check_tabletops(self.layout, frame, people, objects)
                 tabletop_ms = (tabletop_ms or 0.0) + (time.perf_counter() - t_tab) * 1000
                 t = lap("tabletop", t_tab)
+            if self._plates_due(ts):
+                t_pl = time.perf_counter()
+                self._check_plates(self.layout, frame, people)
+                plates_ms = (time.perf_counter() - t_pl) * 1000
+                t = lap("plates", t_pl)
             completed = self._record(transitions, changes, ts)
             self.last_at = ts
             t = lap("record", t)
@@ -375,7 +400,7 @@ class CameraEngine:
             self.capacity,
             near_full_percent=self.cfg.venue.capacity.near_full_percent,
         )
-        logic_ms = (time.perf_counter() - t1) * 1000 - (tabletop_ms or 0.0)
+        logic_ms = (time.perf_counter() - t1) * 1000 - (tabletop_ms or 0.0) - (plates_ms or 0.0)
         views = self.table_views(frame.timestamp, association)
         lap("count", t)
         return FrameOutput(
@@ -397,6 +422,8 @@ class CameraEngine:
             logic_ms=logic_ms,
             tabletop_ms=tabletop_ms,
             stages=stages,
+            plates=self.plate_views(),
+            plates_ms=plates_ms,
         )
 
     def tick(self, now: datetime) -> list[Transition]:
@@ -433,6 +460,31 @@ class CameraEngine:
                 )
             )
         return tuple(views)
+
+    def plate_views(self) -> tuple[PlateView, ...]:
+        """Every plate known now (empty without plate models or a layout)."""
+        if self.plates is None or self.plates.layout is not self.layout:
+            return ()
+        return self.plates.views()
+
+    def _plates_due(self, ts: datetime) -> bool:
+        return self.plate_models is not None and (
+            self._last_plates is None
+            or (ts - self._last_plates).total_seconds() >= self.plates_config.interval_seconds
+        )
+
+    def _check_plates(
+        self, layout: CameraLayout, frame: Frame, people: Sequence[Detection]
+    ) -> None:
+        """One plate check of the tables due (Module 4.2). A new layout starts afresh:
+        plates belong to tables and seats of the layout they were seen with."""
+        assert self.plate_models is not None
+        self._last_plates = frame.timestamp
+        if self.plates is None or self.plates.layout is not layout:
+            self.plates = PlateAnalyzer(
+                layout, self.plates_config, (frame.width, frame.height), self.plate_models
+            )
+        self.plates.check(frame.timestamp, frame.image, people)
 
     # ----------------------------------------------------------------- history
 
