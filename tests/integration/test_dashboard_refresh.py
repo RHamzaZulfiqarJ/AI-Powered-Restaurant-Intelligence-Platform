@@ -115,6 +115,9 @@ def test_theme_pages_and_the_camera_address(built: Path, tmp_path: Path) -> None
                 browser.js("document.getElementById('address-open').click()")
                 browser.wait("document.getElementById('address-dialog').open")
                 browser.wait("document.querySelectorAll('#address-cameras button').length === 1")
+                assert browser.js(
+                    "document.getElementById('address-cameras').classList.contains('hidden')"
+                )  # one network camera: no list to choose from
                 assert browser.js("document.getElementById('address-input').value") == (
                     "192.168.1.23:554"
                 )

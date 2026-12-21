@@ -4,7 +4,8 @@
 // managers of the camera's branch), running or not, with what may be shown of the address:
 // host:port only. PUT sends what was typed to the pipeline, which tries it (one frame within
 // 10 s), keeps it in its .env and restarts the camera. A full address may hold a password: it
-// is sent once and never shown again, so the field shows the IP and port only.
+// is sent once and never shown again, so the field shows the IP and port only. The list of
+// cameras to choose from is shown only when there is more than one.
 "use strict";
 
 const CameraAddress = (() => {
@@ -47,6 +48,7 @@ const CameraAddress = (() => {
       button.addEventListener("click", () => { A.chosen = keyOf(c); result("", ""); $("address-anyway").hidden = true; render(); });
       return el("li", {}, button);
     }));
+    list.classList.toggle("hidden", A.cameras.length < 2); // one camera: nothing to choose
     const camera = chosen();
     $("address-full").disabled = !camera || !camera.address; // nothing to keep: a full address is needed
     if (camera && !camera.address) $("address-full").checked = true;

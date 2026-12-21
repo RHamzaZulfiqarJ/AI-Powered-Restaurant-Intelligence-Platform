@@ -92,7 +92,6 @@ async function selectCamera(k) {
   $("no-cameras").hidden = S.cameras.length > 0;
   $("camera-view").classList.toggle("hidden", !camera);
   if (!camera) { renderLive(); return; }
-  $("video-title").textContent = camera.name || camera.camera_id;
   renderVideo(camera);
   await loadLayout(camera);
   renderLive();
